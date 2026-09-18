@@ -1,0 +1,17 @@
+# dependencias e build
+node_modules/
+out/
+dist/
+
+# logs — inclui o do OSCPoint que as vezes vem parar aqui para diagnostico
+*.log
+
+# arquivos que os testes geram na raiz ao empacotar os modulos com esbuild
+.t-*.mjs
+.teste-*.mjs
+
+# gravacao atomica do estado: o .tmp so existe no meio de um salvamento
+*.tmp
+
+# configuracao pessoal do Claude Code
+.claude/settings.local.json

@@ -1,0 +1,1110 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #14130F; }
+    a { color: #E8A33D; } a:hover { color: #F2BC63; }
+    .hit { cursor: pointer; user-select: none; }
+    .hit:hover { filter: brightness(1.2); }
+    .campo { border: 1px solid transparent; background: transparent; outline: none; font-family: inherit; }
+    .campo:hover { border-color: #4A453B; background: #14130F; }
+    .campo:focus { border-color: #E8A33D; background: #14130F; }
+  </style>
+</helmet>
+
+<div style="position: relative; width: 1440px; height: 900px; background: #14130F; color: #EDE9E0; font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden;">
+
+  <header style="display: flex; align-items: center; gap: 18px; padding: 0 24px; height: 60px; background: #1D1B16; border-bottom: 1px solid #35312A; flex-shrink: 0;">
+    <div style="display: flex; align-items: center; gap: 9px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="1.5"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>
+      <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 13px; letter-spacing: 0.14em; color: #E8A33D; font-weight: 600;">L-PPT</span>
+    </div>
+
+    <div style="width: 1px; height: 26px; background: #35312A;"></div>
+
+    <div style="display: flex; flex-direction: column; gap: 1px;">
+      <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #6B655A; font-weight: 600;">Evento</span>
+      <span style="font-size: 15px; letter-spacing: -0.01em; font-weight: {{nomeEventoPeso}}; color: {{nomeEventoCor}}; border-bottom: {{nomeEventoBorda}}; padding-bottom: 1px;">{{nomeEvento}}</span>
+    </div>
+
+    <div style="display: flex; background: #14130F; border: 1px solid #35312A; border-radius: 8px; padding: 3px; gap: 3px; margin-left: 28px;">
+      <div class="hit" onClick="{{irOperacao}}" style="display: flex; align-items: center; height: 30px; padding: 0 16px; border-radius: 5px; background: {{tabOpBg}}; color: {{tabOpCor}}; font-size: 12.5px; font-weight: 600;">Operação</div>
+      <div class="hit" onClick="{{irMontagem}}" style="display: flex; align-items: center; height: 30px; padding: 0 16px; border-radius: 5px; background: {{tabMoBg}}; color: {{tabMoCor}}; font-size: 12.5px; font-weight: 600;">Montagem</div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
+      <div class="hit" onClick="{{pedirNovoEvento}}" style="display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border: 1px solid #35312A; border-radius: 7px; color: #9A9284; font-size: 12.5px; font-weight: 500;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+        <span>Novo evento</span>
+      </div>
+      <div class="hit" onClick="{{abrirMediaDesk}}" style="display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border: 1px solid #4A453B; background: #262319; border-radius: 7px; color: #EDE9E0; font-size: 12.5px; font-weight: 500;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+        <span>Media Desk</span>
+      </div>
+      <div class="hit" onClick="{{rodarCollect}}" style="display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 16px; background: {{collectBg}}; border-radius: 7px; color: {{collectCor}}; font-size: 12.5px; font-weight: 600;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5h18V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M2.5 4h19v4.5h-19z"></path><path d="M10 13h4"></path></svg>
+        <span>Collect Files</span>
+      </div>
+      <div class="hit" onClick="{{alternarConfig}}" style="display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 1px solid {{gearBorda}}; background: {{gearBg}}; border-radius: 7px; color: {{gearCor}};">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"></circle><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2 16.7 7.3M7.3 16.7l-2.1 2.1"></path></svg>
+      </div>
+    </div>
+  </header>
+
+  <sc-if value="{{mostrarBanner}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; align-items: center; gap: 11px; padding: 0 24px; height: 46px; background: rgba(224, 112, 92, 0.12); border-bottom: 1px solid rgba(224, 112, 92, 0.34); flex-shrink: 0;">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#E0705C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M12 3.6 2 20.4h20z"></path><path d="M12 9.6v4.6"></path><path d="M12 17.4v.01"></path></svg>
+      <span style="font-size: 13px; color: #D9A99E; flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"><span style="color: #E0705C; font-weight: 600;">{{textoBannerForte}}</span> {{textoBannerFraco}}</span>
+      <div class="hit" onClick="{{rodarCollect}}" style="display: flex; align-items: center; height: 30px; padding: 0 13px; border: 1px solid rgba(224, 112, 92, 0.5); border-radius: 6px; color: #E0705C; font-size: 12px; font-weight: 600; flex-shrink: 0;">Coletar agora</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{telaVazia}}" hint-placeholder-val="{{ true }}">
+    <main style="flex-grow: 1; display: flex; align-items: center; justify-content: center; padding: 40px;">
+      <div style="width: 100%; max-width: 760px; display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 56px 48px; border: 1.5px dashed #4A453B; border-radius: 16px;">
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#4A453B" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"></path><path d="M7.5 10.5 12 15l4.5-4.5"></path><path d="M4 19.5h16"></path></svg>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;">
+          <span style="font-size: 22px; font-weight: 600; letter-spacing: -0.015em;">Nenhum apresentador ainda</span>
+          <span style="font-size: 14px; color: #9A9284; line-height: 1.55; max-width: 460px; text-wrap: pretty;">Arraste os arquivos para cá e o L-PPT cria um apresentador para cada um. Depois é só renomear.</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="hit" onClick="{{restaurarEvento}}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; background: #E8A33D; border-radius: 8px; color: #14130F; font-size: 13px; font-weight: 600;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+            <span>Adicionar apresentador</span>
+          </div>
+          <div class="hit" onClick="{{restaurarEvento}}" style="display: flex; align-items: center; height: 40px; padding: 0 18px; border: 1px solid #4A453B; border-radius: 8px; color: #EDE9E0; font-size: 13px; font-weight: 500;">Procurar arquivos…</div>
+        </div>
+        <div style="width: 100%; height: 1px; background: #2B2822; margin-top: 6px;"></div>
+        <div style="display: flex; align-items: flex-start; gap: 11px; max-width: 560px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#55504A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5"></path><path d="M12 7.6v.01"></path></svg>
+          <span style="font-size: 12.5px; color: #6B655A; line-height: 1.6; text-wrap: pretty;">Os arquivos ficam onde estão — Downloads, Área de Trabalho, pen drive. O L-PPT guarda o caminho de origem e só copia de fato quando você roda o <span style="color: #9A9284;">Collect Files</span>.</span>
+        </div>
+      </div>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{telaOperacao}}" hint-placeholder-val="{{ true }}">
+    <main style="flex-grow: 1; padding: 20px 24px; overflow: hidden;">
+      <div style="display: flex; flex-direction: column; gap: 8px; height: 100%; overflow-y: auto;">
+        <sc-for list="{{apresentadores}}" as="p" hint-placeholder-count="6">
+          <article style="background: {{p.cardBg}}; border: 1px solid {{p.cardBorda}}; border-radius: 10px; overflow: hidden; flex-shrink: 0;">
+
+            <div class="hit" onClick="{{p.alternar}}" style="display: grid; grid-template-columns: 4px 54px 158px minmax(0, 1fr) 196px 152px 44px; align-items: center; height: 72px;">
+
+              <div style="height: 100%; background: {{p.acento}};"></div>
+
+              <span style="text-align: center; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 600; color: {{p.cueCor}};">{{p.cue}}</span>
+
+              <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-right: 16px;">
+                <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; color: {{p.horaCor}};">{{p.inicio}}</span>
+                <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10.5px; color: #6B655A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{p.duracaoTexto}}</span>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-right: 24px;">
+                <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                  <sc-if value="{{p.noPalco}}" hint-placeholder-val="{{ false }}">
+                    <svg width="9" height="9" viewBox="0 0 24 24" style="flex-shrink: 0;"><circle cx="12" cy="12" r="7" fill="#E8A33D"></circle></svg>
+                  </sc-if>
+                  <span style="font-size: 17px; font-weight: 600; letter-spacing: -0.015em; color: {{p.nomeCor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{p.nome}}</span>
+                </div>
+                <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 11px; color: {{p.resumoCor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{p.resumo}}</span>
+              </div>
+
+              <span style="font-size: 12.5px; color: #9A9284; padding-right: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{p.arquivosTexto}}</span>
+
+              <span style="justify-self: start; background: {{p.chipBg}}; border: 1px solid {{p.chipBorda}}; color: {{p.chipCor}}; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; padding: 4px 8px; border-radius: 5px; font-weight: 600;">{{p.chipTexto}}</span>
+
+              <div style="display: flex; align-items: center; justify-content: center; color: #6B655A;">
+                <sc-if value="{{p.aberto}}" hint-placeholder-val="{{ true }}">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"></path></svg>
+                </sc-if>
+                <sc-if value="{{p.fechado}}" hint-placeholder-val="{{ false }}">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"></path></svg>
+                </sc-if>
+              </div>
+
+            </div>
+
+            <sc-if value="{{p.mostraDetalhe}}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px 62px;">
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+
+                <sc-if value="{{p.temF1}}" hint-placeholder-val="{{ true }}">
+                  <div style="display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: {{p.f1Bg}}; border: 1px solid {{p.f1Borda}}; border-radius: 6px; min-width: 0;">
+                    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; font-weight: 600; color: {{p.f1BadgeCor}}; background: {{p.f1BadgeBg}}; padding: 2px 6px; border-radius: 4px; flex-shrink: 0;">{{p.f1Badge}}</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9A9284" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+                    <span style="font-size: {{p.f1NomeTam}}; color: {{p.f1NomeCor}}; flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{p.f1Nome}}</span>
+                    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; color: {{p.f1MetaCor}}; flex-shrink: 0;">{{p.f1Meta}}</span>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{p.temF2}}" hint-placeholder-val="{{ true }}">
+                  <div style="display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: {{p.f2Bg}}; border: 1px solid {{p.f2Borda}}; border-radius: 6px; min-width: 0;">
+                    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; font-weight: 600; color: {{p.f2BadgeCor}}; background: {{p.f2BadgeBg}}; padding: 2px 6px; border-radius: 4px; flex-shrink: 0;">{{p.f2Badge}}</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9A9284" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+                    <span style="font-size: {{p.f2NomeTam}}; color: {{p.f2NomeCor}}; flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{p.f2Nome}}</span>
+                    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; color: {{p.f2MetaCor}}; flex-shrink: 0;">{{p.f2Meta}}</span>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{p.temF3}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: {{p.f3Bg}}; border: 1px solid {{p.f3Borda}}; border-radius: 6px; min-width: 0;">
+                    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; font-weight: 600; color: {{p.f3BadgeCor}}; background: {{p.f3BadgeBg}}; padding: 2px 6px; border-radius: 4px; flex-shrink: 0;">{{p.f3Badge}}</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9A9284" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+                    <span style="font-size: {{p.f3NomeTam}}; color: {{p.f3NomeCor}}; flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{p.f3Nome}}</span>
+                    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; color: {{p.f3MetaCor}}; flex-shrink: 0;">{{p.f3Meta}}</span>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{p.temF4}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: {{p.f4Bg}}; border: 1px solid {{p.f4Borda}}; border-radius: 6px; min-width: 0;">
+                    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; font-weight: 600; color: {{p.f4BadgeCor}}; background: {{p.f4BadgeBg}}; padding: 2px 6px; border-radius: 4px; flex-shrink: 0;">{{p.f4Badge}}</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9A9284" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg>
+                    <span style="font-size: {{p.f4NomeTam}}; color: {{p.f4NomeCor}}; flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{p.f4Nome}}</span>
+                    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; color: {{p.f4MetaCor}}; flex-shrink: 0;">{{p.f4Meta}}</span>
+                  </div>
+                </sc-if>
+
+              </div>
+
+              <sc-if value="{{p.temExtra}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #55504A; font-weight: 600;">Mídia extra</span>
+                  <div style="display: flex; align-items: center; gap: 9px; padding: 8px 11px; border: 1px solid {{p.exBorda}}; border-radius: 6px; min-width: 0;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9A9284" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><rect x="3" y="4.5" width="18" height="15" rx="2"></rect><circle cx="8.5" cy="10" r="1.4"></circle><path d="M21 15.5 16 10.5l-4.5 4.5-2-2L3 19"></path></svg>
+                    <span style="font-size: 12px; color: #EDE9E0; flex-grow: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{p.exNome}}</span>
+                    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; color: {{p.exMetaCor}}; flex-shrink: 0;">{{p.exMeta}}</span>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{p.fora}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; align-items: center; gap: 8px; padding: 8px 11px; background: rgba(224, 112, 92, 0.09); border-radius: 6px; min-width: 0;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#E0705C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M12 3.6 2 20.4h20z"></path><path d="M12 9.6v4.6"></path><path d="M12 17.4v.01"></path></svg>
+                  <span style="font-size: 11.5px; color: #D9A99E; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Ainda em <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10.5px;">{{p.origem}}</span></span>
+                </div>
+              </sc-if>
+
+              <div class="hit" onClick="{{p.soltar}}" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; border: 1px dashed #4A453B; border-radius: 7px; color: #6B655A; font-size: 11.5px;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"></path><path d="M7.5 10.5 12 15l4.5-4.5"></path><path d="M4 19.5h16"></path></svg>
+                <span>soltar nova versão {{p.curto}}</span>
+              </div>
+
+              </div>
+            </sc-if>
+
+            <sc-if value="{{p.mostraVazio}}" hint-placeholder-val="{{ false }}">
+              <div class="hit" onClick="{{p.soltar}}" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 64px; margin: 0 16px 16px 62px; border: 1px dashed #4A453B; border-radius: 8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A453B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"></path><path d="M7.5 10.5 12 15l4.5-4.5"></path><path d="M4 19.5h16"></path></svg>
+                <span style="font-size: 12.5px; color: #6B655A;">soltar o primeiro arquivo {{p.curto}}</span>
+              </div>
+            </sc-if>
+
+          </article>
+        </sc-for>
+      </div>
+    </main>
+  </sc-if>
+
+  <sc-if value="{{telaMontagem}}" hint-placeholder-val="{{ false }}">
+    <main style="flex-grow: 1; display: flex; flex-direction: column; gap: 20px; padding: 22px 24px; overflow: hidden;">
+
+      <div style="display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 16px; flex-shrink: 0;">
+
+        <div style="background: #1D1B16; border: 1px solid #35312A; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0;">
+          <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #6B655A; font-weight: 600;">Anterior</span>
+          <span style="font-size: 18px; font-weight: 600; color: #9A9284; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{anteriorNome}}</span>
+          <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 11px; color: #6B655A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{anteriorInfo}}</span>
+        </div>
+
+        <div style="background: rgba(232, 163, 61, 0.09); border: 1px solid rgba(232, 163, 61, 0.45); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0;">
+          <div style="display: flex; align-items: center; gap: 7px;">
+            <svg width="9" height="9" viewBox="0 0 24 24" style="flex-shrink: 0;"><circle cx="12" cy="12" r="7" fill="#E8A33D"></circle></svg>
+            <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #E8A33D; font-weight: 700;">No palco agora</span>
+            <div class="hit" onClick="{{chamarProximo}}" style="display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; margin-left: auto; border: 1px solid rgba(232, 163, 61, 0.5); border-radius: 6px; color: #E8A33D; font-size: 11px; font-weight: 600; flex-shrink: 0;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5l8 7-8 7"></path><path d="M18 5v14"></path></svg>
+              <span>chamar próximo</span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 12px; min-width: 0;">
+            <span style="font-size: 22px; font-weight: 700; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{atualNome}}</span>
+            <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 13px; color: #E8A33D; margin-left: auto; font-weight: 600; flex-shrink: 0;">{{atualTempo}}</span>
+          </div>
+          <div style="height: 6px; border-radius: 3px; background: #262319; overflow: hidden;">
+            <div style="width: {{atualPct}}; height: 100%; background: #E8A33D; border-radius: 3px;"></div>
+          </div>
+        </div>
+
+        <div style="background: #1D1B16; border: 1px solid #35312A; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0;">
+          <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #6B655A; font-weight: 600;">Próximo</span>
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+            <span style="font-size: 18px; font-weight: 600; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{proximoNome}}</span>
+            <sc-if value="{{proximoFora}}" hint-placeholder-val="{{ true }}">
+              <span style="background: rgba(224, 112, 92, 0.16); border: 1px solid rgba(224, 112, 92, 0.45); color: #E0705C; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; padding: 4px 8px; border-radius: 5px; font-weight: 600; flex-shrink: 0;">fora do collect</span>
+            </sc-if>
+          </div>
+          <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 11px; color: #9A9284; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{proximoInfo}}</span>
+        </div>
+
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 9px; flex-shrink: 0;">
+        <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #6B655A; font-weight: 600;">Linha do tempo · {{janelaTexto}}</span>
+        <div style="display: flex; gap: 4px; height: 56px;">
+          <sc-for list="{{blocos}}" as="b" hint-placeholder-count="9">
+            <div style="flex-grow: {{b.peso}}; flex-basis: 0; min-width: 0; position: relative; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: {{b.padding}}; background: {{b.bg}}; border: {{b.borda}}; border-radius: 7px; overflow: hidden;">
+              <sc-if value="{{b.ehIntervalo}}" hint-placeholder-val="{{ false }}">
+                <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; color: #4A453B; letter-spacing: 0.08em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">INTERVALO · 12:05 → 14:00</span>
+              </sc-if>
+              <sc-if value="{{b.ehPessoa}}" hint-placeholder-val="{{ true }}">
+                <span style="font-size: {{b.nomeTam}}; font-weight: {{b.nomePeso}}; color: {{b.nomeCor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{b.nome}}</span>
+                <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10px; color: {{b.metaCor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{b.meta}}</span>
+              </sc-if>
+              <sc-if value="{{b.ehAgora}}" hint-placeholder-val="{{ false }}">
+                <div style="position: absolute; left: {{b.pct}}; top: 0; bottom: 0; width: 2px; background: #F2BC63;"></div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 8px; overflow-y: auto;">
+
+        <div style="display: grid; grid-template-columns: 4px 40px 48px minmax(0, 1fr) 116px 116px 148px 152px 44px; align-items: center; height: 24px; padding: 0 1px; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #55504A; font-weight: 600; flex-shrink: 0;">
+          <span></span>
+          <span></span>
+          <span style="text-align: center;">Cue</span>
+          <span style="padding-left: 11px;">Apresentador</span>
+          <span style="padding-left: 11px;">Início</span>
+          <span style="padding-left: 11px;">Palco</span>
+          <span>Arquivos</span>
+          <span>Collect</span>
+          <span></span>
+        </div>
+
+        <sc-for list="{{linhas}}" as="l" hint-placeholder-count="6">
+          <div style="display: grid; grid-template-columns: 4px 40px 48px minmax(0, 1fr) 116px 116px 148px 152px 44px; align-items: center; height: 64px; background: {{l.rowBg}}; border: 1px solid {{l.rowBorda}}; border-radius: 10px; overflow: hidden; flex-shrink: 0;">
+
+            <div style="height: 100%; background: {{l.acento}};"></div>
+
+            <div class="hit" style="display: flex; align-items: center; justify-content: center; color: #4A453B;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.4"></circle><circle cx="15" cy="6" r="1.4"></circle><circle cx="9" cy="12" r="1.4"></circle><circle cx="15" cy="12" r="1.4"></circle><circle cx="9" cy="18" r="1.4"></circle><circle cx="15" cy="18" r="1.4"></circle></svg>
+            </div>
+
+            <span style="text-align: center; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 600; color: {{l.cueCor}};">{{l.cue}}</span>
+
+            <div style="display: flex; align-items: center; gap: 8px; min-width: 0; padding-right: 16px;">
+              <sc-if value="{{l.agora}}" hint-placeholder-val="{{ false }}">
+                <svg width="9" height="9" viewBox="0 0 24 24" style="flex-shrink: 0; margin-left: 3px;"><circle cx="12" cy="12" r="7" fill="#E8A33D"></circle></svg>
+              </sc-if>
+              <input class="campo" value="{{l.nome}}" onChange="{{l.mudarNome}}" style="flex-grow: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: 6px; color: {{l.nomeCor}}; font-size: 14px; font-weight: {{l.nomePeso}}; letter-spacing: -0.01em;" />
+            </div>
+
+            <div style="display: flex; align-items: center; padding-right: 12px;">
+              <input class="campo" value="{{l.inicio}}" onChange="{{l.mudarInicio}}" style="width: 100%; min-width: 0; height: 36px; padding: 0 10px; border-radius: 6px; color: {{l.dadoCor}}; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 14px; font-weight: 600;" />
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 6px; padding-right: 12px;">
+              <input class="campo" value="{{l.durTxt}}" onChange="{{l.mudarDuracao}}" style="width: 54px; height: 36px; padding: 0 8px; border-radius: 6px; color: {{l.dadoCor}}; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 14px; font-weight: 600; text-align: center;" />
+              <span style="font-size: 11.5px; color: #55504A;">min</span>
+            </div>
+
+            <span style="font-size: 12.5px; color: {{l.dadoCor}}; padding-right: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{l.arquivos}}</span>
+
+            <span style="justify-self: start; background: {{l.chipBg}}; border: 1px solid {{l.chipBorda}}; color: {{l.chipCor}}; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; padding: 4px 8px; border-radius: 5px; font-weight: 600;">{{l.status}}</span>
+
+            <div class="hit" onClick="{{l.menu}}" style="display: flex; align-items: center; justify-content: center; color: #4A453B; font-size: 15px; letter-spacing: 0.1em;">···</div>
+          </div>
+        </sc-for>
+
+        <div class="hit" onClick="{{avisoAdicionar}}" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border: 1px dashed #35312A; border-radius: 10px; color: #6B655A; font-size: 12.5px; flex-shrink: 0;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+          <span>Adicionar apresentador</span>
+        </div>
+      </div>
+
+    </main>
+  </sc-if>
+
+  <sc-if value="{{telaConfig}}" hint-placeholder-val="{{ false }}">
+    <main style="flex-grow: 1; padding: 22px 24px; overflow: hidden;">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 18px; height: 100%;">
+
+        <section style="background: #1D1B16; border: 1px solid #35312A; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+          <div style="display: flex; flex-direction: column; gap: 5px;">
+            <span style="font-size: 14px; font-weight: 600;">Diretório de Collect</span>
+            <span style="font-size: 12px; color: #6B655A; line-height: 1.5; text-wrap: pretty;">Onde o L-PPT monta a pasta do evento com as subpastas dos apresentadores.</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <div style="flex-grow: 1; min-width: 0; display: flex; align-items: center; height: 38px; padding: 0 11px; background: #14130F; border: 1px solid #4A453B; border-radius: 7px; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 11.5px; color: #EDE9E0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">D:\Eventos</div>
+            <div class="hit" onClick="{{avisoEscolher}}" style="display: flex; align-items: center; height: 38px; padding: 0 14px; border: 1px solid #4A453B; background: #262319; border-radius: 7px; font-size: 12.5px; font-weight: 500; flex-shrink: 0;">Escolher…</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; padding: 9px 11px; background: rgba(125, 192, 141, 0.1); border-radius: 6px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7DC08D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg>
+            <span style="font-size: 11.5px; color: #7DC08D;">Pasta encontrada e gravável</span>
+          </div>
+          <div style="margin-top: auto; display: flex; align-items: flex-start; gap: 9px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#55504A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5"></path><path d="M12 7.6v.01"></path></svg>
+            <span style="font-size: 11px; color: #55504A; line-height: 1.5;">A pasta do evento é criada dentro deste caminho, com o nome do evento.</span>
+          </div>
+        </section>
+
+        <section style="background: #1D1B16; border: 1px solid #35312A; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+          <div style="display: flex; flex-direction: column; gap: 5px;">
+            <span style="font-size: 14px; font-weight: 600;">Media Desk</span>
+            <span style="font-size: 12px; color: #6B655A; line-height: 1.5; text-wrap: pretty;">Atalho para a pasta compartilhada. O botão só abre o explorador — o L-PPT nunca lê nem escreve aqui.</span>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <div style="flex-grow: 1; min-width: 0; display: flex; align-items: center; height: 38px; padding: 0 11px; background: #14130F; border: 1px solid {{mdBorda}}; border-radius: 7px; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 11.5px; color: #EDE9E0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{mdCaminho}}</div>
+            <div class="hit" onClick="{{corrigirMediaDesk}}" style="display: flex; align-items: center; height: 38px; padding: 0 14px; border: 1px solid #4A453B; background: #262319; border-radius: 7px; font-size: 12.5px; font-weight: 500; flex-shrink: 0;">Escolher…</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; padding: 9px 11px; background: {{mdStatusBg}}; border-radius: 6px; min-width: 0;">
+            <sc-if value="{{mdOk}}" hint-placeholder-val="{{ false }}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7DC08D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg>
+            </sc-if>
+            <sc-if value="{{mdRuim}}" hint-placeholder-val="{{ true }}">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E0705C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M12 3.6 2 20.4h20z"></path><path d="M12 9.6v4.6"></path><path d="M12 17.4v.01"></path></svg>
+            </sc-if>
+            <span style="font-size: 11.5px; color: {{mdStatusCor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{mdStatusTexto}}</span>
+          </div>
+          <div style="margin-top: auto; display: flex; align-items: flex-start; gap: 9px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#55504A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5"></path><path d="M12 7.6v.01"></path></svg>
+            <span style="font-size: 11px; color: #55504A; line-height: 1.5;">O caminho é conferido ao abrir o app e a cada clique no botão.</span>
+          </div>
+        </section>
+
+        <section style="background: #1D1B16; border: 1px solid #35312A; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+          <div style="display: flex; flex-direction: column; gap: 5px;">
+            <span style="font-size: 14px; font-weight: 600;">Ao rodar o Collect de novo</span>
+            <span style="font-size: 12px; color: #6B655A; line-height: 1.5; text-wrap: pretty;">O Collect roda várias vezes ao longo do evento, conforme chegam versões novas.</span>
+          </div>
+          <div class="hit" onClick="{{modoIncremental}}" style="display: flex; align-items: flex-start; gap: 11px; padding: 12px; background: {{incBg}}; border: 1px solid {{incBorda}}; border-radius: 8px;">
+            <div style="width: 15px; height: 15px; border-radius: 50%; border: {{incRadio}}; background: #14130F; flex-shrink: 0; margin-top: 1px;"></div>
+            <div style="display: flex; flex-direction: column; gap: 3px;">
+              <span style="font-size: 12.5px; font-weight: 600; color: {{incCor}};">Copiar só o que mudou</span>
+              <span style="font-size: 11px; color: #9A9284; line-height: 1.5;">Rápido. Não toca em nada que já foi coletado.</span>
+            </div>
+          </div>
+          <div class="hit" onClick="{{modoCompleto}}" style="display: flex; align-items: flex-start; gap: 11px; padding: 12px; background: {{fullBg}}; border: 1px solid {{fullBorda}}; border-radius: 8px;">
+            <div style="width: 15px; height: 15px; border-radius: 50%; border: {{fullRadio}}; background: #14130F; flex-shrink: 0; margin-top: 1px;"></div>
+            <div style="display: flex; flex-direction: column; gap: 3px;">
+              <span style="font-size: 12.5px; font-weight: 600; color: {{fullCor}};">Refazer a estrutura inteira</span>
+              <span style="font-size: 11px; color: #6B655A; line-height: 1.5;">Mais lento, mas garante que nada na pasta ficou desatualizado.</span>
+            </div>
+          </div>
+        </section>
+
+        <section style="background: #1D1B16; border: 1px solid #35312A; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+          <div style="display: flex; flex-direction: column; gap: 5px;">
+            <span style="font-size: 14px; font-weight: 600;">Estrutura de saída</span>
+            <span style="font-size: 12px; color: #6B655A; line-height: 1.5; text-wrap: pretty;">Nome original sempre preservado. O sufixo <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 11px; color: #9A9284;">_vN</span> só entra quando há conflito de nome.</span>
+          </div>
+          <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px; padding: 13px; background: #14130F; border: 1px solid #2B2822; border-radius: 8px; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10.5px; color: #9A9284; overflow: hidden;">
+            <span style="color: #6B655A;">D:\Eventos\</span>
+            <span style="color: #E8A33D;">└─ Summit Vitale 2026\</span>
+            <span>&nbsp;&nbsp;&nbsp;├─ Ana Beatriz Corrêa\</span>
+            <span style="color: #6B655A;">&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;├─ abertura-institucional.pptx</span>
+            <span style="color: #6B655A;">&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;├─ abertura-institucional_v2.pptx</span>
+            <span style="color: #6B655A;">&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;└─ abertura-institucional_v1.pptx</span>
+            <span>&nbsp;&nbsp;&nbsp;└─ Fernanda Lyra\</span>
+            <span style="color: #6B655A;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─ lyra-cases.pptx</span>
+            <span style="color: #6B655A;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─ lyra-cases_v1.pptx</span>
+            <span style="color: #6B655A;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─ qrcode-pesquisa.png</span>
+          </div>
+        </section>
+
+        <section style="background: #1D1B16; border: 1px solid #35312A; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+          <div style="display: flex; flex-direction: column; gap: 5px;">
+            <span style="font-size: 14px; font-weight: 600;">Estado do evento</span>
+            <span style="font-size: 12px; color: #6B655A; line-height: 1.5; text-wrap: pretty;">Salvo em disco automaticamente. Se o app fechar, ele volta exatamente como estava.</span>
+          </div>
+          <div style="display: flex; align-items: center; height: 38px; padding: 0 11px; background: #14130F; border: 1px solid #2B2822; border-radius: 7px; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 11px; color: #9A9284; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">%APPDATA%\L-PPT\evento-atual.json</div>
+          <div style="display: flex; align-items: flex-start; gap: 9px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#55504A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5"></path><path d="M12 7.6v.01"></path></svg>
+            <span style="font-size: 11px; color: #55504A; line-height: 1.5;">É este arquivo que o Monitor OSC lê para saber quem está no palco.</span>
+          </div>
+          <div class="hit" onClick="{{pedirNovoEvento}}" style="margin-top: auto; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid rgba(224, 112, 92, 0.5); border-radius: 7px; color: #E0705C; font-size: 12.5px; font-weight: 600; align-self: flex-start;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"></path><path d="M9 7V4.5h6V7"></path><path d="M6 7l1 13h10l1-13"></path></svg>
+            <span>Apagar e começar novo evento</span>
+          </div>
+        </section>
+
+        <section style="background: #1D1B16; border: 1px solid #35312A; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+          <div style="display: flex; flex-direction: column; gap: 5px;">
+            <span style="font-size: 14px; font-weight: 600;">Monitor OSC</span>
+            <span style="font-size: 12px; color: #6B655A; line-height: 1.5; text-wrap: pretty;">Painel de backstage alimentado pelo OSCPoint rodando no PowerPoint.</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0;">
+              <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #6B655A; font-weight: 600;">Porta UDP</span>
+              <div style="display: flex; align-items: center; height: 36px; padding: 0 11px; background: #14130F; border: 1px solid #4A453B; border-radius: 7px; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 12px;">8000</div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0;">
+              <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #6B655A; font-weight: 600;">Porta do painel</span>
+              <div style="display: flex; align-items: center; height: 36px; padding: 0 11px; background: #14130F; border: 1px solid #4A453B; border-radius: 7px; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 12px;">7070</div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 9px; padding: 10px 12px; background: rgba(125, 192, 141, 0.1); border-radius: 7px; min-width: 0;">
+            <svg width="9" height="9" viewBox="0 0 24 24" style="flex-shrink: 0;"><circle cx="12" cy="12" r="7" fill="#7DC08D"></circle></svg>
+            <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 11.5px; color: #7DC08D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">http://192.168.0.14:7070</span>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </sc-if>
+
+  <footer style="display: flex; align-items: center; gap: 20px; padding: 0 24px; height: 40px; background: #1D1B16; border-top: 1px solid #35312A; font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10.5px; color: #6B655A; flex-shrink: 0;">
+    <span>COLLECT <span style="color: #9A9284;">D:\Eventos\Summit Vitale 2026</span></span>
+    <span style="color: #35312A;">|</span>
+    <span>MEDIA DESK <span style="color: #9A9284;">{{mdCaminho}}</span></span>
+    <span style="margin-left: auto; color: #9A9284;">{{rodapeDireita}}</span>
+  </footer>
+
+  <sc-if value="{{temModal}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(8, 7, 5, 0.78);"></div>
+  </sc-if>
+
+  <sc-if value="{{modalConflito}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 40px;">
+      <div style="width: 700px; background: #1D1B16; border: 1px solid #4A453B; border-radius: 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); overflow: hidden;">
+        <div style="display: flex; align-items: flex-start; gap: 14px; padding: 24px 26px 18px;">
+          <div style="display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 9px; background: rgba(232, 163, 61, 0.14); flex-shrink: 0;">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#E8A33D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path><path d="M9.5 13.5h5"></path></svg>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 7px;">
+            <span style="font-size: 18px; font-weight: 700; letter-spacing: -0.015em;">Dois arquivos com o mesmo nome</span>
+            <span style="font-size: 13px; color: #9A9284; line-height: 1.6; text-wrap: pretty;">O Roberto Lima já tem uma versão chamada <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 12px; color: #EDE9E0;">RL_apresentacao.pptx</span>. Qual das duas é a versão final?</span>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 26px;">
+          <div class="hit" onClick="{{escolherAntiga}}" style="display: flex; flex-direction: column; gap: 10px; padding: 15px; background: {{opcAntigaBg}}; border: {{opcAntigaBorda}}; border-radius: 10px; min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 9px;">
+              <div style="width: 15px; height: 15px; border-radius: 50%; border: {{opcAntigaRadio}}; background: #14130F; flex-shrink: 0;"></div>
+              <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: {{opcAntigaCor}}; font-weight: 700;">Já no L-PPT · v1</span>
+            </div>
+            <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 12px; color: #EDE9E0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">RL_apresentacao.pptx</span>
+            <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+              <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10.5px; color: #9A9284; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">C:\Users\op\Downloads</span>
+              <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10.5px; color: #9A9284;">ontem 18:40 · 34 MB</span>
+            </div>
+          </div>
+
+          <div class="hit" onClick="{{escolherNova}}" style="display: flex; flex-direction: column; gap: 10px; padding: 15px; background: {{opcNovaBg}}; border: {{opcNovaBorda}}; border-radius: 10px; min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 9px;">
+              <div style="width: 15px; height: 15px; border-radius: 50%; border: {{opcNovaRadio}}; background: #14130F; flex-shrink: 0;"></div>
+              <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: {{opcNovaCor}}; font-weight: 700;">Arquivo que você soltou</span>
+            </div>
+            <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 12px; color: #EDE9E0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">RL_apresentacao.pptx</span>
+            <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+              <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10.5px; color: #9A9284; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">C:\Users\op\Desktop</span>
+              <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10.5px; color: #9A9284;">10:28 · 36 MB</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin: 18px 26px 0; padding: 14px 16px; background: #14130F; border: 1px solid #2B2822; border-radius: 9px; display: flex; flex-direction: column; gap: 9px;">
+          <span style="font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: #6B655A; font-weight: 600;">Na pasta de collect vai ficar assim</span>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 11.5px; color: #EDE9E0;">RL_apresentacao.pptx</span>
+              <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10.5px; color: #E8A33D;">← {{conflitoFinal}}</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 11.5px; color: #9A9284;">RL_apresentacao_v1.pptx</span>
+              <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 10.5px; color: #55504A;">← renomeada para não conflitar</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; padding: 20px 26px 22px;">
+          <span style="font-size: 11.5px; color: #55504A; line-height: 1.5; max-width: 340px; text-wrap: pretty;">Nenhuma versão é apagada — as duas continuam no card do Roberto.</span>
+          <div style="display: flex; gap: 10px; margin-left: auto;">
+            <div class="hit" onClick="{{fecharModal}}" style="display: flex; align-items: center; height: 40px; padding: 0 18px; border: 1px solid #4A453B; border-radius: 8px; font-size: 13px; font-weight: 500; color: #9A9284;">Cancelar</div>
+            <div class="hit" onClick="{{confirmarConflito}}" style="display: flex; align-items: center; height: 40px; padding: 0 20px; background: #E8A33D; border-radius: 8px; font-size: 13px; font-weight: 600; color: #14130F;">Confirmar versão final</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{modalMediaDesk}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 40px;">
+      <div style="width: 540px; background: #1D1B16; border: 1px solid #4A453B; border-radius: 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); padding: 26px; display: flex; flex-direction: column; gap: 18px;">
+        <div style="display: flex; align-items: flex-start; gap: 14px;">
+          <div style="display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 9px; background: rgba(224, 112, 92, 0.15); flex-shrink: 0;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E0705C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6 2 20.4h20z"></path><path d="M12 9.6v4.6"></path><path d="M12 17.4v.01"></path></svg>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 7px;">
+            <span style="font-size: 18px; font-weight: 700; letter-spacing: -0.015em;">Media Desk não encontrado</span>
+            <span style="font-size: 13px; color: #9A9284; line-height: 1.6; text-wrap: pretty;">O caminho configurado não respondeu. Pode ser a rede caída, o servidor desligado, ou o endereço mudou desde o último evento.</span>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 11px; padding: 13px 14px; background: #14130F; border: 1px solid #2B2822; border-radius: 9px; min-width: 0;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#55504A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+          <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 12.5px; color: #EDE9E0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">\\mediadesk\entrada</span>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 10px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#55504A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px;"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5"></path><path d="M12 7.6v.01"></path></svg>
+          <span style="font-size: 11.5px; color: #6B655A; line-height: 1.55; text-wrap: pretty;">Nada do seu evento foi afetado — o L-PPT não lê nem escreve no Media Desk, só abre a pasta pra você.</span>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <div class="hit" onClick="{{tentarDeNovo}}" style="display: flex; align-items: center; height: 40px; padding: 0 18px; border: 1px solid #4A453B; border-radius: 8px; font-size: 13px; font-weight: 500; color: #EDE9E0;">Tentar de novo</div>
+          <div class="hit" onClick="{{irConfigDoModal}}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; background: #E8A33D; border-radius: 8px; font-size: 13px; font-weight: 600; color: #14130F;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"></circle><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2 16.7 7.3M7.3 16.7l-2.1 2.1"></path></svg>
+            <span>Abrir configurações</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{modalNovo}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 40px;">
+      <div style="width: 520px; background: #1D1B16; border: 1px solid #4A453B; border-radius: 14px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6); padding: 26px; display: flex; flex-direction: column; gap: 18px;">
+        <div style="display: flex; align-items: flex-start; gap: 14px;">
+          <div style="display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 9px; background: rgba(224, 112, 92, 0.15); flex-shrink: 0;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E0705C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"></path><path d="M9 7V4.5h6V7"></path><path d="M6 7l1 13h10l1-13"></path></svg>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 7px;">
+            <span style="font-size: 18px; font-weight: 700; letter-spacing: -0.015em;">Começar um evento novo?</span>
+            <span style="font-size: 13px; color: #9A9284; line-height: 1.6; text-wrap: pretty;">O evento atual sai da tela e o L-PPT volta vazio. É a única coisa que apaga o estado salvo.</span>
+          </div>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 10px; padding: 13px 14px; background: rgba(125, 192, 141, 0.09); border-radius: 9px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#7DC08D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 1px;"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg>
+          <span style="font-size: 11.5px; color: #7DC08D; line-height: 1.55; text-wrap: pretty;">Os arquivos já coletados continuam em D:\Eventos\Summit Vitale 2026 — o Collect não é desfeito.</span>
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <div class="hit" onClick="{{fecharModal}}" style="display: flex; align-items: center; height: 40px; padding: 0 18px; border: 1px solid #4A453B; border-radius: 8px; font-size: 13px; font-weight: 500; color: #EDE9E0;">Cancelar</div>
+          <div class="hit" onClick="{{confirmarNovoEvento}}" style="display: flex; align-items: center; height: 40px; padding: 0 18px; background: #E0705C; border-radius: 8px; font-size: 13px; font-weight: 600; color: #14130F;">Começar do zero</div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{temToast}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: 760px; padding: 13px 16px; background: #262319; border: 1px solid rgba(125, 192, 141, 0.4); border-radius: 10px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7DC08D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"></path></svg>
+      <span style="font-size: 12.5px; color: #EDE9E0;">{{toastTexto}}</span>
+      <div class="hit" onClick="{{fecharToast}}" style="display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; color: #6B655A; flex-shrink: 0;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+</x-dc>
+
+<script data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      tela: 'operacao',
+      telaAnterior: 'operacao',
+      vazio: false,
+      modal: null,
+      toast: null,
+      mdOk: false,
+      modoCollect: 'inc',
+      escolhaConflito: 'nova',
+      aberto: 'fernanda',
+      indiceAtual: 2,
+      elapsed: '12:40',
+      elapsedPct: '42%',
+      ultimoCollect: '10:31',
+      pessoas: this.pessoasIniciais()
+    };
+  }
+
+  pessoasIniciais() {
+    const base = [
+      { id: 'ana', nome: 'Ana Beatriz Corrêa', curto: 'da Ana', inicioMin: 540, inicio: '09:00', dur: 35,
+        coletado: true, origem: 'C:\\Users\\op\\Desktop', proximo: 'abertura-institucional.pptx',
+        versoes: [
+          { badge: 'v3', nome: 'abertura-institucional.pptx', meta: '08:40 · 48 MB', atual: true },
+          { badge: 'v2', nome: 'abertura-institucional.pptx', meta: 'ontem 21:10', atual: false },
+          { badge: 'v1', nome: 'abertura-institucional.pptx', meta: 'ontem 18:40', atual: false }
+        ],
+        extras: [] },
+
+      { id: 'marcelo', nome: 'Marcelo Tavares', curto: 'do Marcelo', inicioMin: 580, inicio: '09:40', dur: 30,
+        coletado: true, origem: 'C:\\Users\\op\\Downloads', proximo: 'Tavares_Mercado2026.pptx',
+        versoes: [
+          { badge: 'v1', nome: 'Tavares_Mercado2026.pptx', meta: '09:12 · 22 MB', atual: true }
+        ],
+        extras: [] },
+
+      { id: 'fernanda', nome: 'Fernanda Lyra', curto: 'da Fernanda', inicioMin: 620, inicio: '10:20', dur: 30,
+        coletado: true, origem: 'C:\\Users\\op\\Desktop', proximo: 'lyra-cases.pptx',
+        versoes: [
+          { badge: 'v2', nome: 'lyra-cases.pptx', meta: '09:50 · 91 MB', atual: true },
+          { badge: 'v1', nome: 'lyra-cases.pptx', meta: 'ontem 22:05', atual: false }
+        ],
+        extras: [
+          { nome: 'qrcode-pesquisa.png', meta: '09:51 · 180 KB' }
+        ] },
+
+      { id: 'roberto', nome: 'Roberto Lima', curto: 'do Roberto', inicioMin: 660, inicio: '11:00', dur: 35,
+        coletado: false, origem: 'C:\\Users\\op\\Downloads', proximo: 'RL_apresentacao.pptx',
+        versoes: [
+          { badge: 'v2', nome: 'RL_apresentacao (1).pptx', meta: '10:04 · 35 MB', atual: true },
+          { badge: 'v1', nome: 'RL_apresentacao.pptx', meta: 'ontem 18:40', atual: false }
+        ],
+        extras: [] },
+
+      { id: 'juliana', nome: 'Juliana Prado', curto: 'da Juliana', inicioMin: 700, inicio: '11:40', dur: 25,
+        coletado: true, origem: 'C:\\Users\\op\\Downloads', proximo: 'relatorio-anual-2026.pdf',
+        versoes: [
+          { badge: 'v1', nome: 'relatorio-anual-2026.pdf', meta: '08:44 · 6 MB', atual: true }
+        ],
+        extras: [] },
+
+      { id: 'diego', nome: 'Diego Nakamura', curto: 'do Diego', inicioMin: 840, inicio: '14:00', dur: 40,
+        coletado: true, origem: 'C:\\Users\\op\\Desktop', proximo: 'nakamura-encerramento.pptx',
+        versoes: [], extras: [] }
+    ];
+    return base.map((p) => Object.assign({}, p, { durTxt: String(p.dur) }));
+  }
+
+  atualizar(id, campos) {
+    this.setState({
+      pessoas: this.state.pessoas.map((p) => (p.id === id ? Object.assign({}, p, campos) : p))
+    });
+  }
+
+  mudarInicio(id, texto) {
+    const campos = { inicio: texto };
+    const m = /^(\d{1,2}):(\d{2})$/.exec(texto.trim());
+    if (m) {
+      const h = parseInt(m[1], 10);
+      const min = parseInt(m[2], 10);
+      if (h < 24 && min < 60) { campos.inicioMin = h * 60 + min; }
+    }
+    this.atualizar(id, campos);
+  }
+
+  mudarDuracao(id, texto) {
+    const campos = { durTxt: texto };
+    const n = parseInt(texto.trim(), 10);
+    if (!isNaN(n) && n > 0 && n <= 600) { campos.dur = n; }
+    this.atualizar(id, campos);
+  }
+
+  componentWillUnmount() {
+    if (this.timer) { clearTimeout(this.timer); }
+  }
+
+  aviso(texto) {
+    if (this.timer) { clearTimeout(this.timer); }
+    this.setState({ toast: texto });
+    this.timer = setTimeout(() => { this.setState({ toast: null }); }, 4600);
+  }
+
+  hhmm(min) {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  }
+
+  total(p) { return p.versoes.length + p.extras.length; }
+
+  fora(p) { return !p.coletado && this.total(p) > 0; }
+
+  pendentes() { return this.state.pessoas.filter((p) => this.fora(p)); }
+
+  caminhoMediaDesk() {
+    return this.state.mdOk ? '\\\\vitale-nas\\media\\entrada' : '\\\\mediadesk\\entrada';
+  }
+
+  renderVals() {
+    const st = this.state;
+    const vazio = st.vazio;
+    const pend = this.pendentes();
+
+    const apresentadores = st.pessoas.map((p, i) => {
+      const fora = this.fora(p);
+      const noPalco = i === st.indiceAtual;
+      const vazioCard = this.total(p) === 0;
+
+      let chipTexto = 'no collect';
+      let chipCor = '#7DC08D';
+      let chipBg = 'rgba(125, 192, 141, 0.14)';
+      let chipBorda = 'rgba(125, 192, 141, 0.34)';
+      if (fora) {
+        chipTexto = 'fora do collect';
+        chipCor = '#E0705C';
+        chipBg = 'rgba(224, 112, 92, 0.16)';
+        chipBorda = 'rgba(224, 112, 92, 0.45)';
+      } else if (vazioCard) {
+        chipTexto = 'sem arquivo';
+        chipCor = '#9A9284';
+        chipBg = 'transparent';
+        chipBorda = '#4A453B';
+      }
+
+      const aberto = st.aberto === p.id;
+
+      let borda = '#35312A';
+      if (fora) { borda = 'rgba(224, 112, 92, 0.55)'; }
+      else if (aberto) { borda = 'rgba(232, 163, 61, 0.5)'; }
+      else if (vazioCard) { borda = '#2B2822'; }
+
+      let acento = '#4A453B';
+      if (fora) { acento = '#E0705C'; }
+      else if (noPalco) { acento = '#E8A33D'; }
+      else if (vazioCard) { acento = '#2B2822'; }
+
+      const nv = p.versoes.length;
+      const ne = p.extras.length;
+
+      let resumo = 'nenhum arquivo trazido ainda';
+      if (nv > 0) { resumo = p.versoes[0].nome; }
+      else if (ne > 0) { resumo = p.extras[0].nome; }
+
+      let arq = '—';
+      if (nv > 0) {
+        arq = nv + (nv === 1 ? ' versão' : ' versões');
+        if (ne > 0) { arq = arq + ' + ' + ne + (ne === 1 ? ' mídia' : ' mídias'); }
+      } else if (ne > 0) {
+        arq = ne + (ne === 1 ? ' mídia' : ' mídias');
+      }
+
+      const linha = {};
+      ['f1', 'f2', 'f3', 'f4'].forEach((k, idx) => {
+        const f = p.versoes[idx];
+        linha['tem' + k.charAt(0).toUpperCase() + k.slice(1)] = f !== undefined;
+        linha[k + 'Badge'] = f ? f.badge : '';
+        linha[k + 'Nome'] = f ? f.nome : '';
+        linha[k + 'Meta'] = f ? (fora ? 'não coletado' : f.meta) : '';
+        linha[k + 'BadgeBg'] = (f && f.atual) ? '#E8A33D' : '#35312A';
+        linha[k + 'BadgeCor'] = (f && f.atual) ? '#14130F' : '#9A9284';
+        linha[k + 'Bg'] = (f && f.atual) ? '#262319' : 'transparent';
+        linha[k + 'Borda'] = fora ? 'rgba(224, 112, 92, 0.38)' : ((f && f.atual) ? '#4A453B' : '#2B2822');
+        linha[k + 'NomeCor'] = (f && f.atual) ? '#EDE9E0' : '#9A9284';
+        linha[k + 'NomeTam'] = (f && f.atual) ? '12.5px' : '12px';
+        linha[k + 'MetaCor'] = fora ? '#E0705C' : ((f && f.atual) ? '#6B655A' : '#55504A');
+      });
+
+      const ex = p.extras[0];
+      linha.temExtra = ex !== undefined;
+      linha.exNome = ex ? ex.nome : '';
+      linha.exMeta = ex ? (fora ? 'não coletado' : ex.meta) : '';
+      linha.exBorda = fora ? 'rgba(224, 112, 92, 0.38)' : '#4A453B';
+      linha.exMetaCor = fora ? '#E0705C' : '#6B655A';
+
+      return Object.assign(linha, {
+        cue: (i + 1 < 10 ? '0' : '') + (i + 1),
+        cueCor: noPalco ? '#E8A33D' : '#4A453B',
+        acento: acento,
+        inicio: p.inicio,
+        horaCor: noPalco ? '#E8A33D' : (vazioCard ? '#9A9284' : '#EDE9E0'),
+        duracaoTexto: p.dur + ' min · até ' + this.hhmm(p.inicioMin + p.dur),
+        nome: p.nome,
+        curto: p.curto,
+        origem: p.origem,
+        resumo: resumo,
+        resumoCor: fora ? '#D9A99E' : (vazioCard ? '#55504A' : '#6B655A'),
+        arquivosTexto: arq,
+        aberto: aberto,
+        fechado: !aberto,
+        mostraDetalhe: aberto && !vazioCard,
+        mostraVazio: aberto && vazioCard,
+        temArquivos: !vazioCard,
+        semArquivos: vazioCard,
+        fora: fora,
+        noPalco: noPalco,
+        cardBg: aberto ? '#201E17' : (vazioCard ? '#1A1813' : '#1D1B16'),
+        cardBorda: borda,
+        nomeCor: vazioCard ? '#9A9284' : '#EDE9E0',
+        chipTexto: chipTexto,
+        chipCor: chipCor,
+        chipBg: chipBg,
+        chipBorda: chipBorda,
+        alternar: () => this.setState({ aberto: this.state.aberto === p.id ? null : p.id }),
+        soltar: () => this.soltarEm(p)
+      });
+    });
+
+    const blocos = [];
+    st.pessoas.forEach((p, i) => {
+      const passou = i < st.indiceAtual;
+      const agora = i === st.indiceAtual;
+      const foraP = this.fora(p);
+      blocos.push({
+        peso: p.dur,
+        padding: '0 11px',
+        ehPessoa: true,
+        ehIntervalo: false,
+        ehAgora: agora,
+        pct: st.elapsedPct,
+        nome: p.nome,
+        meta: p.inicio + ' · ' + p.dur + "'",
+        bg: agora ? 'rgba(232, 163, 61, 0.16)' : (passou ? '#1A1813' : '#262319'),
+        borda: agora ? '1px solid #E8A33D' : (foraP ? '1px solid rgba(224, 112, 92, 0.5)' : (passou ? '1px solid #2B2822' : '1px solid #4A453B')),
+        nomeCor: passou ? '#6B655A' : '#EDE9E0',
+        metaCor: agora ? '#E8A33D' : (foraP ? '#E0705C' : (passou ? '#4A453B' : '#9A9284')),
+        nomeTam: agora ? '12.5px' : '12px',
+        nomePeso: agora ? '700' : '500'
+      });
+      const prox = st.pessoas[i + 1];
+      if (prox) {
+        const vao = prox.inicioMin - (p.inicioMin + p.dur);
+        if (vao > 0) {
+          const longo = vao >= 60;
+          blocos.push({
+            peso: vao,
+            padding: '0 6px',
+            ehPessoa: false,
+            ehIntervalo: longo,
+            ehAgora: false,
+            pct: '0%',
+            nome: '', meta: '',
+            bg: 'transparent',
+            borda: longo ? '1px dashed #2B2822' : '1px solid transparent',
+            nomeCor: '#4A453B', metaCor: '#4A453B', nomeTam: '12px', nomePeso: '500'
+          });
+        }
+      }
+    });
+
+    const linhas = st.pessoas.map((p, i) => {
+      const foraP = this.fora(p);
+      const agora = i === st.indiceAtual;
+      const passou = i < st.indiceAtual;
+      const nv = p.versoes.length;
+      const ne = p.extras.length;
+      let arq = '—';
+      if (nv > 0) {
+        arq = nv + (nv === 1 ? ' versão' : ' versões');
+        if (ne > 0) { arq = arq + ' + ' + ne + (ne === 1 ? ' mídia' : ' mídias'); }
+      }
+      let status = 'no collect';
+      let chipCor = '#7DC08D';
+      let chipBg = 'rgba(125, 192, 141, 0.14)';
+      let chipBorda = 'rgba(125, 192, 141, 0.34)';
+      if (foraP) {
+        status = 'fora do collect';
+        chipCor = '#E0705C';
+        chipBg = 'rgba(224, 112, 92, 0.16)';
+        chipBorda = 'rgba(224, 112, 92, 0.45)';
+      } else if (nv + ne === 0) {
+        status = 'sem arquivo';
+        chipCor = '#9A9284';
+        chipBg = 'transparent';
+        chipBorda = '#4A453B';
+      }
+
+      let acento = '#4A453B';
+      if (foraP) { acento = '#E0705C'; }
+      else if (agora) { acento = '#E8A33D'; }
+      else if (nv + ne === 0) { acento = '#2B2822'; }
+
+      return {
+        cue: (i + 1 < 10 ? '0' : '') + (i + 1),
+        cueCor: agora ? '#E8A33D' : '#4A453B',
+        acento: acento,
+        nome: p.nome,
+        agora: agora,
+        inicio: p.inicio,
+        durTxt: p.durTxt,
+        arquivos: arq,
+        status: status,
+        chipCor: chipCor,
+        chipBg: chipBg,
+        chipBorda: chipBorda,
+        rowBg: agora ? 'rgba(232, 163, 61, 0.07)' : (passou ? '#1A1813' : '#1D1B16'),
+        rowBorda: foraP ? 'rgba(224, 112, 92, 0.55)' : (agora ? 'rgba(232, 163, 61, 0.5)' : '#35312A'),
+        nomeCor: passou ? '#9A9284' : '#EDE9E0',
+        nomePeso: agora ? '700' : '500',
+        dadoCor: passou ? '#6B655A' : '#EDE9E0',
+        mudarNome: (e) => this.atualizar(p.id, { nome: e.target.value }),
+        mudarInicio: (e) => this.mudarInicio(p.id, e.target.value),
+        mudarDuracao: (e) => this.mudarDuracao(p.id, e.target.value),
+        menu: () => this.aviso('Aqui abre o menu da linha: apagar versões antigas, remover o apresentador, reordenar.')
+      };
+    });
+
+    const ant = st.pessoas[st.indiceAtual - 1];
+    const atu = st.pessoas[st.indiceAtual];
+    const prox = st.pessoas[st.indiceAtual + 1];
+
+    return {
+      nomeEvento: vazio ? 'Dê um nome ao evento' : 'Summit Vitale 2026',
+      nomeEventoCor: vazio ? '#55504A' : '#EDE9E0',
+      nomeEventoPeso: vazio ? '500' : '600',
+      nomeEventoBorda: vazio ? '1px dashed #4A453B' : '1px solid transparent',
+
+      telaVazia: vazio,
+      telaOperacao: !vazio && st.tela === 'operacao',
+      telaMontagem: !vazio && st.tela === 'montagem',
+      telaConfig: st.tela === 'config',
+
+      tabOpBg: st.tela === 'operacao' ? '#E8A33D' : 'transparent',
+      tabOpCor: st.tela === 'operacao' ? '#14130F' : '#9A9284',
+      tabMoBg: st.tela === 'montagem' ? '#E8A33D' : 'transparent',
+      tabMoCor: st.tela === 'montagem' ? '#14130F' : '#9A9284',
+
+      collectBg: (vazio || pend.length === 0) ? '#2B2822' : '#E8A33D',
+      collectCor: (vazio || pend.length === 0) ? '#55504A' : '#14130F',
+
+      gearBorda: st.tela === 'config' ? 'rgba(232, 163, 61, 0.45)' : '#35312A',
+      gearBg: st.tela === 'config' ? 'rgba(232, 163, 61, 0.1)' : 'transparent',
+      gearCor: st.tela === 'config' ? '#E8A33D' : '#9A9284',
+
+      mostrarBanner: !vazio && st.tela !== 'config' && pend.length > 0,
+      textoBannerForte: pend.length === 1 ? '1 apresentador fora do diretório de collect.' : pend.length + ' apresentadores fora do diretório de collect.',
+      textoBannerFraco: pend.length === 1 ? (pend[0].nome + ' tem arquivos que ainda não foram copiados para a pasta do evento.') : 'Os arquivos ainda não foram copiados para a pasta do evento.',
+
+      apresentadores: apresentadores,
+      blocos: blocos,
+      linhas: linhas,
+      janelaTexto: st.pessoas.length === 0 ? 'sem apresentadores' : (this.hhmm(st.pessoas[0].inicioMin) + ' → ' + this.hhmm(st.pessoas[st.pessoas.length - 1].inicioMin + st.pessoas[st.pessoas.length - 1].dur)),
+
+      anteriorNome: ant ? ant.nome : '—',
+      anteriorInfo: ant ? (ant.inicio + ' · ' + ant.dur + ' min · encerrado') : 'ninguém ainda',
+      atualNome: atu ? atu.nome : '—',
+      atualTempo: st.elapsed + ' / ' + (atu ? atu.dur : 0) + ':00',
+      atualPct: st.elapsedPct,
+      proximoNome: prox ? prox.nome : '—',
+      proximoInfo: prox ? (prox.inicio + ' · ' + prox.dur + ' min') : 'último do dia',
+      proximoFora: prox ? this.fora(prox) : false,
+
+      mdCaminho: this.caminhoMediaDesk(),
+      mdOk: st.mdOk,
+      mdRuim: !st.mdOk,
+      mdBorda: st.mdOk ? '#4A453B' : 'rgba(224, 112, 92, 0.6)',
+      mdStatusBg: st.mdOk ? 'rgba(125, 192, 141, 0.1)' : 'rgba(224, 112, 92, 0.11)',
+      mdStatusCor: st.mdOk ? '#7DC08D' : '#E0705C',
+      mdStatusTexto: st.mdOk ? 'Respondeu na última verificação' : 'Não respondeu na última verificação',
+
+      incBg: st.modoCollect === 'inc' ? 'rgba(232, 163, 61, 0.09)' : 'transparent',
+      incBorda: st.modoCollect === 'inc' ? 'rgba(232, 163, 61, 0.45)' : '#35312A',
+      incRadio: st.modoCollect === 'inc' ? '4.5px solid #E8A33D' : '1.5px solid #4A453B',
+      incCor: st.modoCollect === 'inc' ? '#EDE9E0' : '#9A9284',
+      fullBg: st.modoCollect === 'full' ? 'rgba(232, 163, 61, 0.09)' : 'transparent',
+      fullBorda: st.modoCollect === 'full' ? 'rgba(232, 163, 61, 0.45)' : '#35312A',
+      fullRadio: st.modoCollect === 'full' ? '4.5px solid #E8A33D' : '1.5px solid #4A453B',
+      fullCor: st.modoCollect === 'full' ? '#EDE9E0' : '#9A9284',
+
+      rodapeDireita: vazio ? 'nenhum apresentador' : ('último collect ' + st.ultimoCollect + ' · ' + st.pessoas.length + ' apresentadores'),
+
+      temModal: st.modal !== null,
+      modalConflito: st.modal === 'conflito',
+      modalMediaDesk: st.modal === 'mediadesk',
+      modalNovo: st.modal === 'novo',
+
+      opcAntigaBg: st.escolhaConflito === 'antiga' ? 'rgba(232, 163, 61, 0.08)' : 'transparent',
+      opcAntigaBorda: st.escolhaConflito === 'antiga' ? '1.5px solid #E8A33D' : '1px solid #35312A',
+      opcAntigaRadio: st.escolhaConflito === 'antiga' ? '4.5px solid #E8A33D' : '1.5px solid #4A453B',
+      opcAntigaCor: st.escolhaConflito === 'antiga' ? '#E8A33D' : '#6B655A',
+      opcNovaBg: st.escolhaConflito === 'nova' ? 'rgba(232, 163, 61, 0.08)' : 'transparent',
+      opcNovaBorda: st.escolhaConflito === 'nova' ? '1.5px solid #E8A33D' : '1px solid #35312A',
+      opcNovaRadio: st.escolhaConflito === 'nova' ? '4.5px solid #E8A33D' : '1.5px solid #4A453B',
+      opcNovaCor: st.escolhaConflito === 'nova' ? '#E8A33D' : '#6B655A',
+      conflitoFinal: st.escolhaConflito === 'nova' ? 'a que você acabou de soltar' : 'a que já estava no L-PPT',
+
+      temToast: st.toast !== null,
+      toastTexto: st.toast === null ? '' : st.toast,
+
+      irOperacao: () => this.setState({ tela: 'operacao' }),
+      irMontagem: () => this.setState({ tela: 'montagem' }),
+      alternarConfig: () => {
+        if (this.state.tela === 'config') { this.setState({ tela: this.state.telaAnterior }); }
+        else { this.setState({ telaAnterior: this.state.tela, tela: 'config' }); }
+      },
+
+      abrirMediaDesk: () => {
+        if (this.state.mdOk) { this.aviso('Abrindo ' + this.caminhoMediaDesk() + ' no explorador do Windows.'); }
+        else { this.setState({ modal: 'mediadesk' }); }
+      },
+      tentarDeNovo: () => { this.setState({ modal: null }); this.aviso('Continua sem resposta. Confira a rede ou ajuste o caminho em Configurações.'); },
+      irConfigDoModal: () => this.setState({ modal: null, telaAnterior: this.state.tela, tela: 'config' }),
+      corrigirMediaDesk: () => { this.setState({ mdOk: true }); this.aviso('Media Desk apontado para \\\\vitale-nas\\media\\entrada. Agora o botão abre a pasta.'); },
+
+      rodarCollect: () => {
+        if (this.state.vazio) { this.aviso('Crie o evento e traga os arquivos antes de coletar.'); return; }
+        const p = this.pendentes();
+        if (p.length === 0) { this.aviso('Tudo já está na pasta do evento. Nada a copiar.'); return; }
+        this.setState({
+          pessoas: this.state.pessoas.map((x) => Object.assign({}, x, { coletado: true })),
+          ultimoCollect: '10:34'
+        });
+        this.aviso('Collect concluído — ' + p.length + (p.length === 1 ? ' apresentador copiado' : ' apresentadores copiados') + ' para D:\\Eventos\\Summit Vitale 2026.');
+      },
+
+      pedirNovoEvento: () => {
+        if (this.state.vazio) { this.aviso('O evento já está vazio.'); return; }
+        this.setState({ modal: 'novo' });
+      },
+      confirmarNovoEvento: () => {
+        this.setState({ vazio: true, modal: null, tela: 'operacao', pessoas: [], indiceAtual: 0, aberto: null });
+        this.aviso('Evento zerado. O estado salvo foi apagado.');
+      },
+      restaurarEvento: () => {
+        this.setState({ vazio: false, pessoas: this.pessoasIniciais(), indiceAtual: 2, aberto: 'fernanda', elapsed: '12:40', elapsedPct: '42%', ultimoCollect: '10:31' });
+        this.aviso('Evento de demonstração recarregado.');
+      },
+
+      escolherAntiga: () => this.setState({ escolhaConflito: 'antiga' }),
+      escolherNova: () => this.setState({ escolhaConflito: 'nova' }),
+      confirmarConflito: () => {
+        const pessoas = this.state.pessoas.map((x) => {
+          if (x.id !== 'roberto') { return x; }
+          return Object.assign({}, x, {
+            coletado: false,
+            versoes: [
+              { badge: 'v3', nome: 'RL_apresentacao.pptx', meta: '10:28 · 36 MB', atual: true },
+              { badge: 'v2', nome: 'RL_apresentacao (1).pptx', meta: '10:04 · 35 MB', atual: false },
+              { badge: 'v1', nome: 'RL_apresentacao_v1.pptx', meta: 'ontem 18:40', atual: false }
+            ]
+          });
+        });
+        this.setState({ pessoas: pessoas, modal: null, aberto: 'roberto' });
+        this.aviso('Versão final definida. A anterior virou RL_apresentacao_v1.pptx e nada foi apagado.');
+      },
+      fecharModal: () => this.setState({ modal: null }),
+      fecharToast: () => this.setState({ toast: null }),
+
+      chamarProximo: () => {
+        const i = this.state.indiceAtual;
+        if (i >= this.state.pessoas.length - 1) { this.aviso('Era o último apresentador do dia.'); return; }
+        const nome = this.state.pessoas[i + 1].nome;
+        this.setState({ indiceAtual: i + 1, aberto: this.state.pessoas[i + 1].id, elapsed: '00:12', elapsedPct: '2%' });
+        this.aviso(nome + ' entrou no palco. O Monitor OSC já mostra o nome novo.');
+      },
+
+      avisoAdicionar: () => this.aviso('No app de verdade isso abre uma linha em branco para digitar o nome.'),
+      avisoEscolher: () => this.aviso('No app de verdade isso abre o seletor de pastas do Windows.'),
+      modoIncremental: () => this.setState({ modoCollect: 'inc' }),
+      modoCompleto: () => this.setState({ modoCollect: 'full' })
+    };
+  }
+
+  soltarEm(p) {
+    if (p.id === 'roberto') { this.setState({ modal: 'conflito', escolhaConflito: 'nova' }); return; }
+    if (p.versoes.length + p.extras.length >= 4) { this.aviso('O card já mostra 4 arquivos — nesta demonstração o histórico para por aqui.'); return; }
+    const pessoas = this.state.pessoas.map((x) => {
+      if (x.id !== p.id) { return x; }
+      const n = x.versoes.length + 1;
+      const versoes = x.versoes.map((f) => Object.assign({}, f, { atual: false }));
+      versoes.unshift({ badge: 'v' + n, nome: x.proximo, meta: 'agora · 44 MB', atual: true });
+      return Object.assign({}, x, { versoes: versoes, coletado: false });
+    });
+    this.setState({ pessoas: pessoas, aberto: p.id });
+    this.aviso('Nova versão de ' + p.nome + ' entrou na linha — ainda fora do collect.');
+  }
+}
+</script>
+</body>
+</html>

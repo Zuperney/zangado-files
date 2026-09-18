@@ -1,0 +1,192 @@
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { conferirCaminho, inspecionar } from './fs/caminhos.js'
+import { auditar, caminhoDeAbertura, coletar, raizDoEvento } from './fs/collect.js'
+import { caminhoDoEstado, carregar, salvar } from './fs/estado.js'
+import { preVoo } from './fs/previo.js'
+import * as monitor from './monitor/servidor.js'
+import { abrirVisor, comandarVisor, estadoVisor, fecharVisor } from './visor.js'
+import type { ComandoVisor, Config, ContextoMonitor, EstadoEvento } from '../comum/tipos.js'
+
+const aqui = join(fileURLToPath(import.meta.url), '..')
+
+let janela: BrowserWindow | null = null
+
+function criarJanela(): void {
+  janela = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 1100,
+    minHeight: 700,
+    show: false,
+    // Evita o flash branco entre abrir a janela e a primeira pintura.
+    backgroundColor: '#14171E',
+    // Barra de título nativa escura com os controles dentro do nosso cabeçalho,
+    // como num console de vídeo. A altura tem que bater com --alt-barra.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: '#10131A',
+      symbolColor: '#99A0B0',
+      height: 52
+    },
+    webPreferences: {
+      preload: join(aqui, '../preload/index.mjs'),
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+
+  janela.on('ready-to-show', () => janela?.show())
+
+  // Fechar a janela do operador fecha o visor junto. Sem isto sobraria uma
+  // janela preta em tela cheia no monitor da plateia, sem moldura e sem
+  // controle nenhum — e o app nem sairia, porque ainda haveria uma janela viva.
+  janela.on('closed', () => {
+    fecharVisor()
+    janela = null
+  })
+
+  // O estado do evento vive no renderer, entao um comando que chega pela rede
+  // e so repassado para la — quem decide o que fazer com ele e a loja.
+  monitor.definirTratadorDeComando((comando) => {
+    janela?.webContents.send('comando-remoto', comando)
+  })
+
+  janela.webContents.setWindowOpenHandler(({ url }) => {
+    shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  if (process.env.ELECTRON_RENDERER_URL) {
+    janela.loadURL(process.env.ELECTRON_RENDERER_URL)
+  } else {
+    janela.loadFile(join(aqui, '../renderer/index.html'))
+  }
+}
+
+function registrarIpc(): void {
+  ipcMain.handle('inspecionar', (_e, caminhos: string[]) => inspecionar(caminhos))
+
+  ipcMain.handle('conferir-caminho', (_e, caminho: string) => conferirCaminho(caminho))
+
+  // shell.openPath devolve string vazia em caso de sucesso e a mensagem de erro
+  // caso contrário — repassamos como está para a interface decidir o que dizer.
+  ipcMain.handle('abrir-com-so', (_e, caminho: string) => shell.openPath(caminho))
+
+  ipcMain.handle('abrir-pasta', async (_e, caminho: string) => {
+    const estado = await conferirCaminho(caminho)
+    if (!estado.existe) return estado.erro ?? 'Caminho não encontrado'
+    return shell.openPath(caminho)
+  })
+
+  ipcMain.handle('escolher-pasta', async (_e, titulo: string, inicial?: string) => {
+    if (!janela) return null
+    const r = await dialog.showOpenDialog(janela, {
+      title: titulo,
+      defaultPath: inicial || undefined,
+      properties: ['openDirectory', 'createDirectory']
+    })
+    return r.canceled || r.filePaths.length === 0 ? null : r.filePaths[0]
+  })
+
+  ipcMain.handle('escolher-arquivos', async () => {
+    if (!janela) return []
+    const r = await dialog.showOpenDialog(janela, {
+      title: 'Escolher arquivos do apresentador',
+      properties: ['openFile', 'multiSelections'],
+      filters: [
+        { name: 'Apresentações e mídia', extensions: ['pptx', 'ppt', 'pptm', 'ppsx', 'pdf', 'key', 'odp', 'png', 'jpg', 'jpeg', 'mp4', 'mov'] },
+        { name: 'Todos os arquivos', extensions: ['*'] }
+      ]
+    })
+    return r.canceled ? [] : r.filePaths
+  })
+
+  ipcMain.handle('carregar-estado', () => carregar())
+  ipcMain.handle('salvar-estado', (_e, estado: EstadoEvento) => salvar(estado))
+  ipcMain.handle('caminho-do-estado', () => caminhoDoEstado())
+
+  ipcMain.handle('monitor-iniciar', (_e, config: Config) =>
+    monitor.iniciar({
+      oscPortaEscuta: config.oscPortaEscuta,
+      oscHostPowerPoint: config.oscHostPowerPoint,
+      oscPortaPowerPoint: config.oscPortaPowerPoint,
+      portaPainel: config.portaPainel,
+      controleRemoto: config.controleRemoto !== false,
+      companionUrl: config.companionUrl ?? ''
+    })
+  )
+  ipcMain.handle('monitor-parar', async () => {
+    await monitor.parar()
+    return monitor.status()
+  })
+  ipcMain.handle('monitor-status', () => monitor.status())
+  ipcMain.handle('monitor-contexto', (_e, c: ContextoMonitor) => monitor.definirContexto(c))
+  ipcMain.handle('monitor-log', () => monitor.lerLog())
+  ipcMain.handle('monitor-dados', () => monitor.dadosDoPainel())
+  ipcMain.handle('monitor-limpar-log', () => monitor.limparLog())
+  ipcMain.handle('monitor-religar', () => monitor.religar())
+
+  ipcMain.handle('caminho-de-abertura', (_e, estado: EstadoEvento, arquivoId: string) =>
+    caminhoDeAbertura(estado, arquivoId)
+  )
+
+  ipcMain.handle('visor-abrir', (_e, caminhos: string[], indice: number) =>
+    abrirVisor(caminhos, indice)
+  )
+  ipcMain.handle('visor-comando', (_e, comando: ComandoVisor) => comandarVisor(comando))
+  ipcMain.handle('visor-estado', () => estadoVisor())
+
+  ipcMain.handle('pre-voo', (_e, arquivoId: string, caminho: string) => preVoo(arquivoId, caminho))
+
+  ipcMain.handle('coletar', (_e, estado: EstadoEvento) => coletar(estado))
+  ipcMain.handle('auditar', (_e, estado: EstadoEvento) => auditar(estado))
+  ipcMain.handle('abrir-pasta-do-evento', async (_e, estado: EstadoEvento) => {
+    if (!estado.config.dirCollect.trim()) return 'Diretório de collect não definido'
+    const raiz = raizDoEvento(estado)
+    const situacao = await conferirCaminho(raiz)
+    if (!situacao.existe) return 'A pasta do evento ainda não foi criada — rode o Collect primeiro'
+    return shell.openPath(raiz)
+  })
+}
+
+/**
+ * Uma instancia so, sempre.
+ *
+ * Duas janelas do Zangado abertas ao mesmo tempo gravariam o mesmo
+ * evento-atual.json uma por cima da outra e disputariam as portas do monitor —
+ * e o operador so descobriria no meio do evento, com metade das versoes sumindo
+ * do estado. Abrir de novo passa a significar "traga a janela para a frente".
+ */
+const travaDeInstancia = app.requestSingleInstanceLock()
+
+if (!travaDeInstancia) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!janela) return
+    if (janela.isMinimized()) janela.restore()
+    janela.show()
+    janela.focus()
+  })
+
+  app.whenReady().then(() => {
+    registrarIpc()
+    criarJanela()
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) criarJanela()
+    })
+  })
+
+  app.on('before-quit', () => {
+    fecharVisor()
+    void monitor.parar()
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}

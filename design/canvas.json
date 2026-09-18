@@ -1,0 +1,23 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html", "title": "L-PPT — app de operação", "x": 0, "y": 0, "w": 1440, "h": 900, "is_interactive": true, "expand": "fit" },
+    { "file": "MonitorOSC.dc.html", "title": "Monitor OSC — TV do backstage", "x": 1560, "y": 0, "w": 1920, "h": 1080, "is_interactive": true, "expand": "fit" }
+  ],
+  "annotations": [
+    {
+      "id": "nota-app",
+      "x": -460,
+      "y": 0,
+      "w": 380,
+      "text": "APP DE OPERAÇÃO — clicável\n\nA tela de apresentadores agora é um rundown: uma linha por apresentador, em coluna, cada linha um card com cue, horário, nome, arquivos e status dentro dela. Clicar na linha abre o histórico de versões e a área de soltar.\n\nTodas as outras telas moram aqui dentro:\n\n· Operação / Montagem no topo troca de modo\n· a engrenagem abre e fecha as Configurações\n· Media Desk cai no aviso de caminho inexistente (conserte em Configurações e o botão passa a abrir a pasta)\n· Collect Files copia o que está pendente e o banner vermelho some\n· soltar nova versão acrescenta uma versão; na linha do Roberto isso cai no conflito de nome\n· Novo evento pede confirmação e zera tudo"
+    },
+    {
+      "id": "nota-monitor",
+      "x": -460,
+      "y": 1200,
+      "w": 380,
+      "text": "MONITOR OSC — clicável\n\nTela de TV do backstage, 1920×1080, lida de longe.\n\nA faixa de simulação embaixo empurra o slide à mão, só para você ver o 'próximo com vídeo' se recalcular — no evento real esses números chegam do OSCPoint por UDP.\n\nDá para derrubar o sinal e ver como fica quando o OSCPoint cai no meio da apresentação."
+    }
+  ],
+  "launch": { "view": "focused", "file": "Main.dc.html" }
+}

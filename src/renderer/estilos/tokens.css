@@ -1,0 +1,177 @@
+/*
+ * Zangado Files — tokens visuais
+ *
+ * Paleta industrial escura, derivada do console de vídeo usado como referência:
+ * fundo azul-chumbo muito escuro, painéis um degrau acima, azul elétrico como
+ * cor de ação, e as três cores semânticas de status.
+ *
+ * Fontes: stack do sistema de propósito. O app roda num notebook de operação
+ * que pode estar sem internet no dia do evento — nenhuma fonte externa.
+ */
+
+:root {
+  /* --- superfícies --- */
+  --fundo: #14171e;
+  --barra: #10131a;
+  --superficie: #1b1f29;
+  --superficie-2: #222735;
+  --superficie-3: #2a3040;
+  --campo: #171a23;
+
+  /* --- linhas --- */
+  --linha: #2a2f3c;
+  --linha-forte: #3a4150;
+  --linha-fraca: #21252f;
+
+  /* --- texto --- */
+  --texto: #dce0e8;
+  --texto-medio: #99a0b0;
+  --texto-fraco: #666e80;
+  --texto-apagado: #474e5d;
+
+  /* --- azul: seleção, ação primária, modo ativo --- */
+  --azul: #2680eb;
+  --azul-claro: #4a97f0;
+  --azul-escuro: #1b64bd;
+  --azul-fundo: rgba(38, 128, 235, 0.14);
+  --azul-borda: rgba(38, 128, 235, 0.45);
+
+  /* --- verde: coletado, conectado, ok --- */
+  --verde: #35c26e;
+  --verde-fundo: rgba(53, 194, 110, 0.12);
+  --verde-borda: rgba(53, 194, 110, 0.34);
+
+  /* --- vermelho: fora do collect, caminho ausente, destrutivo --- */
+  --vermelho: #e05252;
+  --vermelho-claro: #ef8a8a;
+  --vermelho-fundo: rgba(224, 82, 82, 0.13);
+  --vermelho-borda: rgba(224, 82, 82, 0.42);
+
+  /* --- grupo: identificam pessoas dentro de um deck dividido, não estado.
+     Ficam longe do âmbar (palco), do verde (ok) e do vermelho (problema) de
+     propósito: duas escalas de cor com significados diferentes na mesma tela
+     só funcionam se não se confundirem. --- */
+  --grupo-1: #5b8def;
+  --grupo-2: #48c1a8;
+  --grupo-3: #b083e8;
+  --grupo-4: #e06a9e;
+  --grupo-5: #6fc3e8;
+  --grupo-6: #9db85c;
+
+  /* --- âmbar: no palco agora --- */
+  --ambar: #f2a93e;
+  --ambar-fundo: rgba(242, 169, 62, 0.13);
+  --ambar-borda: rgba(242, 169, 62, 0.42);
+
+  /* --- tipografia --- */
+  --fonte: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --fonte-mono: "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+
+  /* --- métrica --- */
+  --raio: 6px;
+  --raio-g: 8px;
+  --alt-controle: 32px;
+  --alt-linha: 68px;
+  --alt-barra: 52px;
+  --alt-rodape: 32px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#raiz {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte);
+  font-size: 13px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--azul);
+}
+a:hover {
+  color: var(--azul-claro);
+}
+
+/* Campos de texto herdam o visual industrial: fundo afundado, borda que
+   acende no hover e vira azul no foco. */
+input,
+select,
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+.campo {
+  height: var(--alt-controle);
+  padding: 0 9px;
+  background: var(--campo);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  color: var(--texto);
+  outline: none;
+  min-width: 0;
+}
+.campo:hover:not(:disabled) {
+  border-color: #4a5265;
+}
+.campo:focus {
+  border-color: var(--azul);
+}
+.campo:disabled {
+  color: var(--texto-apagado);
+  background: #131620;
+}
+
+/* Campo que só revela a moldura quando você chega perto — usado nas células
+   editáveis do rundown, para a linha não virar um formulário. */
+.campo-discreto {
+  height: 30px;
+  padding: 0 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--raio);
+  color: var(--texto);
+  outline: none;
+  min-width: 0;
+}
+.campo-discreto:hover {
+  border-color: var(--linha-forte);
+  background: var(--campo);
+}
+.campo-discreto:focus {
+  border-color: var(--azul);
+  background: var(--campo);
+}
+
+.clicavel {
+  cursor: pointer;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2f3542;
+  border-radius: 5px;
+  border: 2px solid var(--fundo);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3c4354;
+}

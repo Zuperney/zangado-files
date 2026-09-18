@@ -1,0 +1,238 @@
+# Zangado Files
+
+Organizador de arquivos de apresentadores para operação audiovisual de eventos.
+App desktop, local, offline: você cria o evento, arrasta os arquivos de cada
+palestrante, o app guarda todas as versões e o **Collect Files** copia tudo para
+uma pasta organizada.
+
+Documentos do projeto:
+
+- [ESPECIFICACAO.md](ESPECIFICACAO.md) — o conceito e as decisões
+- [PLANO.md](PLANO.md) — stack e marcos
+- [ANALISE.md](ANALISE.md) — pesquisa de OSC, concorrentes e direção
+- [design/](design/) — o protótipo clicável que serviu de referência
+
+## Rodar
+
+Duplo clique em **`Zangado Files.bat`** — na primeira vez ele instala e compila
+sozinho, depois abre direto. Para mexer no código com recarga automática, use
+**`Zangado Files (dev).bat`**.
+
+Pela linha de comando:
+
+```bash
+npm install
+npm run dev
+```
+
+Se o npm avisar que bloqueou scripts de instalação, os postinstall do `electron`
+e do `esbuild` precisam rodar — são eles que baixam os binários da plataforma:
+
+```bash
+npm approve-scripts electron esbuild && npm rebuild electron esbuild
+```
+
+Outros comandos: `npm run typecheck`, `npm run build`, `npm start` (roda o build).
+
+## Onde as coisas estão
+
+```
+src/
+  comum/tipos.ts        contrato entre os três processos
+  main/                 janela, IPC, sistema de arquivos
+    fs/caminhos.ts      inspecionar arquivos, conferir caminhos (com timeout)
+    fs/estado.ts        autosave atômico do evento
+    fs/collect.ts       reconciliar a pasta do evento com o estado
+    fs/previo.ts        pré-voo: abrir o .pptx e achar problema antes do palco
+    monitor/osc.ts      decodificador OSC 1.0
+    monitor/servidor.ts UDP do OSCPoint + painel HTTP/SSE
+    monitor/painel.ts   a página que roda na TV do backstage
+  preload/index.ts      a única ponte para o sistema — inclusive webUtils
+  renderer/
+    loja.ts             store Zustand + regras do evento
+    telas/              Operacao, Montagem, Configuracoes, Vazio
+    componentes/        Icone, Modais
+    estilos/            tokens.css (paleta) e app.css
+```
+
+## Duas coisas que não são óbvias no código
+
+**O caminho do arquivo arrastado sai do preload.** Até o Electron 31 dava para
+ler `File.path` no renderer; isso foi removido no 32. Hoje o caminho real só sai
+de `webUtils.getPathForFile`, que existe apenas no preload — veja
+`src/preload/index.ts`. É a peça que justifica o app ser desktop e não um site.
+
+**Checar caminho de rede corre contra um relógio.** Um UNC fora do ar deixa o
+`fs.access` pendurado por dezenas de segundos e congelaria a interface. Toda
+checagem em `src/main/fs/caminhos.ts` desiste em 1,5 s e devolve `expirou`.
+
+**O Collect reconcilia, não só copia.** `src/main/fs/collect.ts` compara tamanho
+e mtime do destino com a origem registrada — por isso a cópia preserva o mtime.
+É o que permite dizer "fora do collect" olhando o disco, e não a nossa própria
+contabilidade: se o operador mexer na pasta pela mão, a auditoria percebe.
+
+**Nada é apagado.** No modo completo, arquivo e pasta órfãos vão para
+`_removidos/<carimbo>/` dentro da pasta do evento. Apagar material de palestrante
+no meio de um evento é irreversível e não vale o risco.
+
+**Montagem decide, operação dispara.** Todo arquivo tem um campo `liberado`, e
+só o que está liberado aparece na operação — onde os selos de extensão são os
+próprios botões de abrir. No dia do evento o operador não deveria ter que julgar
+qual dos três PDFs é o certo; isso já foi resolvido na montagem. Versão nova tira
+a anterior de circulação sozinha, mas ela continua na linha e continua indo para
+o collect.
+
+**Um arquivo pode ter vários apresentadores — isso é um grupo.** Um painel
+costuma ser um deck só dividido entre três pessoas: uma faz os slides 1-5, outra
+sobe e faz 6-8, outra fecha o resto. O mesmo arquivo entra na linha de cada uma,
+e o grupo é derivado da origem em comum — não existe entidade "grupo" guardada,
+porque ela seria só uma segunda verdade para discordar da primeira.
+
+**Só o fim de cada trecho é digitado.** O início é o fim do anterior mais um, e
+o último não tem fim: vai até o final do deck. Guardar os dois números seria
+pedir a mesma informação duas vezes, com a chance de discordarem — e `slideFim`
+sozinho não tem como ficar inconsistente. O preço é não conseguir descrever um
+buraco no meio (slides de intervalo que não são de ninguém); se aparecer, aí sim
+vale um segundo campo.
+
+**Cor é identidade, não estado.** As `--grupo-N` em `tokens.css` ficam longe do
+âmbar (palco), do verde (ok) e do vermelho (problema) de propósito: duas escalas
+de cor com significados diferentes na mesma tela só funcionam se não se
+confundirem. Na barra do painel, vídeo e slide atual mandam na cor — estado
+ganha de identidade.
+
+O painel mostra o trecho de quem está no palco e **acende quando a apresentação
+sai dele**, dizendo quem chamar: é o único jeito de o operador saber a hora da
+troca sem contar slide na mão. O pré-voo lê o arquivo uma vez só e reaproveita o
+resultado para os outros — num deck de 90 MB, ler três vezes para chegar ao
+mesmo número não ajuda ninguém.
+
+**Um apresentador tem vários arquivos, não uma pilha de versões.** O modelo é
+uma lista única onde o campo `grupo` (o nome original em minúsculas) diz quem é
+versão de quem. Assim o .pptx, o .pdf de apoio e o .png do QR code convivem sem
+que nenhum vire "versão" do outro, e mandar o mesmo nome de novo continua caindo
+no diálogo de conflito. Estado antigo é migrado do schema 1 no carregamento.
+
+**O cronômetro de palco começa no comando, não na abertura do app.** O primeiro
+apresentador do dia já nasce apontado no índice 0 sem nunca ter passado por um
+comando — e por isso era o único que nunca ganhava cronômetro. Hoje a barra da
+operação mostra "A entrar" com um botão **Começar**, e clicar no alvo de quem já
+está no palco liga o relógio se ele estiver parado. Clicar de novo com o relógio
+andando não faz nada: zerar o tempo de quem está falando por um clique sem
+querer seria pior que o problema.
+
+**Modo de Exibição Protegido cega o OSC.** Arquivo baixado ou recebido por
+e-mail carrega a marca da web (`Zone.Identifier`) e o PowerPoint o abre num
+processo isolado que não expõe nada ao modelo de objetos — o OSCPoint responde
+`(none)` e o monitor mostra slide 0. Por isso o Collect remove essa marca dos
+arquivos que copia, e o painel sabe reconhecer o sintoma e dizer o nome dele.
+
+**O botão da operação abre a cópia, nunca a origem.** Tirar a marca da web na
+cópia não adianta nada se o clique do operador continua abrindo o arquivo que
+veio do e-mail ou do pen drive — era exatamente isso que acontecia, e o
+PowerPoint abria em Modo Protegido com o arquivo já coletado e limpo ao lado.
+`caminhoDeAbertura` em `src/main/fs/collect.ts` resolve o destino do collect e
+só cai na origem quando a cópia não está lá.
+
+**O visor é o modo apresentador de PDF e still.** `src/main/visor.ts` abre uma
+janela sem moldura, preta, em tela cheia no segundo monitor, e os controles
+ficam na tela do operador. Ela não tem preload nem IPC: só carrega URL, porque
+uma janela que fica na frente do público não precisa de nenhuma via de script.
+A página do PDF vira por navegação (`#page=N`) em vez de tecla simulada — o
+leitor do Chromium é uma origem fechada, e assim o número da página é nosso e
+não um palpite.
+
+**Fonte embutida não é problema.** O pré-voo lê o `<p:embeddedFontLst>` do
+`presentation.xml` e não avisa sobre fontes que viajam dentro do arquivo. Sem
+isso, decks reais geravam trinta avisos inúteis — e o aviso que importa
+(mídia linkada) se perdia no meio.
+
+**A ordem dos slides não é a ordem dos arquivos.** O pré-voo em
+`src/main/fs/previo.ts` lê o `sldIdLst` do `presentation.xml` e resolve cada
+`r:id` pelo arquivo de relacionamentos. Um deck reordenado no PowerPoint mantém
+`slide1.xml`, `slide2.xml`… nos nomes antigos, então numerar pelos nomes daria
+slides trocados — e é justamente esse número que o monitor OSC vai cruzar com o
+slide atual vindo do OSCPoint.
+
+## Estado atual
+
+Funciona: criar evento, adicionar apresentadores, arrastar arquivos com o
+caminho real, abrir arquivo no programa padrão do SO, editar nome/horário/duração
+na montagem, linha do tempo proporcional, conflito de nome, atalho do Media Desk
+com aviso quando o caminho não responde, autosave que sobrevive a fechar o app,
+o **Collect Files** completo — incremental ou refazendo tudo, com auditoria do
+disco na abertura — e o **pré-voo do `.pptx`**, que roda sozinho ao trazer uma
+apresentação e avisa sobre mídia linkada, fontes incomuns, proporção 4:3 e
+slides ocultos.
+
+E o **monitor OSC**: liga em Configurações, escuta os feedbacks do OSCPoint por
+UDP e serve um painel de backstage em `http://<ip-da-máquina>:7070` — slide
+atual, total (descontando ocultos), próximo slide com vídeo, contagem regressiva
+do vídeo tocando, e quem está no palco.
+
+E o **controle remoto**: o mesmo servidor do painel aceita `GET`/`POST` em
+`/api/proximo`, `/api/voltar`, `/api/palco/<n>` e `/api/collect`, além de
+`/api/estado` com o JSON do painel. É o que permite um botão do Companion
+disparar a apresentação pelo OSCPoint e passar o palco no Zangado de uma vez.
+Abrir `/api` no navegador lista tudo. Desligável em Configurações — quem alcança
+o painel alcança o controle.
+
+Ainda não: empacotar o instalador e o pré-voo aparecer na montagem.
+Ver [ANALISE.md](ANALISE.md) §4.
+
+## Sobre o monitor
+
+O painel usa **SSE**, não WebSocket: o fluxo é só do servidor para a TV, o
+`EventSource` do navegador reconecta sozinho quando o app reinicia, e não entra
+nenhuma dependência no projeto.
+
+O **decodificador OSC é escrito à mão** (`src/main/monitor/osc.ts`). O formato é
+pequeno e estável, e uma biblioteca aqui seria código que eu também não
+conseguiria testar contra o OSCPoint real. Os testes montam os pacotes byte a
+byte a partir da especificação — não com o nosso próprio codificador, senão um
+erro de entendimento passaria pelos dois lados sem ninguém perceber.
+
+Ao ligar, o monitor manda `/oscpoint/feedbacks/enable` e
+`/oscpoint/feedbacks/refresh`. Sem isso, um painel aberto no meio da palestra
+ficaria em branco até o apresentador trocar de slide.
+
+**O `enable` vai em toda batida, não só na ligação.** Fechar uma apresentação e
+abrir outra pode deixar o add-in sem os ganchos da janela nova — e aí o
+`refresh` sozinho reenvia os valores da apresentação que já fechou: o painel
+fica conectado, com o nome e o slide congelados no deck anterior. Mandar o
+`enable` a cada 2 s custa um pacote UDP minúsculo e devolve o monitor sozinho.
+Além disso, trocar quem está no palco dispara um religamento imediato, e a aba
+"Ao vivo" tem o botão **Religar OSCPoint** para forçar na mão.
+
+**Duas portas, não uma.** Confirmado na faixa do OSCPoint: ele **envia** os
+feedbacks para a porta **35550** (por isso escutamos nela) e **escuta** comandos
+na **35551** (por isso falamos nela). Inverter as duas é o erro mais fácil de
+cometer aqui, e os dois valores já vêm assim de fábrica no app.
+
+**O suplemento morre calado, e o painel precisa dizer isso.** O OSCPoint prende
+a porta UDP 35551 no arranque. Se uma segunda janela do PowerPoint subir — ou se
+sobrar um `POWERPNT` pendurado —, o `bind` falha, o add-in morre no
+`ThisAddIn_Startup` e o PowerPoint abre **sem a faixa dele, sem avisar nada**.
+Foi exatamente o que aconteceu aqui, e está no
+`%APPDATA%\OSCPoint\logs\*startup-error.log`.
+
+Como UDP não tem conexão, silêncio não distingue "morreu" de "ninguém mudou de
+slide". O caminho óbvio não funciona: no Windows o ICMP Port Unreachable
+voltaria como erro no socket, mas o libuv desliga isso de propósito
+(`SIO_UDP_CONNRESET`) — testado, não chega nada. Então, **só enquanto o monitor
+está mudo**, perguntamos ao sistema quem está com a porta. Não tentamos ocupá-la
+para descobrir: se o PowerPoint subisse no milissegundo errado, o diagnóstico
+seria justamente o que quebraria o suplemento.
+
+**O batimento cutuca o PowerPoint de propósito devagar.** O log do OSCPoint
+mostra que todo `refresh` e todo `enable` disparam uma leitura do modelo de
+objetos inteiro. A dois segundos, mandando os dois, eram sessenta leituras por
+minuto — e com o PowerPoint ocupado fechando uma apresentação o add-in devolveu
+`RPC_E_SERVERCALL_RETRYLATER`. Hoje o `refresh` vai a cada 5 s e o `enable` a
+cada 30 s. Saber da queda em 7 s em vez de 16 s não vale o risco.
+
+**O OSCPoint não expõe o cronômetro do modo apresentador** — confirmado no
+FEEDBACKS.md, não existe endereço de tempo decorrido. O tempo de palco que o
+painel mostra é contado pelo próprio app, a partir de quando o operador colocou
+a pessoa no palco. Sai melhor: sabemos o tempo previsto e conseguimos avisar que
+estourou, coisa que o relógio do PowerPoint não faz.

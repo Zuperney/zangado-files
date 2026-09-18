@@ -1,0 +1,195 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0E0D0A; }
+    a { color: #E8A33D; } a:hover { color: #F2BC63; }
+    .hit { cursor: pointer; user-select: none; }
+    .hit:hover { filter: brightness(1.25); }
+  </style>
+</helmet>
+
+<div style="width: 1920px; height: 1080px; background: #0E0D0A; color: #EDE9E0; font-family: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden;">
+
+  <header style="display: flex; align-items: center; gap: 24px; padding: 0 56px; height: 96px; border-bottom: 1px solid #2B2822; flex-shrink: 0;">
+    <span style="font-size: 24px; font-weight: 600; letter-spacing: -0.01em; color: #9A9284;">Summit Vitale 2026</span>
+    <div style="display: flex; align-items: center; gap: 28px; margin-left: auto;">
+      <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 18px; color: #55504A; letter-spacing: 0.06em;">UDP 8000</span>
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: {{sinalBg}}; border: 1px solid {{sinalBorda}}; border-radius: 999px;">
+        <svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="{{sinalCor}}"></circle></svg>
+        <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 18px; font-weight: 600; letter-spacing: 0.1em; color: {{sinalCor}};">{{sinalTexto}}</span>
+      </div>
+    </div>
+  </header>
+
+  <main style="flex-grow: 1; display: flex; flex-direction: column; gap: 48px; padding: 48px 56px;">
+
+    <div style="display: flex; flex-direction: column; gap: 14px;">
+      <span style="font-size: 26px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #E8A33D;">No palco</span>
+      <span style="font-size: 128px; font-weight: 700; letter-spacing: -0.035em; line-height: 1;">Fernanda Lyra</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 28px;">
+
+      <div style="display: flex; flex-direction: column; gap: 10px; padding: 32px 36px; background: #1A1813; border: 1px solid #2B2822; border-radius: 18px;">
+        <span style="font-size: 22px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #6B655A;">Slide atual</span>
+        <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 186px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; color: {{corAtual}};">{{slide}}</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; padding: 32px 36px; background: #1A1813; border: 1px solid #2B2822; border-radius: 18px;">
+        <span style="font-size: 22px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #6B655A;">Total de slides</span>
+        <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 186px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; color: #9A9284;">42</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; padding: 32px 36px; background: {{videoBg}}; border: 1px solid {{videoBorda}}; border-radius: 18px;">
+        <span style="font-size: 22px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: {{videoLabelCor}};">Próximo com vídeo</span>
+        <div style="display: flex; align-items: baseline; gap: 26px;">
+          <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 186px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; color: {{videoNumCor}};">{{proximoVideo}}</span>
+          <span style="font-size: 30px; font-weight: 500; color: #B08A4E;">{{distanciaVideo}}</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 18px; margin-top: auto;">
+      <div style="display: flex; align-items: flex-end; gap: 5px; height: 44px;">
+        <sc-for list="{{barras}}" as="b" hint-placeholder-count="42">
+          <div style="flex-grow: 1; flex-basis: 0; height: {{b.altura}}; border-radius: 3px; background: {{b.cor}};"></div>
+        </sc-for>
+      </div>
+      <div style="display: flex; align-items: center; gap: 32px;">
+        <div style="display: flex; align-items: center; gap: 11px;">
+          <div style="width: 18px; height: 12px; border-radius: 2px; background: #E8A33D;"></div>
+          <span style="font-size: 18px; color: #6B655A;">slide atual</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 11px;">
+          <div style="width: 18px; height: 12px; border-radius: 2px; background: #7DC08D;"></div>
+          <span style="font-size: 18px; color: #6B655A;">slide com vídeo</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 11px;">
+          <div style="width: 18px; height: 12px; border-radius: 2px; background: rgba(125, 192, 141, 0.3);"></div>
+          <span style="font-size: 18px; color: #6B655A;">vídeo já passado</span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer style="display: flex; align-items: center; gap: 24px; padding: 0 56px; height: 84px; border-top: 1px solid #2B2822; flex-shrink: 0;">
+    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 22px; color: #9A9284;">lyra-cases.pptx</span>
+    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 20px; color: #4A453B;">v2</span>
+    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 20px; color: #55504A; margin-left: auto;">5 slides com vídeo · próximo apresentador 11:00 Roberto Lima</span>
+  </footer>
+
+  <div style="display: flex; align-items: center; gap: 20px; padding: 0 56px; height: 72px; background: #14130F; border-top: 1px dashed #35312A; flex-shrink: 0;">
+    <span style="font-family: 'IBM Plex Mono', ui-monospace, Consolas, monospace; font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; color: #55504A; font-weight: 600;">Simulação</span>
+    <span style="font-size: 16px; color: #55504A;">no evento real esses números chegam do OSCPoint — aqui dá pra empurrar à mão</span>
+    <div style="display: flex; align-items: center; gap: 12px; margin-left: auto;">
+      <div class="hit" onClick="{{voltarSlide}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border: 1px solid #4A453B; border-radius: 8px; color: #EDE9E0; font-size: 16px; font-weight: 500;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-8 7 8 7"></path></svg>
+        <span>slide anterior</span>
+      </div>
+      <div class="hit" onClick="{{avancarSlide}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border: 1px solid #4A453B; border-radius: 8px; color: #EDE9E0; font-size: 16px; font-weight: 500;">
+        <span>próximo slide</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l8 7-8 7"></path></svg>
+      </div>
+      <div class="hit" onClick="{{pularVideo}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; background: rgba(125, 192, 141, 0.12); border: 1px solid rgba(125, 192, 141, 0.4); border-radius: 8px; color: #7DC08D; font-size: 16px; font-weight: 600;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 16 12 6 20"></polygon><path d="M19 4v16"></path></svg>
+        <span>pular pro próximo vídeo</span>
+      </div>
+      <div class="hit" onClick="{{alternarSinal}}" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border: 1px solid {{botaoSinalBorda}}; border-radius: 8px; color: {{botaoSinalCor}}; font-size: 16px; font-weight: 500;">
+        <span>{{botaoSinalTexto}}</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+
+<script data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { slide: 14, conectado: true };
+  }
+
+  total() { return 42; }
+
+  comVideo() { return [6, 17, 23, 24, 38]; }
+
+  renderVals() {
+    const st = this.state;
+    const videos = this.comVideo();
+    const total = this.total();
+
+    let proximo = null;
+    for (let i = 0; i < videos.length; i = i + 1) {
+      if (videos[i] > st.slide) { proximo = videos[i]; break; }
+    }
+
+    const barras = [];
+    for (let n = 1; n <= total; n = n + 1) {
+      const ehVideo = videos.indexOf(n) !== -1;
+      const passou = n < st.slide;
+      const atual = n === st.slide;
+      let cor = passou ? '#1D1B16' : '#35312A';
+      let altura = '22px';
+      if (ehVideo) {
+        cor = passou ? 'rgba(125, 192, 141, 0.3)' : '#7DC08D';
+        altura = passou ? '30px' : '34px';
+      }
+      if (atual) { cor = '#E8A33D'; altura = '44px'; }
+      barras.push({ cor: cor, altura: altura });
+    }
+
+    const dist = proximo === null ? 0 : proximo - st.slide;
+
+    return {
+      slide: String(st.slide),
+      proximoVideo: proximo === null ? '—' : String(proximo),
+      distanciaVideo: proximo === null ? 'nenhum até o fim' : (dist === 1 ? 'é o próximo' : 'daqui a ' + dist),
+      barras: barras,
+
+      corAtual: st.conectado ? '#EDE9E0' : '#55504A',
+      videoBg: st.conectado ? 'rgba(232, 163, 61, 0.09)' : '#1A1813',
+      videoBorda: st.conectado ? 'rgba(232, 163, 61, 0.45)' : '#2B2822',
+      videoLabelCor: st.conectado ? '#E8A33D' : '#6B655A',
+      videoNumCor: st.conectado ? '#E8A33D' : '#55504A',
+
+      sinalTexto: st.conectado ? 'OSCPOINT CONECTADO' : 'SEM SINAL · ÚLTIMO DADO HÁ 8 s',
+      sinalCor: st.conectado ? '#7DC08D' : '#E0705C',
+      sinalBg: st.conectado ? 'rgba(125, 192, 141, 0.1)' : 'rgba(224, 112, 92, 0.12)',
+      sinalBorda: st.conectado ? 'rgba(125, 192, 141, 0.3)' : 'rgba(224, 112, 92, 0.45)',
+
+      botaoSinalTexto: st.conectado ? 'derrubar o sinal' : 'religar o sinal',
+      botaoSinalCor: st.conectado ? '#E0705C' : '#7DC08D',
+      botaoSinalBorda: st.conectado ? 'rgba(224, 112, 92, 0.45)' : 'rgba(125, 192, 141, 0.4)',
+
+      avancarSlide: () => {
+        if (this.state.slide < total) { this.setState({ slide: this.state.slide + 1 }); }
+      },
+      voltarSlide: () => {
+        if (this.state.slide > 1) { this.setState({ slide: this.state.slide - 1 }); }
+      },
+      pularVideo: () => {
+        let alvo = null;
+        for (let i = 0; i < videos.length; i = i + 1) {
+          if (videos[i] > this.state.slide) { alvo = videos[i]; break; }
+        }
+        if (alvo !== null) { this.setState({ slide: alvo }); }
+      },
+      alternarSinal: () => this.setState({ conectado: !this.state.conectado })
+    };
+  }
+}
+</script>
+</body>
+</html>

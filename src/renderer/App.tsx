@@ -1,0 +1,284 @@
+import { useEffect, useMemo } from 'react'
+import { Icone } from './componentes/Icone'
+import { ModalConflito, ModalMediaDesk, ModalNovoEvento } from './componentes/Modais'
+import { ModalOsc } from './componentes/ModalOsc'
+import { Configuracoes } from './telas/Configuracoes'
+import { Montagem } from './telas/Montagem'
+import { Operacao } from './telas/Operacao'
+import { Vazio } from './telas/Vazio'
+import { derivarContexto, foraDoCollect, liberados, usarLoja } from './loja'
+
+export function App(): JSX.Element {
+  const s = usarLoja()
+
+  useEffect(() => {
+    void usarLoja.getState().iniciar()
+  }, [])
+
+  // Soltar um arquivo fora de uma zona faria o Electron navegar para ele e
+  // trocar a janela do app pelo arquivo. Bloqueamos no documento inteiro.
+  useEffect(() => {
+    const bloquear = (e: Event): void => e.preventDefault()
+    window.addEventListener('dragover', bloquear)
+    window.addEventListener('drop', bloquear)
+    return () => {
+      window.removeEventListener('dragover', bloquear)
+      window.removeEventListener('drop', bloquear)
+    }
+  }, [])
+
+  // Comandos que chegam pela rede (Companion, Stream Deck) caem aqui.
+  useEffect(() => {
+    return window.zangado.aoComando((c) => {
+      const loja = usarLoja.getState()
+      if (c.acao === 'proximo') loja.chamarProximo()
+      else if (c.acao === 'voltar') loja.voltarApresentador()
+      else if (c.acao === 'collect') void loja.rodarCollect()
+      else if (c.acao === 'palco') {
+        const alvo = loja.apresentadores[c.cue - 1]
+        if (alvo) loja.definirPalco(alvo.id)
+        else loja.mostrarAviso(`Não existe apresentador no cue ${c.cue}.`)
+      } else if (c.acao === 'abrir') {
+        // Cue 0 quer dizer "quem está no palco": é o botão que o operador
+        // aperta sem olhar o número, no meio do evento.
+        const alvo = c.cue === 0 ? loja.apresentadores[loja.palco.indice] : loja.apresentadores[c.cue - 1]
+        const arquivo = alvo
+          ? (liberados(alvo).find((a) => a.tipo === 'apresentacao') ?? liberados(alvo)[0])
+          : undefined
+        if (arquivo) void loja.dispararArquivo(arquivo.id)
+        else if (alvo) loja.mostrarAviso(`${alvo.nome || 'O apresentador'} não tem arquivo liberado.`)
+        else loja.mostrarAviso(`Não existe apresentador no cue ${c.cue}.`)
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!s.aviso) return
+    const t = setTimeout(() => usarLoja.getState().limparAviso(), 5000)
+    return () => clearTimeout(t)
+  }, [s.aviso])
+
+  // O painel precisa saber quem esta no palco e quais slides tem video. Em vez
+  // de o monitor vasculhar o estado, o app empurra o contexto quando ele muda.
+  const contextoSerial = JSON.stringify(derivarContexto(s))
+  useEffect(() => {
+    if (!s.statusMonitor.ligado) return
+    void window.zangado.monitorContexto(JSON.parse(contextoSerial))
+  }, [contextoSerial, s.statusMonitor.ligado])
+
+  const pendentes = useMemo(() => s.apresentadores.filter(foraDoCollect), [s.apresentadores])
+  const vazio = s.apresentadores.length === 0
+  const semCollect = s.config.dirCollect.trim() === ''
+  const semNomeEvento = s.evento.nome.trim() === ''
+
+  async function abrirMediaDesk(): Promise<void> {
+    const caminho = s.config.mediaDesk.trim()
+    if (!caminho) {
+      usarLoja.setState({ tela: 'config', telaAnterior: s.tela })
+      usarLoja.getState().mostrarAviso('Defina o caminho do Media Desk primeiro.')
+      return
+    }
+    const estado = await window.zangado.conferirCaminho(caminho)
+    if (!estado.existe) {
+      usarLoja.setState({
+        modal: {
+          tipo: 'media-desk',
+          caminho,
+          motivo: estado.expirou
+            ? 'O caminho não respondeu a tempo — provavelmente a rede caiu ou o servidor está desligado.'
+            : 'O caminho configurado não foi encontrado. Pode ter mudado desde o último evento.'
+        }
+      })
+      return
+    }
+    const erro = await window.zangado.abrirPasta(caminho)
+    usarLoja
+      .getState()
+      .mostrarAviso(erro ? `Não foi possível abrir: ${erro}` : `Abrindo ${caminho} no explorador.`)
+  }
+
+  function rodarCollect(): void {
+    void usarLoja.getState().rodarCollect()
+  }
+
+  return (
+    <div className="app">
+      <header className="barra">
+        <div className="marca">
+          <Icone.Marca tamanho={18} />
+          <span className="marca-nome">
+            <b>Zangado</b> Files
+          </span>
+        </div>
+
+        <div className="divisor" />
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <span className="rotulo">Evento</span>
+          <input
+            className="campo-discreto evento-campo"
+            placeholder="Dê um nome ao evento"
+            value={s.evento.nome}
+            onChange={(e) => usarLoja.getState().definirNomeEvento(e.target.value)}
+          />
+        </div>
+
+        {!vazio && (
+          <div className="segmentado" style={{ marginLeft: 8 }}>
+            <button
+              className={s.tela === 'montagem' ? 'ativo' : ''}
+              onClick={() => usarLoja.getState().irPara('montagem')}
+              title="Decidir nomes, horários, ordem e arquivos"
+            >
+              Montagem
+            </button>
+            <button
+              className={s.tela === 'operacao' ? 'ativo' : ''}
+              onClick={() => usarLoja.getState().irPara('operacao')}
+              title="O dia do evento: acompanhar e dar o play"
+            >
+              Operação
+            </button>
+          </div>
+        )}
+
+        <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
+          <button
+            className="btn btn-fantasma"
+            disabled={vazio}
+            onClick={() => usarLoja.setState({ modal: { tipo: 'novo-evento' } })}
+          >
+            <Icone.Mais />
+            Novo evento
+          </button>
+          <button className="btn" onClick={abrirMediaDesk}>
+            <Icone.Pasta />
+            Media Desk
+          </button>
+          <button
+            className="btn btn-primario"
+            disabled={vazio || semCollect || semNomeEvento || s.coletando || pendentes.length === 0}
+            onClick={rodarCollect}
+            title={
+              semNomeEvento
+                ? 'Dê um nome ao evento: é ele que nomeia a pasta'
+                : semCollect
+                  ? 'Defina o diretório de collect em Configurações'
+                  : pendentes.length === 0
+                    ? 'Nada pendente para copiar'
+                    : undefined
+            }
+          >
+            <Icone.Caixa />
+            {s.coletando ? 'Copiando…' : 'Collect Files'}
+          </button>
+          <button
+            className={`btn btn-icone ${s.tela === 'config' ? 'ativo' : ''}`}
+            onClick={() => usarLoja.getState().alternarConfig()}
+            title="Configurações"
+          >
+            <Icone.Engrenagem />
+          </button>
+        </div>
+      </header>
+
+      {!vazio && semNomeEvento && (
+        <div className="faixa-alerta ambar">
+          <Icone.Alerta tamanho={15} />
+          <span className="texto">
+            <span className="forte">Este evento ainda não tem nome.</span> É o nome que vira a pasta
+            do Collect — sem ele, os apresentadores de hoje se misturam com os de todos os outros
+            dias na mesma pasta.
+          </span>
+          <button
+            className="btn btn-primario"
+            onClick={() => {
+              const campo = document.querySelector<HTMLInputElement>('.evento-campo')
+              campo?.focus()
+              campo?.select()
+            }}
+          >
+            Nomear agora
+          </button>
+        </div>
+      )}
+
+      {!vazio && !semNomeEvento && s.tela !== 'config' && pendentes.length > 0 && (
+        <div className="faixa-alerta">
+          <Icone.Alerta tamanho={15} />
+          <span className="texto">
+            <span className="forte">
+              {pendentes.length === 1
+                ? '1 apresentador fora do diretório de collect.'
+                : `${pendentes.length} apresentadores fora do diretório de collect.`}
+            </span>{' '}
+            {pendentes.length === 1
+              ? `${pendentes[0].nome || 'Sem nome'} tem arquivos que ainda não foram copiados.`
+              : 'Os arquivos ainda não foram copiados para a pasta do evento.'}
+          </span>
+          <button className="btn btn-perigo" disabled={semCollect} onClick={rodarCollect}>
+            Coletar agora
+          </button>
+        </div>
+      )}
+
+      <div className="corpo">
+        {s.tela === 'config' ? (
+          <Configuracoes />
+        ) : vazio ? (
+          <Vazio />
+        ) : s.tela === 'montagem' ? (
+          <Montagem />
+        ) : (
+          <Operacao />
+        )}
+      </div>
+
+      <footer className="rodape">
+        <span>
+          COLLECT{' '}
+          {semCollect ? (
+            <span className="pendente">não definido</span>
+          ) : (
+            <span
+              className="valor clicavel"
+              title="Abrir a pasta do evento no explorador"
+              onClick={() => void usarLoja.getState().abrirPastaDoEvento()}
+              style={{ textDecorationLine: 'underline', textDecorationStyle: 'dotted' }}
+            >
+              {s.config.dirCollect}
+            </span>
+          )}
+        </span>
+        <span className="sep">|</span>
+        <span>
+          MEDIA DESK{' '}
+          {s.config.mediaDesk ? (
+            <span className="valor">{s.config.mediaDesk}</span>
+          ) : (
+            <span className="pendente">não definido</span>
+          )}
+        </span>
+        <span className="direita">
+          {vazio
+            ? 'nenhum apresentador'
+            : `${s.apresentadores.length} ${s.apresentadores.length === 1 ? 'apresentador' : 'apresentadores'} · ${pendentes.length} pendente${pendentes.length === 1 ? '' : 's'}`}
+        </span>
+      </footer>
+
+      {s.modal?.tipo === 'novo-evento' && <ModalNovoEvento />}
+      {s.modal?.tipo === 'media-desk' && <ModalMediaDesk />}
+      {s.modal?.tipo === 'conflito' && <ModalConflito />}
+      {s.modal?.tipo === 'osc' && <ModalOsc />}
+
+      {s.aviso && (
+        <div className="aviso">
+          <span>{s.aviso}</span>
+          <button onClick={() => usarLoja.getState().limparAviso()} title="Fechar">
+            <Icone.Fechar />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
