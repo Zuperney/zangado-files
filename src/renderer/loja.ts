@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { ancorarPalco, inserirNaPosicao } from '../comum/palco'
+import { ordenarPorInicio } from '../comum/horario'
 import { avisoDeRemocao } from '../comum/remocao'
 import { avisoDeCancelamento, separarConflitos } from '../comum/conflitos'
 import type {
@@ -502,11 +503,19 @@ export const usarLoja = create<Loja>((set, get) => {
     definirInicio(apresentadorId, texto) {
       const minutos = paraMinutos(texto)
       if (minutos === null) return
-      mudar({
-        apresentadores: get().apresentadores.map((p) =>
-          p.id === apresentadorId ? { ...p, inicioMin: minutos } : p
-        )
-      })
+      const s = get()
+      const editados = s.apresentadores.map((p) =>
+        p.id === apresentadorId ? { ...p, inicioMin: minutos } : p
+      )
+      const r = ordenarPorInicio(editados, s.palco)
+      // Apresentadores e palco juntos: um só `mudar`, um só salvamento.
+      mudar({ apresentadores: r.apresentadores, palco: r.palco })
+      const eu = r.mudaram.find((m) => m.id === apresentadorId)
+      if (eu) {
+        set({
+          aviso: `${eu.nome || 'Apresentador sem nome'} passou para o nº ${eu.para}, pela ordem dos horários.`
+        })
+      }
     },
 
     definirDuracao: (apresentadorId, minutos) =>
