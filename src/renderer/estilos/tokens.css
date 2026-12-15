@@ -33,6 +33,7 @@
   --azul: #2680eb;
   --azul-claro: #4a97f0;
   --azul-escuro: #1b64bd;
+  --azul-mais-escuro: #17559f;
   --azul-fundo: rgba(38, 128, 235, 0.14);
   --azul-borda: rgba(38, 128, 235, 0.45);
 
@@ -44,6 +45,7 @@
   /* --- vermelho: fora do collect, caminho ausente, destrutivo --- */
   --vermelho: #e05252;
   --vermelho-claro: #ef8a8a;
+  --vermelho-solido: #c93a3a;
   --vermelho-fundo: rgba(224, 82, 82, 0.13);
   --vermelho-borda: rgba(224, 82, 82, 0.42);
 

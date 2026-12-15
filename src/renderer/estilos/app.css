@@ -152,8 +152,8 @@
   font-weight: 600;
 }
 .btn-primario:hover:not(:disabled) {
-  background: var(--azul);
-  border-color: var(--azul);
+  background: var(--azul-mais-escuro);
+  border-color: var(--azul-mais-escuro);
 }
 .btn-primario:disabled {
   background: var(--superficie-2);
@@ -171,8 +171,8 @@
 }
 
 .btn-solido-perigo {
-  background: var(--vermelho);
-  border-color: var(--vermelho);
+  background: var(--vermelho-solido);
+  border-color: var(--vermelho-solido);
   color: #fff;
   font-weight: 600;
 }
