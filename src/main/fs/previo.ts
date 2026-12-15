@@ -20,28 +20,6 @@ import type { AchadoPreVoo, PreVoo } from '../../comum/tipos.js'
 const EXT_VIDEO = new Set(['.mp4', '.mov', '.wmv', '.avi', '.m4v', '.mkv', '.mpg', '.mpeg', '.webm'])
 const EXT_AUDIO = new Set(['.mp3', '.wav', '.m4a', '.wma', '.aac', '.aiff', '.mid'])
 
-/**
- * Fontes que praticamente toda máquina Windows com Office tem. Qualquer coisa
- * fora daqui é candidata a ser substituída na hora da apresentação — e uma
- * substituição de fonte reflui o texto e estoura layout.
- */
-const FONTES_COMUNS = new Set(
-  [
-    'Arial', 'Arial Black', 'Arial Narrow', 'Calibri', 'Calibri Light', 'Cambria', 'Cambria Math',
-    'Candara', 'Comic Sans MS', 'Consolas', 'Constantia', 'Corbel', 'Courier New', 'Ebrima',
-    'Franklin Gothic Book', 'Franklin Gothic Medium', 'Gabriola', 'Gadugi', 'Georgia', 'Impact',
-    'Ink Free', 'Javanese Text', 'Leelawadee UI', 'Lucida Console', 'Lucida Sans Unicode',
-    'Malgun Gothic', 'Marlett', 'Microsoft Himalaya', 'Microsoft JhengHei', 'Microsoft New Tai Lue',
-    'Microsoft PhagsPa', 'Microsoft Sans Serif', 'Microsoft Tai Le', 'Microsoft YaHei',
-    'Microsoft Yi Baiti', 'MingLiU', 'Mongolian Baiti', 'MS Gothic', 'MV Boli', 'Myanmar Text',
-    'Nirmala UI', 'Palatino Linotype', 'Segoe MDL2 Assets', 'Segoe Print', 'Segoe Script',
-    'Segoe UI', 'Segoe UI Emoji', 'Segoe UI Historic', 'Segoe UI Symbol', 'Segoe UI Variable',
-    'SimSun', 'Sitka', 'Sylfaen', 'Symbol', 'Tahoma', 'Times New Roman', 'Trebuchet MS',
-    'Verdana', 'Webdings', 'Wingdings', 'Wingdings 2', 'Wingdings 3', 'Yu Gothic',
-    'Aptos', 'Aptos Display', 'Aptos Narrow', 'Aptos Mono', 'Bahnschrift'
-  ].map((f) => f.toLowerCase())
-)
-
 interface Zip {
   ler: (caminho: string) => Promise<string | null>
   existe: (caminho: string) => boolean
@@ -133,7 +111,7 @@ export async function preVoo(arquivoId: string, caminho: string): Promise<PreVoo
     larguraPx: 0,
     alturaPx: 0,
     fontes: [],
-    fontesIncomuns: [],
+    fontesExternas: [],
     midiaLinkada: [],
     bytesDeMidia: 0,
     achados: []
@@ -289,9 +267,9 @@ export async function preVoo(arquivoId: string, caminho: string): Promise<PreVoo
       .filter((f) => f && !f.startsWith('+'))
       .sort((a, b) => a.localeCompare(b))
 
-    const fontesIncomuns = listaFontes.filter(
-      (f) => !FONTES_COMUNS.has(f.toLowerCase()) && !embutidas.has(f.toLowerCase())
-    )
+    // Quais destas faltam depende do computador, não do deck: quem compara é
+    // src/comum/fontes.ts, na hora de mostrar.
+    const fontesExternas = listaFontes.filter((f) => !embutidas.has(f.toLowerCase()))
 
     const bytesDeMidia = zip.tamanhoDe('ppt/media/')
 
@@ -323,19 +301,6 @@ export async function preVoo(arquivoId: string, caminho: string): Promise<PreVoo
         gravidade: 'atencao',
         titulo: `Proporção fora do comum (${proporcao})`,
         detalhe: `O slide mede ${larguraPx}×${alturaPx}. Confira como vai ficar na tela do evento.`
-      })
-    }
-
-    if (fontesIncomuns.length > 0) {
-      achados.push({
-        gravidade: 'atencao',
-        titulo:
-          fontesIncomuns.length === 1
-            ? `A fonte ${fontesIncomuns[0]} pode não existir na máquina de operação`
-            : `${fontesIncomuns.length} fontes podem não existir na máquina de operação`,
-        detalhe:
-          'Se o Windows substituir, o texto reflui e o layout sai do lugar. ' +
-          `Instale ou peça o deck com as fontes incorporadas: ${fontesIncomuns.slice(0, 6).join(', ')}`
       })
     }
 
@@ -374,7 +339,7 @@ export async function preVoo(arquivoId: string, caminho: string): Promise<PreVoo
       larguraPx,
       alturaPx,
       fontes: listaFontes,
-      fontesIncomuns,
+      fontesExternas,
       midiaLinkada,
       bytesDeMidia,
       achados

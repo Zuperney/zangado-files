@@ -32,18 +32,20 @@ e do `esbuild` precisam rodar — são eles que baixam os binários da plataform
 npm approve-scripts electron esbuild && npm rebuild electron esbuild
 ```
 
-Outros comandos: `npm run typecheck`, `npm run build`, `npm start` (roda o build).
+Outros comandos: `npm test`, `npm run typecheck`, `npm run build`, `npm start` (roda o build).
 
 ## Onde as coisas estão
 
 ```
 src/
   comum/tipos.ts        contrato entre os três processos
+  comum/fontes.ts       o que o deck pede contra o que o computador tem
   main/                 janela, IPC, sistema de arquivos
     fs/caminhos.ts      inspecionar arquivos, conferir caminhos (com timeout)
     fs/estado.ts        autosave atômico do evento
     fs/collect.ts       reconciliar a pasta do evento com o estado
     fs/previo.ts        pré-voo: abrir o .pptx e achar problema antes do palco
+    fs/fontes.ts        quais fontes existem neste computador
     monitor/osc.ts      decodificador OSC 1.0
     monitor/servidor.ts UDP do OSCPoint + painel HTTP/SSE
     monitor/painel.ts   a página que roda na TV do backstage
@@ -147,6 +149,14 @@ não um palpite.
 isso, decks reais geravam trinta avisos inúteis — e o aviso que importa
 (mídia linkada) se perdia no meio.
 
+**O aviso de fonte não fica salvo.** O que o deck pede é um fato do arquivo; o
+que falta é um fato do computador, e muda quando o operador instala a fonte. O
+pré-voo guarda só o que o deck pede, e `src/comum/fontes.ts` compara na hora de
+mostrar — as fontes são relidas quando a janela volta ao foco, e o aviso some
+sozinho. O nome sai de dentro do arquivo da fonte (`src/main/fs/fontes.ts`), e a
+busca passa também pela pasta privada do Office e pelas fontes que ele baixa da
+nuvem: o PowerPoint enxerga as duas, e nenhuma aparece em `Windows\Fonts`.
+
 **A ordem dos slides não é a ordem dos arquivos.** O pré-voo em
 `src/main/fs/previo.ts` lê o `sldIdLst` do `presentation.xml` e resolve cada
 `r:id` pelo arquivo de relacionamentos. Um deck reordenado no PowerPoint mantém
@@ -162,7 +172,8 @@ na montagem, linha do tempo proporcional, conflito de nome, atalho do Media Desk
 com aviso quando o caminho não responde, autosave que sobrevive a fechar o app,
 o **Collect Files** completo — incremental ou refazendo tudo, com auditoria do
 disco na abertura — e o **pré-voo do `.pptx`**, que roda sozinho ao trazer uma
-apresentação e avisa sobre mídia linkada, fontes incomuns, proporção 4:3 e
+apresentação e avisa sobre mídia linkada, fontes que faltam neste computador (com
+um recado pronto para mandar ao cliente), proporção 4:3 e
 slides ocultos.
 
 E o **monitor OSC**: liga em Configurações, escuta os feedbacks do OSCPoint por

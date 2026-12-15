@@ -262,6 +262,9 @@ interface Loja {
 
   preVoos: Record<string, PreVoo>
   analisar: (arquivoId: string, caminho: string) => Promise<void>
+  /** Deste computador, agora. Nunca vai para o disco: ver comum/fontes.ts. */
+  fontesInstaladas: ReadonlySet<string> | null
+  atualizarFontes: () => Promise<void>
 
   visor: EstadoVisor
   caminhoDe: (arquivoId: string) => Promise<string>
@@ -399,11 +402,14 @@ export const usarLoja = create<Loja>((set, get) => {
     palco: { indice: 0, entrouEm: null },
     apresentadores: [],
     preVoos: {},
+    fontesInstaladas: null,
     statusMonitor: STATUS_PARADO,
     visor: VISOR_FECHADO,
 
     async iniciar() {
-      const salvo = await window.zangado.carregarEstado()
+      // As fontes junto, e não depois: senão a tela abriria com o aviso de
+      // palpite e trocaria pelo certo na frente do operador.
+      const [salvo] = await Promise.all([window.zangado.carregarEstado(), get().atualizarFontes()])
       if (salvo) {
         set({
           carregado: true,
@@ -767,6 +773,11 @@ export const usarLoja = create<Loja>((set, get) => {
       }
       const resultado = await window.zangado.preVoo(arquivoId, caminho)
       mudar({ preVoos: { ...get().preVoos, [arquivoId]: resultado } })
+    },
+
+    async atualizarFontes() {
+      const lista = await window.zangado.fontesInstaladas().catch(() => null)
+      set({ fontesInstaladas: lista && new Set(lista) })
     },
 
     /**

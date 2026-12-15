@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { atualizarPreVoo } from '../../comum/fontes.js'
 import type { EstadoEvento } from '../../comum/tipos.js'
 
 /**
@@ -61,6 +62,9 @@ export function normalizar(estado: EstadoEvento): EstadoEvento {
     ...estado,
     config,
     versaoSchema: 3,
+    preVoos: Object.fromEntries(
+      Object.entries(estado.preVoos ?? {}).map(([id, p]) => [id, atualizarPreVoo(p)])
+    ),
     apresentadores: (estado.apresentadores ?? []).map((p) => {
       const vistos = new Set<string>()
       return {

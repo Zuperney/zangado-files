@@ -1,12 +1,18 @@
 import { Icone } from './Icone'
-import { tamanhoLegivel } from '../loja'
-import type { Gravidade, PreVoo } from '../../comum/tipos'
+import { tamanhoLegivel, usarLoja } from '../loja'
+import { achadosDeFonte, conferirFontes, recadoDasFontes } from '../../comum/fontes'
+import type { AchadoPreVoo, Gravidade, PreVoo } from '../../comum/tipos'
 
 const ORDEM: Record<Gravidade, number> = { erro: 0, atencao: 1, nota: 2 }
 
-export function piorGravidade(p: PreVoo | undefined): Gravidade | null {
-  if (!p || p.achados.length === 0) return null
-  return p.achados.reduce<Gravidade>(
+/** O que o arquivo tem de errado, mais o que falta neste computador para ele. */
+export function achadosDe(p: PreVoo, instaladas: ReadonlySet<string> | null): AchadoPreVoo[] {
+  return [...p.achados, ...achadosDeFonte(conferirFontes(p.fontesExternas, instaladas))]
+}
+
+export function piorGravidade(achados: AchadoPreVoo[]): Gravidade | null {
+  if (achados.length === 0) return null
+  return achados.reduce<Gravidade>(
     (pior, a) => (ORDEM[a.gravidade] < ORDEM[pior] ? a.gravidade : pior),
     'nota'
   )
@@ -18,6 +24,8 @@ function IconeGravidade({ g }: { g: Gravidade }): JSX.Element {
 
 /** Resumo do que o pré-voo encontrou dentro do .pptx, mostrado sob o arquivo. */
 export function PreVooCartao({ preVoo }: { preVoo: PreVoo }): JSX.Element {
+  const instaladas = usarLoja((s) => s.fontesInstaladas)
+
   if (preVoo.erro) {
     return (
       <div className="prevoo">
@@ -33,7 +41,20 @@ export function PreVooCartao({ preVoo }: { preVoo: PreVoo }): JSX.Element {
   }
 
   const visiveis = preVoo.totalSlides - preVoo.slidesOcultos.length
-  const achados = [...preVoo.achados].sort((a, b) => ORDEM[a.gravidade] - ORDEM[b.gravidade])
+  const achados = achadosDe(preVoo, instaladas).sort(
+    (a, b) => ORDEM[a.gravidade] - ORDEM[b.gravidade]
+  )
+  const { faltando, certeza } = conferirFontes(preVoo.fontesExternas, instaladas)
+
+  async function copiarRecado(): Promise<void> {
+    const { mostrarAviso } = usarLoja.getState()
+    try {
+      await navigator.clipboard.writeText(recadoDasFontes(preVoo.nomeArquivo, faltando))
+      mostrarAviso('Recado copiado. É só colar na conversa com o cliente.')
+    } catch {
+      mostrarAviso('Não foi possível copiar.')
+    }
+  }
 
   return (
     <div className="prevoo">
@@ -69,6 +90,13 @@ export function PreVooCartao({ preVoo }: { preVoo: PreVoo }): JSX.Element {
           </div>
         </div>
       ))}
+
+      {/* Só com certeza: o recado afirma ao cliente que a fonte não está aqui. */}
+      {certeza && faltando.length > 0 && (
+        <button className="btn prevoo-recado" onClick={() => void copiarRecado()}>
+          Copiar recado para o cliente
+        </button>
+      )}
     </div>
   )
 }

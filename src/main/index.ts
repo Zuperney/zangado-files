@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { conferirCaminho, inspecionar } from './fs/caminhos.js'
 import { auditar, caminhoDeAbertura, coletar, raizDoEvento } from './fs/collect.js'
 import { caminhoDoEstado, carregar, salvar } from './fs/estado.js'
+import { fontesInstaladas } from './fs/fontes.js'
 import { preVoo } from './fs/previo.js'
 import * as monitor from './monitor/servidor.js'
 import { abrirVisor, comandarVisor, estadoVisor, fecharVisor } from './visor.js'
@@ -140,6 +141,7 @@ function registrarIpc(): void {
   ipcMain.handle('visor-estado', () => estadoVisor())
 
   ipcMain.handle('pre-voo', (_e, arquivoId: string, caminho: string) => preVoo(arquivoId, caminho))
+  ipcMain.handle('fontes-instaladas', () => fontesInstaladas())
 
   ipcMain.handle('coletar', (_e, estado: EstadoEvento) => coletar(estado))
   ipcMain.handle('auditar', (_e, estado: EstadoEvento) => auditar(estado))

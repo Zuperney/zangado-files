@@ -1,5 +1,5 @@
 import { Icone } from './Icone'
-import { PreVooCartao, piorGravidade } from './PreVooCartao'
+import { PreVooCartao, achadosDe, piorGravidade } from './PreVooCartao'
 import { SeloArquivo, SeloVersao } from './SeloArquivo'
 import {
   CORES_GRUPO,
@@ -119,6 +119,7 @@ export function ListaArquivos({
   modo: 'montagem' | 'operacao'
 }): JSX.Element {
   const preVoos = usarLoja((s) => s.preVoos)
+  const instaladas = usarLoja((s) => s.fontesInstaladas)
   const apresentadores = usarLoja((s) => s.apresentadores)
   const grupos = agrupar(modo === 'operacao' ? arquivos.filter((a) => a.liberado) : arquivos)
 
@@ -141,7 +142,7 @@ export function ListaArquivos({
         <div className="grupo" key={grupo[0].grupo}>
           {grupo.map((a, i) => {
             const preVoo = preVoos[a.id]
-            const gravidade = piorGravidade(preVoo)
+            const gravidade = piorGravidade(preVoo ? achadosDe(preVoo, instaladas) : [])
             const pendente = a.coletadoEm === null
             const atual = i === 0
 

@@ -15,6 +15,14 @@ export function App(): JSX.Element {
     void usarLoja.getState().iniciar()
   }, [])
 
+  // Instalar uma fonte acontece fora daqui, no Windows. Reler na volta para a
+  // janela faz o aviso sumir sozinho, sem botão de conferir de novo.
+  useEffect(() => {
+    const reler = (): void => void usarLoja.getState().atualizarFontes()
+    window.addEventListener('focus', reler)
+    return () => window.removeEventListener('focus', reler)
+  }, [])
+
   // Soltar um arquivo fora de uma zona faria o Electron navegar para ele e
   // trocar a janela do app pelo arquivo. Bloqueamos no documento inteiro.
   useEffect(() => {

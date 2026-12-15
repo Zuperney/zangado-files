@@ -37,6 +37,7 @@ const api: ZangadoApi = {
   auditar: (estado) => ipcRenderer.invoke('auditar', estado),
   abrirPastaDoEvento: (estado) => ipcRenderer.invoke('abrir-pasta-do-evento', estado),
   preVoo: (arquivoId, caminho) => ipcRenderer.invoke('pre-voo', arquivoId, caminho),
+  fontesInstaladas: () => ipcRenderer.invoke('fontes-instaladas'),
   monitorIniciar: (config) => ipcRenderer.invoke('monitor-iniciar', config),
   monitorParar: () => ipcRenderer.invoke('monitor-parar'),
   monitorStatus: () => ipcRenderer.invoke('monitor-status'),

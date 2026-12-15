@@ -177,7 +177,8 @@ export interface PreVoo {
   larguraPx: number
   alturaPx: number
   fontes: string[]
-  fontesIncomuns: string[]
+  /** As que não viajam dentro do deck: dependem de estar no computador. */
+  fontesExternas: string[]
   midiaLinkada: string[]
   bytesDeMidia: number
   achados: AchadoPreVoo[]
@@ -318,6 +319,8 @@ export interface ZangadoApi {
   auditar(estado: EstadoEvento): Promise<EstadoNoCollect[]>
   abrirPastaDoEvento(estado: EstadoEvento): Promise<string>
   preVoo(arquivoId: string, caminho: string): Promise<PreVoo>
+  /** Famílias de fonte deste computador, em minúsculas. `null` se não deu para ler. */
+  fontesInstaladas(): Promise<string[] | null>
   monitorIniciar(config: Config): Promise<StatusMonitor>
   monitorParar(): Promise<StatusMonitor>
   monitorStatus(): Promise<StatusMonitor>

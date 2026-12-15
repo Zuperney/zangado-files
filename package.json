@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit",
-    "dist": "npm run build && electron-builder --win"
+    "dist": "npm run build && electron-builder --win",
+    "test": "node --test \"testes/*.test.ts\""
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

@@ -1084,6 +1084,11 @@
   color: var(--texto-fraco);
 }
 
+.prevoo-recado {
+  align-self: flex-start;
+  margin-left: 21px;
+}
+
 .selo-prevoo {
   display: inline-flex;
   align-items: center;
