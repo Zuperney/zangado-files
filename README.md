@@ -78,8 +78,8 @@ contabilidade: se o operador mexer na pasta pela mão, a auditoria percebe.
 no meio de um evento é irreversível e não vale o risco.
 
 **Montagem decide, operação dispara.** Todo arquivo tem um campo `liberado`, e
-só o que está liberado aparece na operação — onde os selos de extensão são os
-próprios botões de abrir. No dia do evento o operador não deveria ter que julgar
+só o que está liberado aparece na operação — onde cada arquivo é um botão com o
+selo da extensão e o nome, e clicar nele abre o arquivo. No dia do evento o operador não deveria ter que julgar
 qual dos três PDFs é o certo; isso já foi resolvido na montagem. Versão nova tira
 a anterior de circulação sozinha, mas ela continua na linha e continua indo para
 o collect.
@@ -115,6 +115,17 @@ versão de quem. Assim o .pptx, o .pdf de apoio e o .png do QR code convivem sem
 que nenhum vire "versão" do outro, e mandar o mesmo nome de novo continua caindo
 no diálogo de conflito. Estado antigo é migrado do schema 1 no carregamento.
 
+**Versão: duas perguntas, um botão.** Mandar o mesmo nome de novo pergunta qual
+das duas é a final (o diálogo de conflito). Mandar um nome *novo* para quem já tem
+apresentação liberada pergunta **"É uma nova versão ou outro arquivo?"**: cada
+apresentação liberada aparece como "Nova versão de …", mais "Outro arquivo". Se a
+pessoa só tem apresentações guardadas, ou nenhuma, o arquivo entra sem perguntar,
+e cancelar a pergunta deixa o arquivo de fora, com aviso. No detalhe da Montagem,
+as versões antigas têm **Usar esta versão**, que a devolve ao palco e guarda a que
+estava valendo. Vale no máximo uma versão de cada arquivo no palco por vez, e o
+cartão, a Situação e a Operação mostram sempre a que está em uso. Nenhuma versão
+some: as antigas ficam na linha e continuam indo para o collect.
+
 **O palco acompanha a pessoa, não a posição.** O índice guardado aponta para um
 lugar na lista, e reordenar ou remover apresentadores mudaria quem está no palco
 sem ninguém pedir. Por isso o palco segue quem estava nele: se a pessoa sai, ele
@@ -148,11 +159,10 @@ quantos arquivos faltam copiar.
 
 **O cronômetro de palco começa no comando, não na abertura do app.** O primeiro
 apresentador do dia já nasce apontado no índice 0 sem nunca ter passado por um
-comando — e por isso era o único que nunca ganhava cronômetro. Hoje a barra da
-operação mostra "A entrar" com um botão **Começar**, e clicar no alvo de quem já
-está no palco liga o relógio se ele estiver parado. Clicar de novo com o relógio
-andando não faz nada: zerar o tempo de quem está falando por um clique sem
-querer seria pior que o problema.
+comando — e por isso era o único que nunca ganhava cronômetro. Hoje o cartão **No
+palco** mostra "A entrar" com um botão **Começar**, que liga o relógio. Com o
+relógio andando, pôr no palco quem já está falando não faz nada: zerar o tempo
+dele por um clique sem querer seria pior que o problema.
 
 **Modo de Exibição Protegido cega o OSC.** Arquivo baixado ou recebido por
 e-mail carrega a marca da web (`Zone.Identifier`) e o PowerPoint o abre num
