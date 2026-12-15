@@ -256,7 +256,7 @@ function AoVivo(): JSX.Element {
         </label>
         <button
           className="btn btn-fantasma"
-          style={{ height: 26, fontSize: 11, marginLeft: 'auto' }}
+          style={{ height: 26, fontSize: 12, marginLeft: 'auto' }}
           onClick={() => void window.zangado.monitorReligar()}
           title="Reenvia enable + refresh ao OSCPoint. Use quando trocar de apresentação e o monitor ficar preso na anterior."
         >
@@ -264,7 +264,7 @@ function AoVivo(): JSX.Element {
         </button>
         <button
           className="btn btn-fantasma"
-          style={{ height: 26, fontSize: 11 }}
+          style={{ height: 26, fontSize: 12 }}
           onClick={() => void window.zangado.monitorLimparLog().then(() => definirLinhas([]))}
         >
           Limpar

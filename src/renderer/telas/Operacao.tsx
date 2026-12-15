@@ -277,7 +277,7 @@ export function Operacao(): JSX.Element {
 
       <div className="cabecalho-colunas" style={{ gridTemplateColumns: COLUNAS }}>
         <span />
-        <span style={{ textAlign: 'center' }}>Cue</span>
+        <span style={{ textAlign: 'center' }}>Nº</span>
         <span>Início</span>
         <span>Apresentador</span>
         <span>Abrir</span>

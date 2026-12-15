@@ -83,7 +83,7 @@ export function ModalMediaDesk(): JSX.Element | null {
           </span>
         </div>
 
-        <div className="modal-texto" style={{ display: 'flex', gap: 9, fontSize: 11.5 }}>
+        <div className="modal-texto" style={{ display: 'flex', gap: 9, fontSize: 12 }}>
           <Icone.Info tamanho={14} />
           <span>
             Nada do seu evento foi afetado — o Zangado não lê nem escreve no Media Desk, só abre a

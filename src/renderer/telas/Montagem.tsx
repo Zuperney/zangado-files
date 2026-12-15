@@ -8,7 +8,7 @@ import { useSoltar } from '../ganchos/useSoltar'
 import { agrupar, foraDoCollect, hhmm, liberados, totalDeArquivos, usarLoja } from '../loja'
 import type { Apresentador } from '../../comum/tipos'
 
-const COLUNAS = '3px 34px 44px minmax(0, 1fr) 104px 116px 148px 128px 40px'
+const COLUNAS = '3px 34px 44px minmax(0, 1fr) 104px 116px 232px 128px 40px'
 
 /**
  * Campo de texto que aceita estados intermediários enquanto se digita.
@@ -135,7 +135,7 @@ function LinhaMontagem({
             }}
             aoConfirmar={(t) => usarLoja.getState().definirDuracao(p.id, Number(t.trim()))}
           />
-          <span style={{ fontSize: 11, color: 'var(--texto-apagado)' }}>min</span>
+          <span style={{ fontSize: 12, color: 'var(--texto-apagado)' }}>min</span>
         </div>
 
         <div className={`tipos ${pairando ? 'pairando' : ''}`}>
@@ -186,7 +186,7 @@ function LinhaMontagem({
             </span>
             <button
               className="btn btn-perigo"
-              style={{ height: 26, fontSize: 11, padding: '0 10px' }}
+              style={{ height: 36, fontSize: 12, padding: '0 10px' }}
               onClick={() => usarLoja.getState().remover(p.id)}
             >
               <Icone.Lixeira tamanho={12} />
@@ -282,7 +282,7 @@ export function Montagem(): JSX.Element {
             <span className="rotulo" style={{ color: 'var(--ambar)' }}>
               No palco agora
             </span>
-            <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--texto-apagado)' }}>
+            <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--texto-fraco)' }}>
               quem entra no palco se decide na Operação
             </span>
           </div>
@@ -331,7 +331,7 @@ export function Montagem(): JSX.Element {
       <div className="cabecalho-colunas" style={{ gridTemplateColumns: COLUNAS }}>
         <span />
         <span />
-        <span style={{ textAlign: 'center' }}>Cue</span>
+        <span style={{ textAlign: 'center' }}>Nº</span>
         <span style={{ paddingLeft: 10 }}>Apresentador</span>
         <span style={{ paddingLeft: 10 }}>Início</span>
         <span style={{ paddingLeft: 10 }}>Palco</span>
