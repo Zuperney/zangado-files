@@ -379,9 +379,11 @@
 }
 
 .contagem {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
   color: var(--texto-medio);
-  padding-right: 12px;
+  padding: 0 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1148,10 +1150,92 @@
 .tipos {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding-right: 12px;
   min-width: 0;
   overflow: hidden;
+}
+
+/* Cartão de arquivo da Montagem: tipo, nome e "quando chegou" em duas linhas.
+   min-width 0 é o que deixa o nome encolher com reticências em vez de empurrar a linha. */
+.cartao-arquivo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  padding: 0 8px;
+  background: var(--campo);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+}
+.cartao-arquivo-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.cartao-arquivo-nome {
+  font-size: 13px;
+  color: var(--texto);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cartao-arquivo-quando {
+  font-size: 12px;
+  color: var(--texto-medio);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Situação: um selo e, só no problema, o motivo logo abaixo. */
+.situacao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding-right: 8px;
+}
+.sit-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--linha-forte);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--texto-medio);
+}
+.sit-selo.pronto {
+  color: var(--verde);
+  background: var(--verde-fundo);
+  border-color: var(--verde-borda);
+}
+.sit-selo.falta-copiar {
+  color: var(--azul-texto);
+  background: var(--azul-fundo);
+  border-color: var(--azul-borda);
+}
+.sit-selo.problema {
+  color: var(--vermelho-claro);
+  background: var(--vermelho-fundo);
+  border-color: var(--vermelho-borda);
+}
+.sit-motivo {
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--texto-medio);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .grupos {

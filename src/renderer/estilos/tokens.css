@@ -32,6 +32,8 @@
   /* --- azul: seleção, ação primária, modo ativo --- */
   --azul: #2680eb;
   --azul-claro: #4a97f0;
+  /* texto azul sobre --azul-fundo: o --azul-claro não passa de 4,2:1 ali */
+  --azul-texto: #69abf4;
   --azul-escuro: #1b64bd;
   --azul-mais-escuro: #17559f;
   --azul-fundo: rgba(38, 128, 235, 0.14);

@@ -2,29 +2,36 @@ import { useEffect, useMemo, useState } from 'react'
 import { Icone } from '../componentes/Icone'
 import { useCallback } from 'react'
 import { ListaArquivos } from '../componentes/ListaArquivos'
-import { SeloArquivo } from '../componentes/SeloArquivo'
+import { CartaoArquivo } from '../componentes/CartaoArquivo'
 import { SeloGrupo } from '../componentes/SeloGrupo'
 import { useSoltar } from '../ganchos/useSoltar'
-import { agrupar, foraDoCollect, hhmm, liberados, totalDeArquivos, usarLoja } from '../loja'
+import { agrupar, foraDoCollect, hhmm, liberados, usarLoja } from '../loja'
+import { situacaoDe } from '../../comum/situacao'
 import type { Apresentador } from '../../comum/tipos'
 
-const COLUNAS = '3px 34px 44px minmax(0, 1fr) 104px 116px 232px 128px 40px'
+const COLUNAS = '3px 40px minmax(150px, 1fr) 76px 84px minmax(220px, 1.7fr) 168px 44px'
 
 /**
  * Campo de texto que aceita estados intermediários enquanto se digita.
  * Sem isso, apagar a duração para redigitar faria o valor saltar de volta a cada
  * tecla — o estado só é confirmado quando o texto vira um valor válido.
+ *
+ * `confirmarAo: 'saida'` é para o horário: confirmar por tecla reordenaria a
+ * lista no meio da digitação ("9:00" já valeria antes de virar "9:30"). Aí só
+ * Enter ou sair do campo confirmam, e um valor inválido volta ao anterior.
  */
 function CampoLivre({
   valor,
   aoConfirmar,
   valida,
-  className
+  className,
+  confirmarAo = 'tecla'
 }: {
   valor: string
   aoConfirmar: (texto: string) => void
   valida: (texto: string) => boolean
   className: string
+  confirmarAo?: 'tecla' | 'saida'
 }): JSX.Element {
   const [texto, definirTexto] = useState(valor)
   useEffect(() => definirTexto(valor), [valor])
@@ -35,12 +42,20 @@ function CampoLivre({
       value={texto}
       onChange={(e) => {
         definirTexto(e.target.value)
-        if (valida(e.target.value)) aoConfirmar(e.target.value)
+        if (confirmarAo === 'tecla' && valida(e.target.value)) aoConfirmar(e.target.value)
       }}
-      onBlur={() => definirTexto(valor)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur()
+      }}
+      onBlur={() => {
+        if (confirmarAo === 'saida' && texto !== valor && valida(texto)) aoConfirmar(texto)
+        definirTexto(valor)
+      }}
     />
   )
 }
+
+const MAX_CARTOES = 2
 
 function LinhaMontagem({
   p,
@@ -52,8 +67,9 @@ function LinhaMontagem({
   noPalco: boolean
 }): JSX.Element {
   const aberto = usarLoja((s) => s.aberto === p.id)
-  const fora = foraDoCollect(p)
-  const vazio = totalDeArquivos(p) === 0
+  const preVoos = usarLoja((s) => s.preVoos)
+  const instaladas = usarLoja((s) => s.fontesInstaladas)
+  const sit = situacaoDe(p, preVoos, instaladas)
   const grupos = agrupar(p.arquivos)
   const quantosLiberados = liberados(p).length
 
@@ -71,37 +87,26 @@ function LinhaMontagem({
     if (caminhos.length > 0) await receber(caminhos)
   }
 
-  const chip = fora
-    ? { classe: 'fora', texto: 'fora do collect' }
-    : vazio
-      ? { classe: 'neutro', texto: 'sem arquivo' }
-      : { classe: 'ok', texto: 'no collect' }
-
-  const acento = fora
-    ? 'var(--vermelho)'
-    : noPalco
-      ? 'var(--ambar)'
-      : vazio
-        ? 'var(--linha-fraca)'
-        : 'var(--linha-forte)'
+  // O palco vence a situação: é a cor que o operador procura primeiro.
+  const acento = noPalco
+    ? 'var(--ambar)'
+    : sit.tipo === 'problema'
+      ? 'var(--vermelho)'
+      : 'var(--linha-forte)'
 
   return (
     <article
-      className={`linha ${aberto ? 'aberta' : ''} ${fora ? 'fora' : ''}`}
+      className={`linha ${aberto ? 'aberta' : ''} ${sit.tipo === 'problema' ? 'fora' : ''}`}
       {...propsSoltar}
     >
-      <div className="linha-topo" style={{ gridTemplateColumns: COLUNAS, cursor: 'default', height: 60 }}>
+      <div className="linha-topo" style={{ gridTemplateColumns: COLUNAS, cursor: 'default', height: 68 }}>
         <div className="acento" style={{ background: acento }} />
-
-        <span className="seta" title="Reordenar (em breve)">
-          <Icone.Alca />
-        </span>
 
         <span className={`cue ${noPalco ? 'palco' : ''}`}>
           {String(indice + 1).padStart(2, '0')}
         </span>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, paddingRight: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, paddingRight: 10 }}>
           {noPalco && (
             <span style={{ color: 'var(--ambar)', display: 'flex' }}>
               <Icone.Ponto />
@@ -116,16 +121,17 @@ function LinhaMontagem({
           <SeloGrupo p={p} />
         </div>
 
-        <div style={{ paddingRight: 10 }}>
+        <div style={{ paddingRight: 8 }}>
           <CampoLivre
             className="campo-discreto mont-hora"
+            confirmarAo="saida"
             valor={hhmm(p.inicioMin)}
             valida={(t) => /^\d{1,2}:\d{2}$/.test(t.trim())}
             aoConfirmar={(t) => usarLoja.getState().definirInicio(p.id, t)}
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingRight: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, paddingRight: 8 }}>
           <CampoLivre
             className="campo-discreto mont-dur"
             valor={String(p.duracaoMin)}
@@ -146,13 +152,23 @@ function LinhaMontagem({
           >
             <Icone.Mais tamanho={13} />
           </button>
-          {grupos.slice(0, 4).map((g) => (
-            <SeloArquivo key={g[0].grupo} nome={g[0].nomeArquivo} ativo={g[0].liberado} />
+          {grupos.slice(0, MAX_CARTOES).map((g) => (
+            <CartaoArquivo key={g[0].grupo} grupo={g} />
           ))}
-          {grupos.length > 4 && <span className="contagem">+{grupos.length - 4}</span>}
+          {grupos.length > MAX_CARTOES && (
+            <span className="contagem" title={`${grupos.length} arquivos`}>
+              +{grupos.length - MAX_CARTOES}
+            </span>
+          )}
         </div>
 
-        <span className={`chip ${chip.classe}`}>{chip.texto}</span>
+        <div className="situacao" title={sit.motivo ?? undefined}>
+          <span className={`sit-selo ${sit.tipo}`}>
+            {sit.tipo === 'nada-liberado' && <Icone.Alerta tamanho={13} />}
+            {sit.rotulo}
+          </span>
+          {sit.motivo && <span className="sit-motivo">{sit.motivo}</span>}
+        </div>
 
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <button
@@ -330,13 +346,12 @@ export function Montagem(): JSX.Element {
 
       <div className="cabecalho-colunas" style={{ gridTemplateColumns: COLUNAS }}>
         <span />
-        <span />
         <span style={{ textAlign: 'center' }}>Nº</span>
         <span style={{ paddingLeft: 10 }}>Apresentador</span>
         <span style={{ paddingLeft: 10 }}>Início</span>
         <span style={{ paddingLeft: 10 }}>Palco</span>
         <span>Arquivos</span>
-        <span>Collect</span>
+        <span>Situação</span>
         <span />
       </div>
 
