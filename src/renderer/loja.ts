@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { ancorarPalco } from '../comum/palco'
-import { separarConflitos } from '../comum/conflitos'
+import { avisoDeCancelamento, separarConflitos } from '../comum/conflitos'
 import type {
   Apresentador,
   Arquivo,
@@ -453,7 +453,15 @@ export const usarLoja = create<Loja>((set, get) => {
       else set({ telaAnterior: s.tela, tela: 'config' })
     },
 
-    fecharModal: () => set({ modal: null }),
+    fecharModal() {
+      const { modal } = get()
+      // Fechar um conflito descarta o atual e a fila; avisa quantos ficaram de fora.
+      if (modal?.tipo === 'conflito') {
+        set({ modal: null, aviso: avisoDeCancelamento(1 + modal.fila.length) })
+      } else {
+        set({ modal: null })
+      }
+    },
     mostrarAviso: (texto) => set({ aviso: texto }),
     limparAviso: () => set({ aviso: null }),
 

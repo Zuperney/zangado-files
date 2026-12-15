@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { separarConflitos } from '../src/comum/conflitos.ts'
+import { avisoDeCancelamento, separarConflitos } from '../src/comum/conflitos.ts'
 
 const arq = (nomeArquivo: string) => ({ nomeArquivo })
 
@@ -29,4 +29,9 @@ test('dois com o mesmo nome no mesmo drop', () => {
   const r = separarConflitos([], [arq('deck.pptx'), arq('Deck.pptx')])
   assert.deepEqual(r.livres, [arq('deck.pptx')])
   assert.deepEqual(r.conflitantes, [arq('Deck.pptx')])
+})
+
+test('aviso de cancelamento: singular e plural', () => {
+  assert.equal(avisoDeCancelamento(1), '1 arquivo repetido não foi trazido.')
+  assert.equal(avisoDeCancelamento(3), '3 arquivos repetidos não foram trazidos.')
 })

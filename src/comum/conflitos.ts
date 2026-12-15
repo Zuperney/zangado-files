@@ -26,3 +26,14 @@ export function separarConflitos<T extends { nomeArquivo: string }>(
   }
   return { livres, conflitantes }
 }
+
+/**
+ * Cancelar o modal de conflito (ou clicar fora dele) pula o arquivo atual e
+ * toda a fila. Nada some em silêncio: o operador precisa saber quantos ficaram
+ * de fora para soltá-los de novo se quiser.
+ */
+export function avisoDeCancelamento(restantes: number): string {
+  return restantes === 1
+    ? '1 arquivo repetido não foi trazido.'
+    : `${restantes} arquivos repetidos não foram trazidos.`
+}
