@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import { ancorarPalco } from '../comum/palco'
+import { ancorarPalco, inserirNaPosicao } from '../comum/palco'
+import { avisoDeRemocao } from '../comum/remocao'
 import { avisoDeCancelamento, separarConflitos } from '../comum/conflitos'
 import type {
   Apresentador,
@@ -234,6 +235,9 @@ interface Loja {
   telaAnterior: Tela
   modal: Modal
   aviso: string | null
+  // Última remoção que ainda pode voltar. `rotulo` é o texto do aviso que a
+  // anunciou: o botão só aparece enquanto esse aviso é o que está na tela.
+  desfazer: { rotulo: string; apresentador: Apresentador; indice: number } | null
   aberto: string | null
 
   evento: { nome: string }
@@ -258,6 +262,7 @@ interface Loja {
   definirInicio: (apresentadorId: string, texto: string) => void
   definirDuracao: (apresentadorId: string, minutos: number) => void
   remover: (apresentadorId: string) => void
+  desfazerRemocao: () => void
   chamarProximo: () => void
   voltarApresentador: () => void
   definirPalco: (apresentadorId: string) => void
@@ -406,6 +411,7 @@ export const usarLoja = create<Loja>((set, get) => {
     telaAnterior: 'montagem',
     modal: null,
     aviso: null,
+    desfazer: null,
     aberto: null,
 
     evento: { nome: '' },
@@ -463,7 +469,7 @@ export const usarLoja = create<Loja>((set, get) => {
       }
     },
     mostrarAviso: (texto) => set({ aviso: texto }),
-    limparAviso: () => set({ aviso: null }),
+    limparAviso: () => set({ aviso: null, desfazer: null }),
 
     alternarLinha: (apresentadorId) =>
       set({ aberto: get().aberto === apresentadorId ? null : apresentadorId }),
@@ -512,11 +518,31 @@ export const usarLoja = create<Loja>((set, get) => {
 
     remover(apresentadorId) {
       const anteriores = get().apresentadores
+      const indice = anteriores.findIndex((p) => p.id === apresentadorId)
+      if (indice < 0) return
+      const apresentador = anteriores[indice]
       const restantes = anteriores.filter((p) => p.id !== apresentadorId)
+      const rotulo = avisoDeRemocao(apresentador.nome)
       mudar({
         apresentadores: restantes,
         palco: ancorarPalco(anteriores, restantes, get().palco),
-        aberto: get().aberto === apresentadorId ? null : get().aberto
+        aberto: get().aberto === apresentadorId ? null : get().aberto,
+        // Substitui o anterior: só a última remoção volta.
+        desfazer: { rotulo, apresentador, indice },
+        aviso: rotulo
+      })
+    },
+
+    desfazerRemocao() {
+      const { desfazer, apresentadores } = get()
+      if (!desfazer) return
+      const comEle = inserirNaPosicao(apresentadores, desfazer.apresentador, desfazer.indice)
+      mudar({
+        apresentadores: comEle,
+        // Ancora em quem está no palco agora, não em quem estava ao remover.
+        palco: ancorarPalco(apresentadores, comEle, get().palco),
+        desfazer: null,
+        aviso: null
       })
     },
 

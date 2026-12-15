@@ -62,7 +62,9 @@ export function App(): JSX.Element {
 
   useEffect(() => {
     if (!s.aviso) return
-    const t = setTimeout(() => usarLoja.getState().limparAviso(), 5000)
+    // Com "Desfazer" na tela o aviso fica mais, para dar tempo de decidir.
+    const comDesfazer = usarLoja.getState().desfazer?.rotulo === s.aviso
+    const t = setTimeout(() => usarLoja.getState().limparAviso(), comDesfazer ? 10000 : 5000)
     return () => clearTimeout(t)
   }, [s.aviso])
 
@@ -282,6 +284,11 @@ export function App(): JSX.Element {
       {s.aviso && (
         <div className="aviso">
           <span>{s.aviso}</span>
+          {s.desfazer?.rotulo === s.aviso && (
+            <button className="aviso-acao" onClick={() => usarLoja.getState().desfazerRemocao()}>
+              Desfazer
+            </button>
+          )}
           <button onClick={() => usarLoja.getState().limparAviso()} title="Fechar">
             <Icone.Fechar />
           </button>

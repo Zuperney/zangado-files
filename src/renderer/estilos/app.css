@@ -1024,6 +1024,17 @@
 .aviso button:hover {
   color: var(--texto);
 }
+.aviso button.aviso-acao {
+  padding: 4px 10px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 6px;
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 600;
+}
+.aviso button.aviso-acao:hover {
+  background: var(--superficie-3);
+}
 
 /* ============ pré-voo do .pptx ============ */
 
