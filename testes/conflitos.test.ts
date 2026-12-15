@@ -32,6 +32,11 @@ test('dois com o mesmo nome no mesmo drop', () => {
 })
 
 test('aviso de cancelamento: singular e plural', () => {
-  assert.equal(avisoDeCancelamento(1), '1 arquivo repetido não foi trazido.')
-  assert.equal(avisoDeCancelamento(3), '3 arquivos repetidos não foram trazidos.')
+  assert.equal(avisoDeCancelamento(1, 'repetido'), '1 arquivo repetido não foi trazido.')
+  assert.equal(avisoDeCancelamento(3, 'repetido'), '3 arquivos repetidos não foram trazidos.')
+})
+
+test('aviso de cancelamento da pergunta de versão não diz "repetido"', () => {
+  assert.equal(avisoDeCancelamento(1, 'versao'), '1 arquivo não foi trazido.')
+  assert.equal(avisoDeCancelamento(2, 'versao'), '2 arquivos não foram trazidos.')
 })

@@ -3,6 +3,7 @@ import { ancorarPalco, inserirNaPosicao } from '../comum/palco'
 import { ordenarPorInicio } from '../comum/horario'
 import { avisoDeRemocao } from '../comum/remocao'
 import { avisoDeCancelamento, separarConflitos } from '../comum/conflitos'
+import { candidatosDeVersao, comoNovaVersao, usarVersao as aplicarUsarVersao } from '../comum/versoes'
 import type {
   Apresentador,
   Arquivo,
@@ -29,6 +30,16 @@ export type Modal =
       entrando: ArquivoInspecionado
       existente: Arquivo
       // Os outros conflitantes do mesmo drop, que esperam a vez depois do atual.
+      fila: ArquivoInspecionado[]
+    }
+  | {
+      tipo: 'versao'
+      apresentadorId: string
+      entrando: ArquivoInspecionado
+      // Versões em uso que o arquivo novo pode estar substituindo.
+      candidatos: Arquivo[]
+      // Os próximos do mesmo drop, ainda sem checagem: livres que esperam a vez
+      // e, no fim, os repetidos (que só perguntam depois das versões).
       fila: ArquivoInspecionado[]
     }
 
@@ -275,6 +286,10 @@ interface Loja {
   definirFimDoTrecho: (apresentadorId: string, arquivoId: string, fim: number) => void
   removerArquivo: (apresentadorId: string, arquivoId: string) => void
   resolverConflito: (manterEntrando: boolean) => void
+  /** `escolhaId`: id do arquivo que o novo substitui; `null` = é outro arquivo. */
+  resolverVersao: (escolhaId: string | null) => void
+  /** Devolve ao palco uma versão guardada; as outras do grupo ficam guardadas. */
+  usarVersao: (apresentadorId: string, arquivoId: string) => void
   novoEvento: () => void
 
   preVoos: Record<string, PreVoo>
@@ -464,7 +479,9 @@ export const usarLoja = create<Loja>((set, get) => {
       const { modal } = get()
       // Fechar um conflito descarta o atual e a fila; avisa quantos ficaram de fora.
       if (modal?.tipo === 'conflito') {
-        set({ modal: null, aviso: avisoDeCancelamento(1 + modal.fila.length) })
+        set({ modal: null, aviso: avisoDeCancelamento(1 + modal.fila.length, 'repetido') })
+      } else if (modal?.tipo === 'versao') {
+        set({ modal: null, aviso: avisoDeCancelamento(1 + modal.fila.length, 'versao') })
       } else {
         set({ modal: null })
       }
@@ -625,7 +642,38 @@ export const usarLoja = create<Loja>((set, get) => {
       // Só os repetidos esperam a decisão; os demais entram agora, senão soltar
       // vários arquivos com um repetido no meio perdia o resto.
       const { livres, conflitantes } = separarConflitos(alvo.arquivos, validos)
-      if (livres.length > 0) get().entrarArquivos(apresentadorId, livres)
+
+      // Nome novo, mas uma apresentação pode ser a nova versão de outra que já
+      // está liberada. Só apresentação pergunta: o resto entra já, esteja onde
+      // estiver no drop. As apresentações vão uma a uma, na ordem, com o estado
+      // de agora: o que o operador escolheu para a primeira vale para os
+      // candidatos da segunda. As sem candidato entram na hora, para a
+      // seguinte já enxergá-las.
+      const outros = livres.filter((l) => l.tipo !== 'apresentacao')
+      const decks = livres.filter((l) => l.tipo === 'apresentacao')
+      if (outros.length > 0) get().entrarArquivos(apresentadorId, outros)
+      for (let i = 0; i < decks.length; i++) {
+        const livre = decks[i]
+        const atual = get().apresentadores.find((p) => p.id === apresentadorId)!
+        const candidatos = candidatosDeVersao(atual.arquivos, livre)
+        if (candidatos.length === 0) {
+          get().entrarArquivos(apresentadorId, [livre])
+          continue
+        }
+        // Só um modal por vez: os repetidos vão no fim da fila e passam pela
+        // separação de novo quando a vez deles chegar (primeiro as versões,
+        // depois os repetidos). Nada fica de fora.
+        set({
+          modal: {
+            tipo: 'versao',
+            apresentadorId,
+            entrando: livre,
+            candidatos,
+            fila: [...decks.slice(i + 1), ...conflitantes]
+          }
+        })
+        return
+      }
       if (conflitantes.length > 0) {
         const [primeiro, ...fila] = conflitantes
         // Lê de novo: se o repetido colide com um livre do mesmo drop, o
@@ -811,6 +859,48 @@ export const usarLoja = create<Loja>((set, get) => {
       })
       // Próximo repetido do mesmo drop: reabre o modal para ele.
       if (fila.length > 0) get().receberArquivos(apresentadorId, fila)
+    },
+
+    resolverVersao(escolhaId) {
+      const s = get()
+      if (s.modal?.tipo !== 'versao') return
+      const { apresentadorId, entrando, candidatos, fila } = s.modal
+      const alvo = candidatos.find((c) => c.id === escolhaId)
+
+      if (!alvo) {
+        // "Outro arquivo": entra como grupo próprio, pelo caminho de sempre.
+        set({ modal: null })
+        get().entrarArquivos(apresentadorId, [entrando])
+      } else {
+        const chegando = novoArquivo(entrando)
+        mudar({
+          modal: null,
+          aberto: apresentadorId,
+          apresentadores: s.apresentadores.map((p) =>
+            p.id !== apresentadorId
+              ? p
+              : { ...p, arquivos: comoNovaVersao(p.arquivos, chegando, alvo) }
+          )
+        })
+        if (chegando.tipo === 'apresentacao') void get().analisar(chegando.id, chegando.origem)
+        set({
+          aviso: `${chegando.nomeArquivo} entrou como nova versão de ${alvo.nomeArquivo}. A anterior ficou guardada.`
+        })
+      }
+      // Próximos do drop: candidatos recalculados com o estado de agora.
+      if (fila.length > 0) get().receberArquivos(apresentadorId, fila)
+    },
+
+    usarVersao(apresentadorId, arquivoId) {
+      const s = get()
+      const arquivo = s.apresentadores.find((p) => p.id === apresentadorId)?.arquivos.find((a) => a.id === arquivoId)
+      if (!arquivo) return
+      mudar({
+        apresentadores: s.apresentadores.map((p) =>
+          p.id !== apresentadorId ? p : { ...p, arquivos: aplicarUsarVersao(p.arquivos, arquivoId) }
+        )
+      })
+      set({ aviso: `${arquivo.nomeArquivo} voltou ao palco; as outras versões ficaram guardadas.` })
     },
 
     novoEvento() {

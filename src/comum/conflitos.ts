@@ -30,10 +30,14 @@ export function separarConflitos<T extends { nomeArquivo: string }>(
 /**
  * Cancelar o modal de conflito (ou clicar fora dele) pula o arquivo atual e
  * toda a fila. Nada some em silêncio: o operador precisa saber quantos ficaram
- * de fora para soltá-los de novo se quiser.
+ * de fora para soltá-los de novo se quiser. No conflito o texto diz que eram
+ * repetidos; na pergunta de versão não eram, então não diz.
  */
-export function avisoDeCancelamento(restantes: number): string {
-  return restantes === 1
-    ? '1 arquivo repetido não foi trazido.'
-    : `${restantes} arquivos repetidos não foram trazidos.`
+export function avisoDeCancelamento(restantes: number, motivo: 'repetido' | 'versao'): string {
+  if (motivo === 'repetido') {
+    return restantes === 1
+      ? '1 arquivo repetido não foi trazido.'
+      : `${restantes} arquivos repetidos não foram trazidos.`
+  }
+  return restantes === 1 ? '1 arquivo não foi trazido.' : `${restantes} arquivos não foram trazidos.`
 }
