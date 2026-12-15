@@ -627,40 +627,6 @@
   flex-shrink: 0;
 }
 
-.cartao {
-  background: var(--superficie);
-  border: 1px solid var(--linha);
-  border-radius: var(--raio-g);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-}
-.cartao.destaque {
-  background: var(--ambar-fundo);
-  border-color: var(--ambar-borda);
-}
-.cartao-nome {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cartao-nome.apagado {
-  color: var(--texto-medio);
-}
-.cartao-info {
-  font-family: var(--fonte-mono);
-  font-size: 12px;
-  color: var(--texto-fraco);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .linha-do-tempo {
   display: flex;
   gap: 3px;

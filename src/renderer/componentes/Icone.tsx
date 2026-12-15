@@ -124,16 +124,6 @@ export const Icone = {
       <path d="M6 6l12 12M18 6 6 18" />
     </svg>
   ),
-  Alca: ({ tamanho = 14, className }: Props) => (
-    <svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="currentColor" className={className} style={{ flexShrink: 0 }}>
-      <circle cx="9" cy="6" r="1.4" />
-      <circle cx="15" cy="6" r="1.4" />
-      <circle cx="9" cy="12" r="1.4" />
-      <circle cx="15" cy="12" r="1.4" />
-      <circle cx="9" cy="18" r="1.4" />
-      <circle cx="15" cy="18" r="1.4" />
-    </svg>
-  ),
   Grupo: ({ tamanho = 14, className }: Props) => (
     <svg {...base(tamanho)} className={className}>
       <circle cx="8" cy="8.5" r="3.1" />
