@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icone } from './Icone'
 import { horaCurta, tamanhoLegivel, usarLoja } from '../loja'
 
@@ -127,6 +127,12 @@ function PerguntaVersao(): JSX.Element | null {
     (s) => s.apresentadores.find((a) => a.id === apresentadorId)?.nome,
   )
   const [escolhaId, definirEscolhaId] = useState<string | null | undefined>(undefined)
+  const grupoRef = useRef<HTMLDivElement>(null)
+
+  // Foco na escolha marcada, não no Confirmar: um Enter solto não troca o que está no palco.
+  useEffect(() => {
+    grupoRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()
+  }, [])
 
   // Esc cancela, como o clique fora.
   useEffect(() => {
@@ -139,6 +145,7 @@ function PerguntaVersao(): JSX.Element | null {
 
   if (modal?.tipo !== 'versao') return null
   const { entrando, candidatos } = modal
+  if (candidatos.length === 0) return null
   // undefined = ainda não mexeu: vale o primeiro candidato.
   const marcada = escolhaId === undefined ? candidatos[0].id : escolhaId
   const nome = nomeDoApresentador?.trim() || 'Este apresentador'
@@ -148,7 +155,8 @@ function PerguntaVersao(): JSX.Element | null {
       <div
         className="modal"
         role="dialog"
-        aria-label="É uma nova versão ou outro arquivo?"
+        aria-modal="true"
+        aria-labelledby="titulo-versao"
         style={{ width: 560 }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -157,26 +165,41 @@ function PerguntaVersao(): JSX.Element | null {
             <Icone.Documento tamanho={18} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span className="modal-titulo">É uma nova versão ou outro arquivo?</span>
+            <span id="titulo-versao" className="modal-titulo">É uma nova versão ou outro arquivo?</span>
             <span className="modal-texto">
               Chegou{' '}
               <code style={{ fontFamily: 'var(--fonte-mono)', color: 'var(--texto)' }}>
                 {entrando.nomeArquivo}
               </code>
               . {nome} já tem{' '}
-              <code style={{ fontFamily: 'var(--fonte-mono)', color: 'var(--texto)' }}>
-                {candidatos[0].nomeArquivo}
-              </code>
-              {candidatos.length > 1 ? ' (e outros)' : ''} liberado para o palco.
+              {candidatos.length > 1 ? (
+                `${candidatos.length} arquivos liberados`
+              ) : (
+                <>
+                  <code style={{ fontFamily: 'var(--fonte-mono)', color: 'var(--texto)' }}>
+                    {candidatos[0].nomeArquivo}
+                  </code>{' '}
+                  liberado
+                </>
+              )}{' '}
+              para o palco.
             </span>
           </div>
         </div>
 
-        <div className="escolhas" style={{ gridTemplateColumns: '1fr' }}>
+        <div
+          className="escolhas"
+          style={{ gridTemplateColumns: '1fr' }}
+          role="radiogroup"
+          aria-labelledby="titulo-versao"
+          ref={grupoRef}
+        >
           {candidatos.map((c) => (
             <button
               key={c.id}
               className={`escolha ${marcada === c.id ? 'marcada' : ''}`}
+              role="radio"
+              aria-checked={marcada === c.id}
               style={{ minHeight: 40 }}
               onClick={() => definirEscolhaId(c.id)}
             >
@@ -192,6 +215,8 @@ function PerguntaVersao(): JSX.Element | null {
           ))}
           <button
             className={`escolha ${marcada === null ? 'marcada' : ''}`}
+            role="radio"
+            aria-checked={marcada === null}
             style={{ minHeight: 40 }}
             onClick={() => definirEscolhaId(null)}
           >
@@ -209,7 +234,6 @@ function PerguntaVersao(): JSX.Element | null {
           </button>
           <button
             className="btn btn-primario"
-            autoFocus
             onClick={() => usarLoja.getState().resolverVersao(marcada)}
           >
             Confirmar
