@@ -29,10 +29,12 @@ export function BotaoArquivo({
 }): JSX.Element {
   const novo = grupo[0]
   const noVisor = novo.tipo === 'imagem' || novo.tipo === 'documento'
+  const acao = noVisor ? `Exibir ${novo.nomeArquivo} no monitor da plateia` : `Abrir ${novo.nomeArquivo}`
   return (
     <button
       className="botao-arquivo"
-      title={noVisor ? `Exibir ${novo.nomeArquivo} no monitor da plateia` : `Abrir ${novo.nomeArquivo}`}
+      title={acao}
+      aria-label={acao}
       onClick={() => dispararArquivo(apresentador, novo)}
     >
       <SeloArquivo nome={novo.nomeArquivo} ativo />

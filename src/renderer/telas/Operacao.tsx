@@ -2,6 +2,7 @@ import { Icone } from '../componentes/Icone'
 import { ListaArquivos } from '../componentes/ListaArquivos'
 import { SeloArquivo } from '../componentes/SeloArquivo'
 import { SeloGrupo } from '../componentes/SeloGrupo'
+import { CartoesPalco } from '../componentes/CartoesPalco'
 import { dispararArquivo } from '../componentes/BotaoArquivo'
 import { agrupar, foraDoCollect, hhmm, liberados, usarLoja } from '../loja'
 import type { Apresentador, ComandoVisor } from '../../comum/tipos'
@@ -196,72 +197,11 @@ export function Operacao(): JSX.Element {
   const apresentadores = usarLoja((s) => s.apresentadores)
   const indicePalco = usarLoja((s) => s.palco.indice)
 
-  const entrouEm = usarLoja((s) => s.palco.entrouEm)
-
-  const atual = apresentadores[indicePalco]
-  const proximo = apresentadores[indicePalco + 1]
-  // O primeiro do dia já aparece no palco sem nunca ter recebido um comando —
-  // e sem cronômetro. Em vez de esconder isso, a barra pede o clique.
-  const naoComecou = !!atual && !entrouEm
-
   return (
     <div className="painel">
       {/* Quem está no palco é decisão da operação: é ela que determina qual
           apresentação o monitor segue e qual nome aparece na TV. */}
-      <div className="barra-palco">
-        <span
-          className="rotulo"
-          style={{ color: naoComecou ? 'var(--texto-fraco)' : 'var(--ambar)' }}
-        >
-          <Icone.Ponto tamanho={8} /> {naoComecou ? 'A entrar' : 'No palco'}
-        </span>
-        <span className="palco-nome-barra">{atual?.nome || 'ninguém'}</span>
-        {atual && (
-          <span className="palco-hora">
-            {hhmm(atual.inicioMin)} · {atual.duracaoMin} min
-          </span>
-        )}
-
-        <span className="palco-sep">|</span>
-
-        <span className="rotulo">Próximo</span>
-        <span className="palco-proximo">{proximo?.nome || '—'}</span>
-
-        <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
-          {naoComecou && (
-            <button
-              className="btn btn-primario"
-              onClick={() => usarLoja.getState().definirPalco(atual.id)}
-              title={`Começar a contar o tempo de ${atual.nome || 'quem está no palco'}`}
-            >
-              <Icone.Relogio tamanho={13} />
-              Começar
-            </button>
-          )}
-          <button
-            className="btn"
-            disabled={indicePalco <= 0}
-            onClick={() => usarLoja.getState().voltarApresentador()}
-            title={
-              indicePalco > 0
-                ? `Voltar para ${apresentadores[indicePalco - 1]?.nome || 'o anterior'}`
-                : 'Já está no primeiro'
-            }
-          >
-            <Icone.Anterior tamanho={13} />
-            Voltar
-          </button>
-          <button
-            className="btn btn-primario"
-            disabled={!proximo}
-            onClick={() => usarLoja.getState().chamarProximo()}
-            title={proximo ? `Passar o palco para ${proximo.nome || 'o próximo'}` : 'Era o último do dia'}
-          >
-            <Icone.Proximo tamanho={13} />
-            Chamar próximo
-          </button>
-        </div>
-      </div>
+      <CartoesPalco />
 
       <BarraVisor />
 

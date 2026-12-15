@@ -67,6 +67,11 @@
   --ambar-fundo: rgba(242, 169, 62, 0.13);
   --ambar-borda: rgba(242, 169, 62, 0.42);
 
+  /* --- laranja: tempo estourado. Não é erro, então não é vermelho; mais
+     avermelhado que o âmbar para os dois se distinguirem no cartão do palco.
+     6,3:1 sobre o fundo do cartão do palco. --- */
+  --laranja: #ff8f4d;
+
   /* --- tipografia --- */
   --fonte: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --fonte-mono: "Cascadia Mono", "Cascadia Code", Consolas, "Courier New", monospace;
