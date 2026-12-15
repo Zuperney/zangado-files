@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { ancorarPalco } from '../comum/palco'
 import type {
   Apresentador,
   Arquivo,
@@ -492,11 +493,11 @@ export const usarLoja = create<Loja>((set, get) => {
       }),
 
     remover(apresentadorId) {
-      const restantes = get().apresentadores.filter((p) => p.id !== apresentadorId)
-      const indice = Math.min(get().palco.indice, Math.max(0, restantes.length - 1))
+      const anteriores = get().apresentadores
+      const restantes = anteriores.filter((p) => p.id !== apresentadorId)
       mudar({
         apresentadores: restantes,
-        palco: { ...get().palco, indice },
+        palco: ancorarPalco(anteriores, restantes, get().palco),
         aberto: get().aberto === apresentadorId ? null : get().aberto
       })
     },
