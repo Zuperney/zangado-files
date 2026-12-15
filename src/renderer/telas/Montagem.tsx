@@ -5,8 +5,8 @@ import { ListaArquivos } from '../componentes/ListaArquivos'
 import { CartaoArquivo } from '../componentes/CartaoArquivo'
 import { SeloGrupo } from '../componentes/SeloGrupo'
 import { useSoltar } from '../ganchos/useSoltar'
-import { agrupar, foraDoCollect, hhmm, liberados, usarLoja } from '../loja'
-import { situacaoDe } from '../../comum/situacao'
+import { agrupar, hhmm, liberados, usarLoja } from '../loja'
+import { resumoDeSituacoes, situacaoDe, type TipoSituacao } from '../../comum/situacao'
 import type { Apresentador } from '../../comum/tipos'
 
 const COLUNAS = '3px 40px minmax(150px, 1fr) 76px 84px minmax(220px, 1.7fr) 168px 44px'
@@ -96,7 +96,7 @@ function LinhaMontagem({
 
   return (
     <article
-      className={`linha ${aberto ? 'aberta' : ''} ${sit.tipo === 'problema' ? 'fora' : ''}`}
+      className={`linha ${aberto ? 'aberta' : ''} ${sit.tipo === 'problema' ? 'problema' : ''}`}
       {...propsSoltar}
     >
       <div className="linha-topo" style={{ gridTemplateColumns: COLUNAS, cursor: 'default', height: 68 }}>
@@ -215,13 +215,51 @@ function LinhaMontagem({
   )
 }
 
+/** Ordem em que a faixa lista as contagens: do que mais atrapalha ao que está resolvido. */
+const ORDEM_RESUMO: Array<[TipoSituacao, string]> = [
+  ['problema', 'Problema'],
+  ['nada-liberado', 'Nada liberado'],
+  ['sem-arquivo', 'Sem arquivo'],
+  ['falta-copiar', 'Falta copiar'],
+  ['pronto', 'Pronto']
+]
+
+/**
+ * Uma linha com a contagem de cada situação (as zeradas somem), na cor do selo
+ * da linha. Tudo pronto vira um texto único; lista vazia não mostra nada.
+ */
+function FaixaResumo({ apresentadores }: { apresentadores: Apresentador[] }): JSX.Element | null {
+  const preVoos = usarLoja((s) => s.preVoos)
+  const instaladas = usarLoja((s) => s.fontesInstaladas)
+  const r = useMemo(
+    () => resumoDeSituacoes(apresentadores.map((p) => situacaoDe(p, preVoos, instaladas))),
+    [apresentadores, preVoos, instaladas]
+  )
+  if (apresentadores.length === 0) return null
+
+  const tudoPronto = r.pronto === apresentadores.length
+  return (
+    <div className="faixa-resumo" role="status">
+      {tudoPronto ? (
+        <span className="sit-selo pronto">Tudo pronto</span>
+      ) : (
+        ORDEM_RESUMO.filter(([tipo]) => r[tipo] > 0).map(([tipo, rotulo]) => (
+          <span key={tipo} className={`sit-selo ${tipo}`}>
+            {tipo === 'nada-liberado' && <Icone.Alerta tamanho={13} />}
+            {r[tipo]} {rotulo}
+          </span>
+        ))
+      )}
+    </div>
+  )
+}
+
 export function Montagem(): JSX.Element {
   const apresentadores = usarLoja((s) => s.apresentadores)
   const indice = usarLoja((s) => s.palco.indice)
 
-  const anterior = apresentadores[indice - 1]
-  const atual = apresentadores[indice]
-  const proximo = apresentadores[indice + 1]
+  const preVoos = usarLoja((s) => s.preVoos)
+  const instaladas = usarLoja((s) => s.fontesInstaladas)
 
   /**
    * A régua é em minutos de relógio, não em duração: os vãos entre uma palestra
@@ -247,7 +285,7 @@ export function Montagem(): JSX.Element {
         intervalo: false,
         nome: p.nome || 'Sem nome',
         meta: `${hhmm(p.inicioMin)} · ${p.duracaoMin}'`,
-        classe: i === indice ? 'agora' : i < indice ? 'passou' : foraDoCollect(p) ? 'fora' : ''
+        classe: i === indice ? 'agora' : i < indice ? 'passou' : situacaoDe(p, preVoos, instaladas).tipo === 'problema' ? 'fora' : ''
       })
 
       const seguinte = apresentadores[i + 1]
@@ -269,7 +307,7 @@ export function Montagem(): JSX.Element {
     })
 
     return saida
-  }, [apresentadores, indice])
+  }, [apresentadores, indice, preVoos, instaladas])
 
   const primeiro = apresentadores[0]
   const ultimo = apresentadores[apresentadores.length - 1]
@@ -279,52 +317,7 @@ export function Montagem(): JSX.Element {
 
   return (
     <div className="painel">
-      <div className="cartoes-palco">
-        <div className="cartao">
-          <span className="rotulo">Anterior</span>
-          <span className="cartao-nome apagado">{anterior?.nome || '—'}</span>
-          <span className="cartao-info">
-            {anterior
-              ? `${hhmm(anterior.inicioMin)} · ${anterior.duracaoMin} min · encerrado`
-              : 'ninguém ainda'}
-          </span>
-        </div>
-
-        <div className="cartao destaque">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-            <span style={{ color: 'var(--ambar)', display: 'flex' }}>
-              <Icone.Ponto />
-            </span>
-            <span className="rotulo" style={{ color: 'var(--ambar)' }}>
-              No palco agora
-            </span>
-            <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--texto-fraco)' }}>
-              quem entra no palco se decide na Operação
-            </span>
-          </div>
-          <span className="cartao-nome">{atual?.nome || '—'}</span>
-          <span className="cartao-info">
-            {atual
-              ? `${hhmm(atual.inicioMin)} → ${hhmm(atual.inicioMin + atual.duracaoMin)}`
-              : 'nenhum apresentador'}
-          </span>
-        </div>
-
-        <div className="cartao">
-          <span className="rotulo">Próximo</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-            <span className="cartao-nome">{proximo?.nome || '—'}</span>
-            {proximo && foraDoCollect(proximo) && (
-              <span className="chip fora">fora do collect</span>
-            )}
-          </div>
-          <span className="cartao-info">
-            {proximo
-              ? `${hhmm(proximo.inicioMin)} · ${proximo.duracaoMin} min`
-              : 'último do dia'}
-          </span>
-        </div>
-      </div>
+      <FaixaResumo apresentadores={apresentadores} />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 7, flexShrink: 0 }}>
         <span className="rotulo">Linha do tempo · {janela}</span>

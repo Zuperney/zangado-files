@@ -11,7 +11,7 @@ export function CartaoArquivo({ grupo }: { grupo: Arquivo[] }): JSX.Element {
   const novo = grupo[0]
   const rotulo = rotuloDaVersao(grupo.length, novo.trazidoEm, new Date())
   return (
-    <div className="cartao-arquivo" title={novo.origem}>
+    <div className="cartao-arquivo" title={`${novo.nomeArquivo} · ${rotulo}\n${novo.origem}`}>
       <SeloArquivo nome={novo.nomeArquivo} ativo={novo.liberado} />
       <div className="cartao-arquivo-texto">
         <span className="cartao-arquivo-nome">{novo.nomeArquivo}</span>

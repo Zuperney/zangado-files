@@ -7,6 +7,7 @@ import { Montagem } from './telas/Montagem'
 import { Operacao } from './telas/Operacao'
 import { Vazio } from './telas/Vazio'
 import { derivarContexto, foraDoCollect, liberados, usarLoja } from './loja'
+import { contarParaCopiar } from '../comum/situacao'
 
 export function App(): JSX.Element {
   const s = usarLoja()
@@ -77,6 +78,7 @@ export function App(): JSX.Element {
   }, [contextoSerial, s.statusMonitor.ligado])
 
   const pendentes = useMemo(() => s.apresentadores.filter(foraDoCollect), [s.apresentadores])
+  const paraCopiar = useMemo(() => contarParaCopiar(s.apresentadores), [s.apresentadores])
   const vazio = s.apresentadores.length === 0
   const semCollect = s.config.dirCollect.trim() === ''
   const semNomeEvento = s.evento.nome.trim() === ''
@@ -176,11 +178,15 @@ export function App(): JSX.Element {
                   ? 'Defina o diretório de collect em Configurações'
                   : pendentes.length === 0
                     ? 'Nada pendente para copiar'
-                    : undefined
+                    : 'Copia os arquivos para a pasta do evento'
             }
           >
             <Icone.Caixa />
-            {s.coletando ? 'Copiando…' : 'Collect Files'}
+            {s.coletando
+              ? 'Copiando…'
+              : paraCopiar > 0
+                ? `Collect Files (${paraCopiar})`
+                : 'Collect Files'}
           </button>
           <button
             className={`btn btn-icone ${s.tela === 'config' ? 'ativo' : ''}`}
@@ -213,7 +219,7 @@ export function App(): JSX.Element {
         </div>
       )}
 
-      {!vazio && !semNomeEvento && s.tela !== 'config' && pendentes.length > 0 && (
+      {!vazio && !semNomeEvento && s.tela === 'operacao' && pendentes.length > 0 && (
         <div className="faixa-alerta">
           <Icone.Alerta tamanho={15} />
           <span className="texto">
