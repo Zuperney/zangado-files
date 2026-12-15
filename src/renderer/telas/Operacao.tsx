@@ -31,6 +31,7 @@ function Linha({
   const instaladas = usarLoja((s) => s.fontesInstaladas)
   const sit = situacaoDe(p, preVoos, instaladas)
   const grupos = agrupar(liberados(p))
+  const quem = p.nome || 'apresentador sem nome'
   const alternar = (): void => usarLoja.getState().alternarLinha(p.id)
 
   // Mesma regra da Montagem: o palco vence a situação, problema é vermelho,
@@ -106,6 +107,7 @@ function Linha({
             <button
               className="por-no-palco"
               title={`Colocar ${p.nome || 'este apresentador'} no palco`}
+              aria-label={`Pôr ${quem} no palco`}
               onClick={() => usarLoja.getState().definirPalco(p.id)}
             >
               Pôr no palco
@@ -115,7 +117,7 @@ function Linha({
             className="seta"
             style={{ background: 'transparent', border: 0, cursor: 'pointer' }}
             title={aberto ? 'Fechar arquivos' : 'Abrir arquivos'}
-            aria-label={aberto ? 'Fechar arquivos' : 'Abrir arquivos'}
+            aria-label={`${aberto ? 'Fechar' : 'Abrir'} arquivos de ${quem}`}
             aria-expanded={aberto}
             onClick={alternar}
           >
