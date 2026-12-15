@@ -515,6 +515,8 @@ export const usarLoja = create<Loja>((set, get) => {
         set({
           aviso: `${eu.nome || 'Apresentador sem nome'} passou para o nº ${eu.para}, pela ordem dos horários.`
         })
+      } else if (r.mudaram.length > 0) {
+        set({ aviso: 'A lista foi reorganizada pela ordem dos horários.' })
       }
     },
 

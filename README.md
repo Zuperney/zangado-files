@@ -203,6 +203,10 @@ disparar a apresentação pelo OSCPoint e passar o palco no Zangado de uma vez.
 Abrir `/api` no navegador lista tudo. Desligável em Configurações — quem alcança
 o painel alcança o controle.
 
+Os números de palco da API e do Companion são a posição na lista, então quando os
+horários de início reorganizam a lista eles passam a apontar para outra pessoa (as
+variáveis enviadas ao Companion se atualizam sozinhas).
+
 Ainda não: empacotar o instalador e o pré-voo aparecer na montagem.
 Ver [ANALISE.md](ANALISE.md) §4.
 

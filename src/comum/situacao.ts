@@ -42,7 +42,8 @@ export function situacaoDe(
   for (const a of liberados) {
     const preVoo = preVoos[a.id]
     if (!preVoo) continue
-    const achados = achadosDe(preVoo, instaladas).filter(
+    // Sem a lista de fontes instaladas não dá para afirmar que falta fonte: só vale o que o pré-voo já achou.
+    const achados = (instaladas === null ? preVoo.achados : achadosDe(preVoo, instaladas)).filter(
       (x) => x.gravidade === 'erro' || x.gravidade === 'atencao'
     )
     const pior = piorGravidade(achados)

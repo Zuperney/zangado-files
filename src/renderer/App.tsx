@@ -278,7 +278,7 @@ export function App(): JSX.Element {
         <span className="direita">
           {vazio
             ? 'nenhum apresentador'
-            : `${s.apresentadores.length} ${s.apresentadores.length === 1 ? 'apresentador' : 'apresentadores'} · ${pendentes.length} pendente${pendentes.length === 1 ? '' : 's'}`}
+            : `${s.apresentadores.length} ${s.apresentadores.length === 1 ? 'apresentador' : 'apresentadores'} · ${paraCopiar === 0 ? 'nada a copiar' : `${paraCopiar} arquivo${paraCopiar === 1 ? '' : 's'} a copiar`}`}
         </span>
       </footer>
 

@@ -138,3 +138,29 @@ test('rotuloDaVersao', () => {
   assert.equal(rotuloDaVersao(1, iso(11, 12, 17, 5), agora), '12/12, 17:05')
   assert.equal(rotuloDaVersao(1, 'lixo', agora), '')
 })
+
+test('sem lista de fontes instaladas, fonte incomum sozinha não vira problema', () => {
+  const a = arq()
+  const pv = preVoo(a.id, { fontesExternas: ['Gotham'] })
+  const s = situacaoDe(ap([a]), { [a.id]: pv }, null)
+  assert.notEqual(s.tipo, 'problema')
+  assert.equal(s.tipo, 'pronto')
+  const b = arq({ coletadoEm: null })
+  const s2 = situacaoDe(ap([b]), { [b.id]: preVoo(b.id, { fontesExternas: ['Gotham'] }) }, null)
+  assert.equal(s2.tipo, 'falta-copiar')
+})
+
+test('sem lista de fontes, erro já gravado no pré-voo continua sendo problema', () => {
+  const a = arq()
+  const pv = preVoo(a.id, { achados: [{ gravidade: 'erro', titulo: 'Arquivo corrompido', detalhe: '' }] })
+  const s = situacaoDe(ap([a]), { [a.id]: pv }, null)
+  assert.equal(s.tipo, 'problema')
+  assert.equal(s.motivo, 'Arquivo corrompido')
+})
+
+test('com lista real de fontes, fonte faltando continua sendo problema', () => {
+  const a = arq()
+  const pv = preVoo(a.id, { fontesExternas: ['Gotham'] })
+  const s = situacaoDe(ap([a]), { [a.id]: pv }, new Set(['calibri']))
+  assert.equal(s.tipo, 'problema')
+})
