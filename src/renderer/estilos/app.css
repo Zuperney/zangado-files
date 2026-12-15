@@ -290,7 +290,6 @@
   background: var(--superficie-2);
   border-color: var(--azul-borda);
 }
-.linha.fora,
 .linha.problema {
   border-color: var(--vermelho-borda);
 }
@@ -325,29 +324,12 @@
   color: var(--ambar);
 }
 
-.celula {
-  min-width: 0;
-  padding-right: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .hora {
   font-family: var(--fonte-mono);
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.hora-sub {
-  font-family: var(--fonte-mono);
-  font-size: 12px;
-  color: var(--texto-fraco);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .nome-linha {
   display: flex;
   align-items: center;
@@ -367,18 +349,6 @@
   font-style: italic;
   font-weight: 400;
 }
-.resumo {
-  font-family: var(--fonte-mono);
-  font-size: 12px;
-  color: var(--texto-fraco);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.resumo.fora {
-  color: var(--vermelho-claro);
-}
-
 .contagem {
   font-size: 13px;
   font-weight: 600;
@@ -388,37 +358,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.chip {
-  justify-self: start;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-weight: 600;
-  padding: 3px 7px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  white-space: nowrap;
-}
-.chip.ok {
-  color: var(--verde);
-  background: var(--verde-fundo);
-  border-color: var(--verde-borda);
-}
-.chip.fora {
-  color: var(--vermelho-claro);
-  background: var(--vermelho-fundo);
-  border-color: var(--vermelho-borda);
-}
-.chip.neutro {
-  color: var(--texto-fraco);
-  border-color: var(--linha-forte);
-}
-.chip.palco {
-  color: var(--ambar);
-  background: var(--ambar-fundo);
-  border-color: var(--ambar-borda);
 }
 
 .seta {
@@ -1327,24 +1266,6 @@
   font-size: 12px;
 }
 
-/* Selo como gatilho na operação: é a única ação daquela tela. */
-.disparo {
-  border: 0;
-  min-height: 40px;
-  min-width: 40px;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
-  display: flex;
-  border-radius: 3px;
-}
-.disparo:hover .selo-ext {
-  border-color: var(--azul);
-  filter: brightness(1.25);
-}
-
 .add-arquivo {
   width: 40px;
   height: 40px;
@@ -1541,27 +1462,52 @@
   flex-shrink: 0;
 }
 
-.por-no-palco {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+/* Ação da linha na Operação: "Pôr no palco" (texto, 40 px) ou "No palco" em âmbar,
+   mais a seta que abre o detalhe. */
+.acao-linha {
   display: flex;
   align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+.por-no-palco {
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--linha-forte);
   border-radius: var(--raio);
   background: transparent;
-  color: var(--texto-apagado);
+  color: var(--texto-medio);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
-.linha-topo:hover .por-no-palco {
-  border-color: var(--linha-forte);
-  color: var(--texto-fraco);
-}
 .por-no-palco:hover {
-  border-color: var(--ambar) !important;
-  color: var(--ambar) !important;
+  border-color: var(--ambar);
+  color: var(--ambar);
   background: var(--ambar-fundo);
+}
+.por-no-palco:focus-visible {
+  outline: 2px solid var(--azul-texto);
+  outline-offset: 2px;
+}
+.no-palco-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 12px;
+  color: var(--ambar);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.palco-min {
+  font-family: var(--fonte-mono);
+  font-size: 12px;
+  color: var(--texto-fraco);
+  white-space: nowrap;
 }
 
 /* ============ log OSC ao vivo ============ */
@@ -1832,7 +1778,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: 0;
+  min-width: 66px; /* o selo do tipo nunca é cortado; o nome cede primeiro */
+  overflow: hidden;
   max-width: 240px;
   height: 40px;
   padding: 0 8px;

@@ -8,7 +8,7 @@ import type { Apresentador, Arquivo } from '../../comum/tipos'
  * programa do sistema, que é quem tem modo apresentador. O operador clica no
  * mesmo botão nos dois casos — a diferença é o app que sabe, não ele.
  */
-export function dispararArquivo(p: Apresentador, a: Arquivo): void {
+function dispararArquivo(p: Apresentador, a: Arquivo): void {
   const loja = usarLoja.getState()
   if (a.tipo === 'imagem' || a.tipo === 'documento') void loja.abrirNoVisor(p.id, a.id)
   else void loja.dispararArquivo(a.id)

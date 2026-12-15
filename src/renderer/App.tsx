@@ -219,25 +219,6 @@ export function App(): JSX.Element {
         </div>
       )}
 
-      {!vazio && !semNomeEvento && s.tela === 'operacao' && pendentes.length > 0 && (
-        <div className="faixa-alerta">
-          <Icone.Alerta tamanho={15} />
-          <span className="texto">
-            <span className="forte">
-              {pendentes.length === 1
-                ? '1 apresentador fora do diretório de collect.'
-                : `${pendentes.length} apresentadores fora do diretório de collect.`}
-            </span>{' '}
-            {pendentes.length === 1
-              ? `${pendentes[0].nome || 'Sem nome'} tem arquivos que ainda não foram copiados.`
-              : 'Os arquivos ainda não foram copiados para a pasta do evento.'}
-          </span>
-          <button className="btn btn-perigo" disabled={semCollect} onClick={rodarCollect}>
-            Coletar agora
-          </button>
-        </div>
-      )}
-
       <div className="corpo">
         {s.tela === 'config' ? (
           <Configuracoes />
