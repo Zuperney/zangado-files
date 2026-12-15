@@ -54,8 +54,8 @@ function CartaoNoPalco({ atual }: { atual: Apresentador | undefined }): JSX.Elem
       </div>
 
       <div className="palco-tempo-linha">
-        <span className="palco-tempo">{t.texto}</span>
-        <span className="palco-tempo-legenda">
+        <span className="palco-tempo" aria-describedby="palco-legenda">{t.texto}</span>
+        <span className="palco-tempo-legenda" id="palco-legenda">
           {naoComecou ? 'Ainda não começou' : estourou ? 'passou do tempo' : 'restantes'}
         </span>
       </div>
