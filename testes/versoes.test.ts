@@ -4,6 +4,7 @@ import {
   candidatosDeVersao,
   comoNovaVersao,
   posicaoDaVersao,
+  alternarVersao,
   usarVersao,
   versaoEmUso
 } from '../src/comum/versoes.ts'
@@ -112,4 +113,31 @@ test('usarVersao: não mexe em outro grupo', () => {
 test('usarVersao: id desconhecido devolve a lista igual', () => {
   const lista = [arq(), arq()]
   assert.deepEqual(usarVersao(lista, 'nada'), lista)
+})
+
+test('alternarVersao: liberar uma antiga guarda a mais nova liberada', () => {
+  const v3 = arq({ id: 'a3', grupo: 'g', liberado: true })
+  const v2 = arq({ id: 'a2', grupo: 'g', liberado: false })
+  const v1 = arq({ id: 'a1', grupo: 'g', liberado: false })
+  const outro = arq({ id: 'o', grupo: 'h', liberado: true })
+  const r = alternarVersao([v3, v2, v1, outro], 'a1')
+  assert.deepEqual(r.map((a) => a.liberado), [false, false, true, true])
+})
+
+test('alternarVersao: desliberar a versão em uso deixa o grupo guardado', () => {
+  const v2 = arq({ id: 'b2', grupo: 'g', liberado: true })
+  const v1 = arq({ id: 'b1', grupo: 'g', liberado: false })
+  const outro = arq({ id: 'o2', grupo: 'h', liberado: true })
+  const r = alternarVersao([v2, v1, outro], 'b2')
+  assert.deepEqual(r.map((a) => a.liberado), [false, false, true])
+})
+
+test('alternarVersao: liberar a única versão guardada funciona', () => {
+  const v1 = arq({ id: 'c1', grupo: 'g', liberado: false })
+  assert.equal(alternarVersao([v1], 'c1')[0].liberado, true)
+})
+
+test('alternarVersao: id desconhecido não muda nada', () => {
+  const lista = [arq({ id: 'd1', grupo: 'g', liberado: true })]
+  assert.deepEqual(alternarVersao(lista, 'nada'), lista)
 })

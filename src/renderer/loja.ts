@@ -3,7 +3,7 @@ import { ancorarPalco, inserirNaPosicao } from '../comum/palco'
 import { ordenarPorInicio } from '../comum/horario'
 import { avisoDeRemocao } from '../comum/remocao'
 import { avisoDeCancelamento, separarConflitos } from '../comum/conflitos'
-import { candidatosDeVersao, comoNovaVersao, usarVersao as aplicarUsarVersao } from '../comum/versoes'
+import { alternarVersao, candidatosDeVersao, comoNovaVersao, usarVersao as aplicarUsarVersao } from '../comum/versoes'
 import type {
   Apresentador,
   Arquivo,
@@ -741,12 +741,7 @@ export const usarLoja = create<Loja>((set, get) => {
         apresentadores: get().apresentadores.map((p) =>
           p.id !== apresentadorId
             ? p
-            : {
-                ...p,
-                arquivos: p.arquivos.map((a) =>
-                  a.id === arquivoId ? { ...a, liberado: !a.liberado } : a
-                )
-              }
+            : { ...p, arquivos: alternarVersao(p.arquivos, arquivoId) }
         )
       })
     },

@@ -53,3 +53,15 @@ export function usarVersao(arquivos: Arquivo[], arquivoId: string): Arquivo[] {
     a.grupo === escolhida.grupo && a.liberado !== (a.id === arquivoId) ? { ...a, liberado: a.id === arquivoId } : a
   )
 }
+
+/**
+ * A trava de cada versão: liberada vira guardada (o grupo fica guardado);
+ * guardada vira a única em uso do grupo. Assim nunca há duas liberadas no
+ * mesmo grupo, de nenhum tipo.
+ */
+export function alternarVersao(arquivos: Arquivo[], arquivoId: string): Arquivo[] {
+  const alvo = arquivos.find((a) => a.id === arquivoId)
+  if (!alvo) return arquivos
+  if (!alvo.liberado) return usarVersao(arquivos, arquivoId)
+  return arquivos.map((a) => (a.id === arquivoId ? { ...a, liberado: false } : a))
+}
