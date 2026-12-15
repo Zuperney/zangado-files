@@ -1,0 +1,96 @@
+import { achadosDe, piorGravidade } from './fontes.ts'
+import type { Apresentador, Arquivo, PreVoo } from './tipos.js'
+
+export type TipoSituacao = 'sem-arquivo' | 'nada-liberado' | 'problema' | 'falta-copiar' | 'pronto'
+
+export interface Situacao {
+  tipo: TipoSituacao
+  rotulo: string
+  /** Só no problema: o que está errado, para a linha dizer em vez de mandar procurar. */
+  motivo: string | null
+}
+
+/**
+ * Só a versão mais nova de cada arquivo vale: as antigas saem de circulação
+ * sozinhas. Dentro de `arquivos` a mais nova vem primeiro do grupo; aqui não
+ * há `agrupar` (ele mora na loja do renderer), então pega-se a primeira de cada.
+ */
+function maisNovas(arquivos: Arquivo[]): Arquivo[] {
+  const vistos = new Set<string>()
+  return arquivos.filter((a) => {
+    if (vistos.has(a.grupo)) return false
+    vistos.add(a.grupo)
+    return true
+  })
+}
+
+/**
+ * Uma única situação por apresentador, na ordem do que mais atrapalha o palco.
+ * Sem pré-voo (ainda não analisado) não há problema: não se inventa defeito.
+ */
+export function situacaoDe(
+  p: Apresentador,
+  preVoos: Record<string, PreVoo>,
+  instaladas: ReadonlySet<string> | null
+): Situacao {
+  if (p.arquivos.length === 0) return { tipo: 'sem-arquivo', rotulo: 'Sem arquivo', motivo: null }
+
+  const liberados = maisNovas(p.arquivos).filter((a) => a.liberado)
+  if (liberados.length === 0) return { tipo: 'nada-liberado', rotulo: 'Nada liberado', motivo: null }
+
+  const titulos: string[] = []
+  for (const a of liberados) {
+    const preVoo = preVoos[a.id]
+    if (!preVoo) continue
+    const achados = achadosDe(preVoo, instaladas).filter(
+      (x) => x.gravidade === 'erro' || x.gravidade === 'atencao'
+    )
+    const pior = piorGravidade(achados)
+    // O achado mais grave do arquivo; em empate, o primeiro.
+    const principal = achados.find((x) => x.gravidade === pior)
+    if (principal) titulos.push(principal.titulo)
+  }
+  if (titulos.length > 0) {
+    const extra = titulos.length > 1 ? ` (+${titulos.length - 1})` : ''
+    return { tipo: 'problema', rotulo: 'Problema no arquivo', motivo: titulos[0] + extra }
+  }
+
+  if (liberados.some((a) => a.coletadoEm === null)) {
+    return { tipo: 'falta-copiar', rotulo: 'Falta copiar', motivo: null }
+  }
+  return { tipo: 'pronto', rotulo: 'Pronto', motivo: null }
+}
+
+export function resumoDeSituacoes(situacoes: Situacao[]): Record<TipoSituacao, number> {
+  const r: Record<TipoSituacao, number> = {
+    'sem-arquivo': 0, 'nada-liberado': 0, problema: 0, 'falta-copiar': 0, pronto: 0
+  }
+  for (const s of situacoes) r[s.tipo]++
+  return r
+}
+
+/** Arquivos ainda não copiados para a pasta de collect, guardados incluídos. */
+export function contarParaCopiar(apresentadores: Apresentador[]): number {
+  return apresentadores.reduce(
+    (soma, p) => soma + p.arquivos.filter((a) => a.coletadoEm === null).length,
+    0
+  )
+}
+
+const dois = (n: number): string => String(n).padStart(2, '0')
+
+/** "hoje, 08:40", "2ª versão · ontem, 17:05", "12/12, 17:05". Vazio se a data não for lida. */
+export function rotuloDaVersao(posicao: number, trazidoEm: string, agora: Date): string {
+  const d = new Date(trazidoEm)
+  if (Number.isNaN(d.getTime())) return ''
+  const hora = `${dois(d.getHours())}:${dois(d.getMinutes())}`
+  const dia = (x: Date): number => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const dias = Math.round((dia(agora) - dia(d)) / 86_400_000)
+  const quando =
+    dias === 0
+      ? `hoje, ${hora}`
+      : dias === 1
+        ? `ontem, ${hora}`
+        : `${dois(d.getDate())}/${dois(d.getMonth() + 1)}, ${hora}`
+  return posicao > 1 ? `${posicao}ª versão · ${quando}` : quando
+}

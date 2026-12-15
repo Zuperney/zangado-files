@@ -1,4 +1,4 @@
-import type { AchadoPreVoo, PreVoo } from './tipos.js'
+import type { AchadoPreVoo, Gravidade, PreVoo } from './tipos.js'
 
 /**
  * O veredito sobre fontes não fica salvo no pré-voo, e é de propósito.
@@ -146,4 +146,19 @@ export function atualizarPreVoo(p: PreVoo): PreVoo {
       (a) => !/pode(m)? não existir na máquina de operação$/.test(a.titulo)
     )
   }
+}
+
+const ORDEM_GRAVIDADE: Record<Gravidade, number> = { erro: 0, atencao: 1, nota: 2 }
+
+/** O que o arquivo tem de errado, mais o que falta neste computador para ele. */
+export function achadosDe(p: PreVoo, instaladas: ReadonlySet<string> | null): AchadoPreVoo[] {
+  return [...p.achados, ...achadosDeFonte(conferirFontes(p.fontesExternas, instaladas))]
+}
+
+export function piorGravidade(achados: AchadoPreVoo[]): Gravidade | null {
+  if (achados.length === 0) return null
+  return achados.reduce<Gravidade>(
+    (pior, a) => (ORDEM_GRAVIDADE[a.gravidade] < ORDEM_GRAVIDADE[pior] ? a.gravidade : pior),
+    'nota'
+  )
 }

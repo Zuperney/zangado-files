@@ -1,5 +1,6 @@
 import { Icone } from './Icone'
-import { PreVooCartao, achadosDe, piorGravidade } from './PreVooCartao'
+import { PreVooCartao } from './PreVooCartao'
+import { achadosDe, piorGravidade } from '../../comum/fontes'
 import { SeloArquivo, SeloVersao } from './SeloArquivo'
 import {
   CORES_GRUPO,

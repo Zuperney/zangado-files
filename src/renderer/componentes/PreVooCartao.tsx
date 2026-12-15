@@ -1,22 +1,9 @@
 import { Icone } from './Icone'
 import { tamanhoLegivel, usarLoja } from '../loja'
-import { achadosDeFonte, conferirFontes, recadoDasFontes } from '../../comum/fontes'
-import type { AchadoPreVoo, Gravidade, PreVoo } from '../../comum/tipos'
+import { achadosDe, conferirFontes, recadoDasFontes } from '../../comum/fontes'
+import type { Gravidade, PreVoo } from '../../comum/tipos'
 
 const ORDEM: Record<Gravidade, number> = { erro: 0, atencao: 1, nota: 2 }
-
-/** O que o arquivo tem de errado, mais o que falta neste computador para ele. */
-export function achadosDe(p: PreVoo, instaladas: ReadonlySet<string> | null): AchadoPreVoo[] {
-  return [...p.achados, ...achadosDeFonte(conferirFontes(p.fontesExternas, instaladas))]
-}
-
-export function piorGravidade(achados: AchadoPreVoo[]): Gravidade | null {
-  if (achados.length === 0) return null
-  return achados.reduce<Gravidade>(
-    (pior, a) => (ORDEM[a.gravidade] < ORDEM[pior] ? a.gravidade : pior),
-    'nota'
-  )
-}
 
 function IconeGravidade({ g }: { g: Gravidade }): JSX.Element {
   return g === 'nota' ? <Icone.Info tamanho={13} /> : <Icone.Alerta tamanho={13} />
