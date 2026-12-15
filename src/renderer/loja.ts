@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { ancorarPalco } from '../comum/palco'
+import { separarConflitos } from '../comum/conflitos'
 import type {
   Apresentador,
   Arquivo,
@@ -20,7 +21,14 @@ export type Modal =
   | { tipo: 'novo-evento' }
   | { tipo: 'media-desk'; caminho: string; motivo: string }
   | { tipo: 'osc' }
-  | { tipo: 'conflito'; apresentadorId: string; entrando: ArquivoInspecionado; existente: Arquivo }
+  | {
+      tipo: 'conflito'
+      apresentadorId: string
+      entrando: ArquivoInspecionado
+      existente: Arquivo
+      // Os outros conflitantes do mesmo drop, que esperam a vez depois do atual.
+      fila: ArquivoInspecionado[]
+    }
 
 const CONFIG_PADRAO: Config = {
   dirCollect: '',
@@ -255,6 +263,8 @@ interface Loja {
   definirPalco: (apresentadorId: string) => void
 
   receberArquivos: (apresentadorId: string, inspecionados: ArquivoInspecionado[]) => void
+  // Passo interno de receberArquivos: coloca na linha os que não têm conflito.
+  entrarArquivos: (apresentadorId: string, validos: ArquivoInspecionado[]) => void
   alternarLiberado: (apresentadorId: string, arquivoId: string) => void
   definirFimDoTrecho: (apresentadorId: string, arquivoId: string, fim: number) => void
   removerArquivo: (apresentadorId: string, arquivoId: string) => void
@@ -567,16 +577,25 @@ export const usarLoja = create<Loja>((set, get) => {
       // Conflito: o arquivo que entra tem o mesmo nome de um que já está aqui.
       // Quem decide qual é a versão final é o operador, não o app — só ele sabe
       // se o palestrante mandou a versão boa ou reenviou uma cópia velha.
-      const conflitante = validos.find((a) =>
-        alvo.arquivos.some((v) => v.grupo === a.nomeArquivo.toLowerCase())
-      )
-      if (conflitante) {
-        const existente = alvo.arquivos.find(
-          (v) => v.grupo === conflitante.nomeArquivo.toLowerCase()
-        )!
-        set({ modal: { tipo: 'conflito', apresentadorId, entrando: conflitante, existente } })
-        return
+      // Só os repetidos esperam a decisão; os demais entram agora, senão soltar
+      // vários arquivos com um repetido no meio perdia o resto.
+      const { livres, conflitantes } = separarConflitos(alvo.arquivos, validos)
+      if (livres.length > 0) get().entrarArquivos(apresentadorId, livres)
+      if (conflitantes.length > 0) {
+        const [primeiro, ...fila] = conflitantes
+        // Lê de novo: se o repetido colide com um livre do mesmo drop, o
+        // "existente" só passou a existir agora, ao entrar acima.
+        const existente = get()
+          .apresentadores.find((p) => p.id === apresentadorId)!
+          .arquivos.find((v) => v.grupo === primeiro.nomeArquivo.toLowerCase())!
+        set({ modal: { tipo: 'conflito', apresentadorId, entrando: primeiro, existente, fila } })
       }
+    },
+
+    entrarArquivos(apresentadorId, validos) {
+      const s = get()
+      const alvo = s.apresentadores.find((p) => p.id === apresentadorId)
+      if (!alvo) return
 
       const novasVersoes = validos.map(novoArquivo)
       const gruposNovos = new Set(novasVersoes.map((a) => a.grupo))
@@ -691,7 +710,7 @@ export const usarLoja = create<Loja>((set, get) => {
     resolverConflito(manterEntrando) {
       const s = get()
       if (s.modal?.tipo !== 'conflito') return
-      const { apresentadorId, entrando, existente } = s.modal
+      const { apresentadorId, entrando, existente, fila } = s.modal
 
       const chegando = novoArquivo(entrando)
       const base = entrando.nomeArquivo.replace(/(\.[^.]+)$/, '')
@@ -745,6 +764,8 @@ export const usarLoja = create<Loja>((set, get) => {
           ? `Versão final definida. A anterior vai para a pasta como ${perdedoraSufixo}.`
           : `Mantida a versão que já estava. A nova entra como ${perdedoraSufixo}.`
       })
+      // Próximo repetido do mesmo drop: reabre o modal para ele.
+      if (fila.length > 0) get().receberArquivos(apresentadorId, fila)
     },
 
     novoEvento() {
