@@ -725,7 +725,8 @@
   flex-shrink: 0;
   margin-top: 1px;
 }
-.opcao.marcada .radio {
+.opcao.marcada .radio,
+.escolha.marcada .radio {
   border: 4px solid var(--azul);
   background: var(--campo);
 }

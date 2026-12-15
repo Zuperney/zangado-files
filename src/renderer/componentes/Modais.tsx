@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Icone } from './Icone'
 import { horaCurta, tamanhoLegivel, usarLoja } from '../loja'
 
@@ -104,6 +104,115 @@ export function ModalMediaDesk(): JSX.Element | null {
           >
             <Icone.Engrenagem tamanho={14} />
             Abrir configurações
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function ModalVersao(): JSX.Element | null {
+  const modal = usarLoja((s) => s.modal)
+  if (modal?.tipo !== 'versao') return null
+  // A chave faz a escolha recomeçar a cada arquivo da fila: a segunda pergunta
+  // não herda a marcação da primeira.
+  return <PerguntaVersao key={modal.entrando.caminho} />
+}
+
+function PerguntaVersao(): JSX.Element | null {
+  const modal = usarLoja((s) => s.modal)
+  const fechar = usarLoja((s) => s.fecharModal)
+  const apresentadorId = modal?.tipo === 'versao' ? modal.apresentadorId : null
+  const nomeDoApresentador = usarLoja(
+    (s) => s.apresentadores.find((a) => a.id === apresentadorId)?.nome,
+  )
+  const [escolhaId, definirEscolhaId] = useState<string | null | undefined>(undefined)
+
+  // Esc cancela, como o clique fora.
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') fechar()
+    }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [fechar])
+
+  if (modal?.tipo !== 'versao') return null
+  const { entrando, candidatos } = modal
+  // undefined = ainda não mexeu: vale o primeiro candidato.
+  const marcada = escolhaId === undefined ? candidatos[0].id : escolhaId
+  const nome = nomeDoApresentador?.trim() || 'Este apresentador'
+
+  return (
+    <div className="cortina" onClick={fechar}>
+      <div
+        className="modal"
+        role="dialog"
+        aria-label="É uma nova versão ou outro arquivo?"
+        style={{ width: 560 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="modal-cabeca">
+          <div className="modal-selo atencao">
+            <Icone.Documento tamanho={18} />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span className="modal-titulo">É uma nova versão ou outro arquivo?</span>
+            <span className="modal-texto">
+              Chegou{' '}
+              <code style={{ fontFamily: 'var(--fonte-mono)', color: 'var(--texto)' }}>
+                {entrando.nomeArquivo}
+              </code>
+              . {nome} já tem{' '}
+              <code style={{ fontFamily: 'var(--fonte-mono)', color: 'var(--texto)' }}>
+                {candidatos[0].nomeArquivo}
+              </code>
+              {candidatos.length > 1 ? ' (e outros)' : ''} liberado para o palco.
+            </span>
+          </div>
+        </div>
+
+        <div className="escolhas" style={{ gridTemplateColumns: '1fr' }}>
+          {candidatos.map((c) => (
+            <button
+              key={c.id}
+              className={`escolha ${marcada === c.id ? 'marcada' : ''}`}
+              style={{ minHeight: 40 }}
+              onClick={() => definirEscolhaId(c.id)}
+            >
+              <span className="escolha-rotulo">
+                <span className="radio" />
+                Nova versão de
+              </span>
+              <span className="escolha-arquivo">{c.nomeArquivo}</span>
+              <span className="escolha-meta">
+                Entra no lugar dele no palco. O anterior fica guardado na linha.
+              </span>
+            </button>
+          ))}
+          <button
+            className={`escolha ${marcada === null ? 'marcada' : ''}`}
+            style={{ minHeight: 40 }}
+            onClick={() => definirEscolhaId(null)}
+          >
+            <span className="escolha-rotulo">
+              <span className="radio" />
+              Outro arquivo
+            </span>
+            <span className="escolha-meta">Entra junto, sem tirar nada do palco.</span>
+          </button>
+        </div>
+
+        <div className="modal-acoes">
+          <button className="btn" onClick={fechar}>
+            Cancelar
+          </button>
+          <button
+            className="btn btn-primario"
+            autoFocus
+            onClick={() => usarLoja.getState().resolverVersao(marcada)}
+          >
+            Confirmar
           </button>
         </div>
       </div>

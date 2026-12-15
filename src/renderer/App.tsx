@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { Icone } from './componentes/Icone'
-import { ModalConflito, ModalMediaDesk, ModalNovoEvento } from './componentes/Modais'
+import { ModalConflito, ModalMediaDesk, ModalNovoEvento, ModalVersao } from './componentes/Modais'
 import { ModalOsc } from './componentes/ModalOsc'
 import { Configuracoes } from './telas/Configuracoes'
 import { Montagem } from './telas/Montagem'
@@ -266,6 +266,7 @@ export function App(): JSX.Element {
       {s.modal?.tipo === 'novo-evento' && <ModalNovoEvento />}
       {s.modal?.tipo === 'media-desk' && <ModalMediaDesk />}
       {s.modal?.tipo === 'conflito' && <ModalConflito />}
+      {s.modal?.tipo === 'versao' && <ModalVersao />}
       {s.modal?.tipo === 'osc' && <ModalOsc />}
 
       {s.aviso && (
