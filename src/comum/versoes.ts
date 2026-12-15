@@ -37,7 +37,8 @@ export function candidatosDeVersao(arquivos: Arquivo[], entrando: { tipo: Arquiv
 
 /**
  * Põe `novo` na frente do grupo de `alvo`, liberado, e guarda as demais versões
- * desse grupo. `nomeNoCollect` fica como está: o nome é novo, não há colisão.
+ * desse grupo. `nomeNoCollect` fica como está: o nome é novo, então não há
+ * colisão, mas só até o mesmo nome chegar de novo (aí passa pelo conflito).
  */
 export function comoNovaVersao(arquivos: Arquivo[], novo: Arquivo, alvo: Arquivo): Arquivo[] {
   const entrou: Arquivo = { ...novo, grupo: alvo.grupo, liberado: true }

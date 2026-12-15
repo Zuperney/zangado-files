@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { ancorarPalco, inserirNaPosicao } from '../comum/palco'
 import { ordenarPorInicio } from '../comum/horario'
 import { avisoDeRemocao } from '../comum/remocao'
-import { avisoDeCancelamento, separarConflitos } from '../comum/conflitos'
+import { arquivoRepetido, avisoDeCancelamento, resolverRepetido, separarConflitos } from '../comum/conflitos'
 import { alternarVersao, candidatosDeVersao, comoNovaVersao, usarVersao as aplicarUsarVersao } from '../comum/versoes'
 import type {
   Apresentador,
@@ -678,9 +678,10 @@ export const usarLoja = create<Loja>((set, get) => {
         const [primeiro, ...fila] = conflitantes
         // Lê de novo: se o repetido colide com um livre do mesmo drop, o
         // "existente" só passou a existir agora, ao entrar acima.
-        const existente = get()
+        const naLinha = get()
           .apresentadores.find((p) => p.id === apresentadorId)!
-          .arquivos.find((v) => v.grupo === primeiro.nomeArquivo.toLowerCase())!
+          .arquivos
+        const existente = arquivoRepetido(naLinha, primeiro.nomeArquivo)!
         set({ modal: { tipo: 'conflito', apresentadorId, entrando: primeiro, existente, fila } })
       }
     },
@@ -801,56 +802,27 @@ export const usarLoja = create<Loja>((set, get) => {
       const { apresentadorId, entrando, existente, fila } = s.modal
 
       const chegando = novoArquivo(entrando)
-      const base = entrando.nomeArquivo.replace(/(\.[^.]+)$/, '')
-      const ext = entrando.nomeArquivo.slice(base.length)
-
-      // Regra fechada: a versão final fica com o nome original e a perdedora
-      // recebe o sufixo _vN, para as duas conviverem na mesma pasta.
-      const quantas = s.apresentadores
-        .find((p) => p.id === apresentadorId)!
-        .arquivos.filter((a) => a.grupo === existente.grupo).length
-      const perdedoraSufixo = `${base}_v${quantas}${ext}`
-
-      const versoesAtualizadas = (p: Apresentador): Arquivo[] => {
-        const antigas = p.arquivos.map((v) =>
-          v.id === existente.id
-            ? {
-                ...v,
-                nomeNoCollect: manterEntrando ? perdedoraSufixo : v.nomeArquivo,
-                // Renomear no destino invalida a cópia anterior.
-                coletadoEm: manterEntrando ? null : v.coletadoEm
-              }
-            : v
-        )
-        const nova: Arquivo = {
-          ...chegando,
-          // Fica no mesmo grupo do que ja estava: sao versoes da mesma coisa.
-          grupo: existente.grupo,
-          nomeNoCollect: manterEntrando ? chegando.nomeArquivo : perdedoraSufixo,
-          liberado: manterEntrando
-        }
-        // Quem for a versao final vai para o palco; a outra fica guardada.
-        return [nova, ...antigas.map((v) =>
-          v.grupo === existente.grupo && v.id === existente.id
-            ? { ...v, liberado: !manterEntrando }
-            : v.grupo === existente.grupo
-              ? { ...v, liberado: false }
-              : v
-        )]
-      }
+      const arquivos = resolverRepetido(
+        s.apresentadores.find((p) => p.id === apresentadorId)!.arquivos,
+        chegando,
+        existente.id,
+        manterEntrando
+      )
+      // O nome com _vN que a perdedora recebeu, para o aviso.
+      const perdedora = arquivos.find((a) => a.id === (manterEntrando ? existente.id : chegando.id))!
 
       mudar({
         modal: null,
         aberto: apresentadorId,
         apresentadores: s.apresentadores.map((p) =>
-          p.id !== apresentadorId ? p : { ...p, arquivos: versoesAtualizadas(p) }
+          p.id !== apresentadorId ? p : { ...p, arquivos }
         )
       })
       if (chegando.tipo === 'apresentacao') void get().analisar(chegando.id, chegando.origem)
       set({
         aviso: manterEntrando
-          ? `Versão final definida. A anterior vai para a pasta como ${perdedoraSufixo}.`
-          : `Mantida a versão que já estava. A nova entra como ${perdedoraSufixo}.`
+          ? `Versão final definida. A anterior vai para a pasta como ${perdedora.nomeNoCollect}.`
+          : `Mantida a versão que já estava. A nova entra como ${perdedora.nomeNoCollect}.`
       })
       // Próximo repetido do mesmo drop: reabre o modal para ele.
       if (fila.length > 0) get().receberArquivos(apresentadorId, fila)
