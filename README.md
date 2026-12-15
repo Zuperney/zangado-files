@@ -121,6 +121,15 @@ sem ninguém pedir. Por isso o palco segue quem estava nele: se a pessoa sai, el
 vai para quem tomou o lugar dela. Remover apresentador mostra **Desfazer** por
 10 segundos, e soltar vários arquivos de uma vez só pergunta pelos repetidos.
 
+**A lista segue o horário, e a Situação diz o que falta.** Na Montagem os
+apresentadores ficam em ordem de início. A lista só se reorganiza quando o
+horário é confirmado (Enter ou sair do campo) — reordenar a cada tecla faria a
+linha fugir do dedo — e o palco segue a pessoa, e um aviso diz quem mudou de
+número. A coluna Situação mostra uma coisa só por apresentador, na ordem de
+prioridade: **Sem arquivo** (nada foi trazido), **Nada liberado** (há arquivo,
+mas nenhum liberado), **Problema no arquivo** (o pré-voo achou falha, como fonte
+faltando), **Falta copiar** (liberado, ainda fora do collect) e **Pronto**.
+
 **O cronômetro de palco começa no comando, não na abertura do app.** O primeiro
 apresentador do dia já nasce apontado no índice 0 sem nunca ter passado por um
 comando — e por isso era o único que nunca ganhava cronômetro. Hoje a barra da
