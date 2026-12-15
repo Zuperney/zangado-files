@@ -1832,3 +1832,25 @@
   font-variant-numeric: tabular-nums;
   opacity: 0.85;
 }
+
+/* Botão de arquivo da Operação: o cartão da Montagem, mas clicável e com 40 px
+   (alvo mínimo). Reaproveita .cartao-arquivo-texto/-nome/-quando. */
+.botao-arquivo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 240px;
+  height: 40px;
+  padding: 0 8px;
+  background: var(--campo);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.botao-arquivo:hover {
+  border-color: var(--azul);
+}

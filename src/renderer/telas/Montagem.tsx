@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 import { ListaArquivos } from '../componentes/ListaArquivos'
 import { CartaoArquivo } from '../componentes/CartaoArquivo'
 import { SeloGrupo } from '../componentes/SeloGrupo'
+import { SituacaoSelo } from '../componentes/SituacaoSelo'
 import { useSoltar } from '../ganchos/useSoltar'
 import { agrupar, hhmm, liberados, usarLoja } from '../loja'
 import { resumoDeSituacoes, situacaoDe, type TipoSituacao } from '../../comum/situacao'
@@ -162,13 +163,7 @@ function LinhaMontagem({
           )}
         </div>
 
-        <div className="situacao" title={sit.motivo ?? undefined}>
-          <span className={`sit-selo ${sit.tipo}`}>
-            {sit.tipo === 'nada-liberado' && <Icone.Alerta tamanho={13} />}
-            {sit.rotulo}
-          </span>
-          {sit.motivo && <span className="sit-motivo">{sit.motivo}</span>}
-        </div>
+        <SituacaoSelo sit={sit} comMotivo />
 
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <button

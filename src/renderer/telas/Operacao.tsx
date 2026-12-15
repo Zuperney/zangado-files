@@ -2,22 +2,12 @@ import { Icone } from '../componentes/Icone'
 import { ListaArquivos } from '../componentes/ListaArquivos'
 import { SeloArquivo } from '../componentes/SeloArquivo'
 import { SeloGrupo } from '../componentes/SeloGrupo'
+import { dispararArquivo } from '../componentes/BotaoArquivo'
 import { agrupar, foraDoCollect, hhmm, liberados, usarLoja } from '../loja'
-import type { Apresentador, Arquivo, ComandoVisor } from '../../comum/tipos'
+import type { Apresentador, ComandoVisor } from '../../comum/tipos'
 
 /** Mesma grade no cabeçalho e nas linhas, para as colunas alinharem. */
 const COLUNAS = '3px 46px 150px minmax(0, 1fr) 210px 132px 40px'
-
-/**
- * PDF e imagem vão para o visor, no monitor da plateia; apresentação vai para o
- * programa do sistema, que é quem tem modo apresentador. O operador clica no
- * mesmo selo nos dois casos — a diferença é o app que sabe, não ele.
- */
-function dispararArquivo(p: Apresentador, a: Arquivo): void {
-  const loja = usarLoja.getState()
-  if (a.tipo === 'imagem' || a.tipo === 'documento') void loja.abrirNoVisor(p.id, a.id)
-  else void loja.dispararArquivo(a.id)
-}
 
 function Linha({
   p,
