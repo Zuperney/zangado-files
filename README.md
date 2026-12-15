@@ -115,6 +115,12 @@ versão de quem. Assim o .pptx, o .pdf de apoio e o .png do QR code convivem sem
 que nenhum vire "versão" do outro, e mandar o mesmo nome de novo continua caindo
 no diálogo de conflito. Estado antigo é migrado do schema 1 no carregamento.
 
+**O palco acompanha a pessoa, não a posição.** O índice guardado aponta para um
+lugar na lista, e reordenar ou remover apresentadores mudaria quem está no palco
+sem ninguém pedir. Por isso o palco segue quem estava nele: se a pessoa sai, ele
+vai para quem tomou o lugar dela. Remover apresentador mostra **Desfazer** por
+10 segundos, e soltar vários arquivos de uma vez só pergunta pelos repetidos.
+
 **O cronômetro de palco começa no comando, não na abertura do app.** O primeiro
 apresentador do dia já nasce apontado no índice 0 sem nunca ter passado por um
 comando — e por isso era o único que nunca ganhava cronômetro. Hoje a barra da
