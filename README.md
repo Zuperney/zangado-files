@@ -130,6 +130,22 @@ prioridade: **Sem arquivo** (nada foi trazido), **Nada liberado** (há arquivo,
 mas nenhum liberado), **Problema no arquivo** (o pré-voo achou falha, como fonte
 faltando), **Falta copiar** (liberado, ainda fora do collect) e **Pronto**.
 
+**A Operação mostra o palco primeiro e a lista depois.** No alto, o cartão **No
+palco** traz o nome de quem está falando, o horário, os arquivos liberados e o
+tempo restante em letra grande, com uma barra de progresso. Se a pessoa passa do
+tempo, o contador vira `+MM:SS` em **laranja** com o texto "passou do tempo" e a
+barra fica cheia: estourar o tempo não é erro, então não é vermelho. Quem ainda
+não começou aparece como "A entrar", com a duração inteira apagada e o botão
+**Começar**. O cartão **A seguir** mostra os arquivos de quem vem e o
+botão **Chamar \<nome\>**, além de **Voltar** para o anterior; na última
+apresentação do dia ele avisa isso e não oferece "Chamar". Se quem vem tem
+problema ou está sem arquivo, o cartão mostra o aviso, mas o "Chamar" continua
+funcionando — a decisão é do operador. Abaixo, a lista usa a mesma coluna
+**Situação** da Montagem, e cada linha que não está no palco tem **Pôr no
+palco**. A faixa vermelha de collect saiu da Operação: o problema agora aparece
+na Situação ("Falta copiar") e no botão **Collect Files (N)**, que mostra
+quantos arquivos faltam copiar.
+
 **O cronômetro de palco começa no comando, não na abertura do app.** O primeiro
 apresentador do dia já nasce apontado no índice 0 sem nunca ter passado por um
 comando — e por isso era o único que nunca ganhava cronômetro. Hoje a barra da
