@@ -111,6 +111,27 @@ test('versão antiga do grupo não conta: vale a mais nova', () => {
   assert.equal(situacaoDe(ap([nova, velha]), {}, null).tipo, 'pronto')
 })
 
+test('versão antiga em uso: vale o pré-voo dela, não o da mais nova guardada', () => {
+  const nova = arq({ id: 'nova', grupo: 'g', liberado: false })
+  const velha = arq({ id: 'velha', grupo: 'g', liberado: true })
+  const pre = {
+    nova: preVoo('nova', { achados: [{ gravidade: 'erro', titulo: 'Fonte faltando', detalhe: '' }] })
+  }
+  assert.equal(situacaoDe(ap([nova, velha]), pre, null).tipo, 'pronto')
+  const preVelha = {
+    velha: preVoo('velha', { achados: [{ gravidade: 'erro', titulo: 'Quebrado', detalhe: '' }] })
+  }
+  const s = situacaoDe(ap([nova, velha]), preVelha, null)
+  assert.equal(s.tipo, 'problema')
+  assert.equal(s.motivo, 'Quebrado')
+})
+
+test('mais nova e antiga guardadas: nada liberado', () => {
+  const nova = arq({ grupo: 'g', liberado: false })
+  const velha = arq({ grupo: 'g', liberado: false })
+  assert.equal(situacaoDe(ap([nova, velha]), {}, null).tipo, 'nada-liberado')
+})
+
 test('resumoDeSituacoes conta por tipo', () => {
   const s = (tipo: Situacao['tipo']): Situacao => ({ tipo, rotulo: '', motivo: null })
   const r = resumoDeSituacoes([s('pronto'), s('pronto'), s('problema'), s('sem-arquivo'), s('falta-copiar')])

@@ -1,5 +1,6 @@
 import { achadosDe, piorGravidade } from './fontes.ts'
 import type { Apresentador, Arquivo, PreVoo } from './tipos.js'
+import { versaoEmUso } from './versoes.ts'
 
 export type TipoSituacao = 'sem-arquivo' | 'nada-liberado' | 'problema' | 'falta-copiar' | 'pronto'
 
@@ -11,17 +12,18 @@ export interface Situacao {
 }
 
 /**
- * Só a versão mais nova de cada arquivo vale: as antigas saem de circulação
- * sozinhas. Dentro de `arquivos` a mais nova vem primeiro do grupo; aqui não
- * há `agrupar` (ele mora na loja do renderer), então pega-se a primeira de cada.
+ * Só a versão em uso de cada arquivo vale (a liberada do grupo); as outras
+ * ficam guardadas. Dentro de `arquivos` a mais nova vem primeiro do grupo; aqui
+ * não há `agrupar` (ele mora na loja do renderer), então agrupa-se por `grupo`.
  */
-function maisNovas(arquivos: Arquivo[]): Arquivo[] {
-  const vistos = new Set<string>()
-  return arquivos.filter((a) => {
-    if (vistos.has(a.grupo)) return false
-    vistos.add(a.grupo)
-    return true
-  })
+function emUso(arquivos: Arquivo[]): Arquivo[] {
+  const grupos = new Map<string, Arquivo[]>()
+  for (const a of arquivos) {
+    const g = grupos.get(a.grupo)
+    if (g) g.push(a)
+    else grupos.set(a.grupo, [a])
+  }
+  return [...grupos.values()].map(versaoEmUso)
 }
 
 /**
@@ -35,7 +37,7 @@ export function situacaoDe(
 ): Situacao {
   if (p.arquivos.length === 0) return { tipo: 'sem-arquivo', rotulo: 'Sem arquivo', motivo: null }
 
-  const liberados = maisNovas(p.arquivos).filter((a) => a.liberado)
+  const liberados = emUso(p.arquivos).filter((a) => a.liberado)
   if (liberados.length === 0) return { tipo: 'nada-liberado', rotulo: 'Nada liberado', motivo: null }
 
   const titulos: string[] = []
