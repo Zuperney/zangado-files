@@ -1,15 +1,20 @@
 import { Icone } from './Icone'
 import { BotaoArquivo } from './BotaoArquivo'
 import { SituacaoSelo } from './SituacaoSelo'
-import { agrupar, hhmm, liberados, usarLoja } from '../loja'
+import { agrupar, hhmm, usarLoja } from '../loja'
 import { useAgora } from '../ganchos/useAgora'
 import { situacaoDe } from '../../comum/situacao'
 import { tempoDePalco } from '../../comum/tempo.ts'
+import { versaoEmUso } from '../../comum/versoes.ts'
 import type { Apresentador } from '../../comum/tipos'
 
-/** Os arquivos liberados de quem fala, um botão por grupo, ou a frase que explica o vazio. */
+/**
+ * Os arquivos liberados de quem fala, um botão por grupo, ou a frase que explica o vazio.
+ * O grupo vai inteiro para o botão (ele precisa saber a posição da versão); entra
+ * quem tem a versão em uso liberada.
+ */
 function ArquivosDoPalco({ p }: { p: Apresentador }): JSX.Element {
-  const grupos = agrupar(liberados(p))
+  const grupos = agrupar(p.arquivos).filter((g) => versaoEmUso(g).liberado)
   if (grupos.length === 0) return <p className="palco-vazio">Nada liberado para o palco</p>
   return (
     <div className="palco-arquivos">

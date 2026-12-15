@@ -11,6 +11,8 @@ import {
   usarLoja,
   type MembroDoGrupo
 } from '../loja'
+import { rotuloDaVersao } from '../../comum/situacao'
+import { posicaoDaVersao, versaoEmUso } from '../../comum/versoes.ts'
 import type { Arquivo } from '../../comum/tipos'
 
 /**
@@ -141,11 +143,14 @@ export function ListaArquivos({
     <div className="grupos">
       {grupos.map((grupo) => (
         <div className="grupo" key={grupo[0].grupo}>
-          {grupo.map((a, i) => {
+          {grupo.map((a) => {
             const preVoo = preVoos[a.id]
             const gravidade = piorGravidade(preVoo ? achadosDe(preVoo, instaladas) : [])
             const pendente = a.coletadoEm === null
-            const atual = i === 0
+            // "Atual" é a versão em uso (a liberada), não a mais nova: quem voltou à 1ª
+            // versão tem o pré-voo e o grupo de apresentadores nela.
+            const atual = a === versaoEmUso(grupo)
+            const rotulo = rotuloDaVersao(posicaoDaVersao(grupo, a), a.trazidoEm, new Date(), true)
 
             return (
               <div key={a.id}>
@@ -172,7 +177,7 @@ export function ListaArquivos({
                     {atual ? (
                       <SeloArquivo nome={a.nomeArquivo} ativo={a.liberado} />
                     ) : (
-                      <SeloVersao n={grupo.length - i} />
+                      <SeloVersao n={posicaoDaVersao(grupo, a)} />
                     )}
                     <span className="arquivo-nome">{a.nomeArquivo}</span>
                     {gravidade && gravidade !== 'nota' && (
@@ -186,6 +191,16 @@ export function ListaArquivos({
                         : `${horaCurta(a.trazidoEm)} · ${tamanhoLegivel(a.tamanho)}`}
                     </span>
                   </button>
+
+                  {modo === 'montagem' && !atual && (
+                    <button
+                      className="usar-versao"
+                      aria-label={`Usar ${a.nomeArquivo} (${rotulo}) no palco`}
+                      onClick={() => usarLoja.getState().usarVersao(apresentadorId, a.id)}
+                    >
+                      Usar esta versão
+                    </button>
+                  )}
 
                   {modo === 'montagem' && (
                     <button

@@ -4,8 +4,9 @@ import { SeloGrupo } from '../componentes/SeloGrupo'
 import { CartoesPalco } from '../componentes/CartoesPalco'
 import { BotaoArquivo } from '../componentes/BotaoArquivo'
 import { SituacaoSelo } from '../componentes/SituacaoSelo'
-import { agrupar, hhmm, liberados, usarLoja } from '../loja'
+import { agrupar, hhmm, usarLoja } from '../loja'
 import { situacaoDe } from '../../comum/situacao'
+import { versaoEmUso } from '../../comum/versoes.ts'
 import type { Apresentador, ComandoVisor } from '../../comum/tipos'
 
 /** Mesma grade no cabeçalho e nas linhas, para as colunas alinharem. */
@@ -30,7 +31,8 @@ function Linha({
   const preVoos = usarLoja((s) => s.preVoos)
   const instaladas = usarLoja((s) => s.fontesInstaladas)
   const sit = situacaoDe(p, preVoos, instaladas)
-  const grupos = agrupar(liberados(p))
+  // Grupo inteiro (com as versões guardadas): só entram os que têm a versão em uso liberada.
+  const grupos = agrupar(p.arquivos).filter((g) => versaoEmUso(g).liberado)
   const quem = p.nome || 'apresentador sem nome'
   const alternar = (): void => usarLoja.getState().alternarLinha(p.id)
 

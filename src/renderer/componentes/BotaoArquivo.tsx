@@ -1,6 +1,7 @@
 import { SeloArquivo } from './SeloArquivo'
 import { usarLoja } from '../loja'
 import { rotuloDaVersao } from '../../comum/situacao'
+import { posicaoDaVersao, versaoEmUso } from '../../comum/versoes.ts'
 import type { Apresentador, Arquivo } from '../../comum/tipos'
 
 /**
@@ -16,7 +17,8 @@ function dispararArquivo(p: Apresentador, a: Arquivo): void {
 
 /**
  * O irmão clicável do cartão de arquivo da Montagem, para a Operação. `grupo`
- * vem de `agrupar`, versão mais nova primeiro — é ela que o botão dispara.
+ * vem de `agrupar` inteiro (todas as versões): o botão dispara a versão em uso,
+ * que não é necessariamente a mais nova.
  */
 export function BotaoArquivo({
   apresentador,
@@ -27,7 +29,7 @@ export function BotaoArquivo({
   grupo: Arquivo[]
   compacto?: boolean
 }): JSX.Element {
-  const novo = grupo[0]
+  const novo = versaoEmUso(grupo)
   const noVisor = novo.tipo === 'imagem' || novo.tipo === 'documento'
   const acao = noVisor ? `Exibir ${novo.nomeArquivo} no monitor da plateia` : `Abrir ${novo.nomeArquivo}`
   return (
@@ -42,7 +44,7 @@ export function BotaoArquivo({
         <span className="cartao-arquivo-nome">{novo.nomeArquivo}</span>
         {!compacto && (
           <span className="cartao-arquivo-quando">
-            {rotuloDaVersao(grupo.length, novo.trazidoEm, new Date())}
+            {rotuloDaVersao(posicaoDaVersao(grupo, novo), novo.trazidoEm, new Date(), grupo.length > 1)}
           </span>
         )}
       </span>

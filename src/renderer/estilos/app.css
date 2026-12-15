@@ -1237,6 +1237,22 @@
   border: 1px solid currentColor;
 }
 
+.usar-versao {
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio);
+  background: transparent;
+  color: var(--azul-claro);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.usar-versao:hover {
+  border-color: var(--azul);
+  background: var(--campo);
+}
+
 .acao-arquivo {
   width: 40px;
   height: 40px;

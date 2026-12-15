@@ -83,7 +83,16 @@ export function contarParaCopiar(apresentadores: Apresentador[]): number {
 const dois = (n: number): string => String(n).padStart(2, '0')
 
 /** "hoje, 08:40", "2ª versão · ontem, 17:05", "12/12, 17:05". Vazio se a data não for lida. */
-export function rotuloDaVersao(posicao: number, trazidoEm: string, agora: Date): string {
+/**
+ * `numerar` força o "1ª versão" também na mais antiga: num grupo com várias
+ * versões, quem vê a primeira precisa saber que ela não é a única.
+ */
+export function rotuloDaVersao(
+  posicao: number,
+  trazidoEm: string,
+  agora: Date,
+  numerar: boolean = posicao > 1
+): string {
   const d = new Date(trazidoEm)
   if (Number.isNaN(d.getTime())) return ''
   const hora = `${dois(d.getHours())}:${dois(d.getMinutes())}`
@@ -95,5 +104,5 @@ export function rotuloDaVersao(posicao: number, trazidoEm: string, agora: Date):
       : dias === 1
         ? `ontem, ${hora}`
         : `${dois(d.getDate())}/${dois(d.getMonth() + 1)}, ${hora}`
-  return posicao > 1 ? `${posicao}ª versão · ${quando}` : quando
+  return numerar ? `${posicao}ª versão · ${quando}` : quando
 }

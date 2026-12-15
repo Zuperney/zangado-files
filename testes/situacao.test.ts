@@ -158,6 +158,8 @@ test('rotuloDaVersao', () => {
   assert.equal(rotuloDaVersao(3, iso(11, 14, 17, 5), agora), '3ª versão · ontem, 17:05')
   assert.equal(rotuloDaVersao(1, iso(11, 12, 17, 5), agora), '12/12, 17:05')
   assert.equal(rotuloDaVersao(1, 'lixo', agora), '')
+  // Em grupo com várias versões a 1ª também se numera.
+  assert.equal(rotuloDaVersao(1, iso(11, 14, 17, 5), agora, true), '1ª versão · ontem, 17:05')
 })
 
 test('sem lista de fontes instaladas, fonte incomum sozinha não vira problema', () => {
