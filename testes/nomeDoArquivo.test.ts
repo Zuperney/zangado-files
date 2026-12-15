@@ -18,7 +18,9 @@ const casos: [string, string, number | null][] = [
   ['Aula 3 - 25h.pptx', 'Aula 3 - 25h', null],
   ['Ana - 14h60.pptx', 'Ana - 14h60', null],
   ['Turma - 2026.pptx', 'Turma - 2026', null],
-  ['14h20.pptx', '14h20', 860]
+  ['14h20.pptx', '14h20', 860],
+  ['Aula 1-2h.pptx', 'Aula 1-2h', null],
+  ['Ana - 1-2h.pptx', 'Ana - 1-2h', null]
 ]
 
 for (const [arquivo, nome, inicioMin] of casos) {

@@ -3,7 +3,8 @@
  * horário: "Congresso 2026" é só nome.
  */
 const HORA = String.raw`(?:\d{1,2}h(?:\d{2})?|\d{1,2}:\d{2}h?|\d{1,2}-?\d{2}h)`
-const SEPARADOR = String.raw`\s*[-–_]\s*`
+// "-" e "–" só separam com espaço dos dois lados: "Aula 1-2h" é intervalo, não horário.
+const SEPARADOR = String.raw`(?:\s+[-–]\s+|\s*_\s*)`
 
 const NO_FIM = new RegExp(`^(?<nome>.+?)${SEPARADOR}(?<hora>${HORA})$`, 'i')
 const NO_COMECO = new RegExp(`^(?<hora>${HORA})${SEPARADOR}(?<nome>.+)$`, 'i')
