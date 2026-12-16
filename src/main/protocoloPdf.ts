@@ -107,3 +107,23 @@ export function urlDaPaginaPdf(id: string, pagina: number, pedido: number, extra
   if (extra) consulta.set('n', extra)
   return `${ESQUEMA_PDF}://${HOST_PDF}/index.html?${consulta}#pagina=${pagina}&pedido=${pedido}`
 }
+
+/**
+ * O documento já aberto na janela serve para este pedido? Só se for o mesmo
+ * caminho, o mesmo arquivo no disco (`assinatura`: data de modificação e
+ * tamanho) e se ele não deu erro — um PDF consertado ou trocado com o mesmo
+ * nome tem que ser lido de novo, não só mudar o `#`.
+ */
+export function mesmoDocumento(
+  atual: { caminho: string; assinatura: string | null; erro: 'senha' | 'falha' | null } | null,
+  caminho: string,
+  assinatura: string | null
+): boolean {
+  return (
+    atual !== null &&
+    atual.caminho === caminho &&
+    atual.erro === null &&
+    assinatura !== null &&
+    atual.assinatura === assinatura
+  )
+}

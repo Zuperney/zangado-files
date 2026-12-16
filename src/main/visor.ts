@@ -1,10 +1,10 @@
 import { app, BrowserWindow, net, protocol, screen } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { writeFile } from 'node:fs/promises'
+import { stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { ComandoVisor, EstadoVisor } from '../comum/tipos.js'
-import { ESQUEMA_PDF, lerRespostaPdf, rotaDoPdf, urlDaPaginaPdf } from './protocoloPdf.js'
+import { ESQUEMA_PDF, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf } from './protocoloPdf.js'
 import { criarQuadroProximo, proximoDoAlvo, quadroUniforme, type Desenho, type Proximo } from './proximoVisor.js'
 
 /**
@@ -66,16 +66,31 @@ const registrados = new Map<string, string>()
 interface DocPdf {
   id: string
   caminho: string
+  /** Data de modificação e tamanho quando foi registrado; `null` se não deu para ler. */
+  assinatura: string | null
   /** Páginas, contadas pela página do visor; 0 enquanto não respondeu. */
   total: number
   erro: 'senha' | 'falha' | null
 }
 
-/** O PDF registrado para a janela; outro caminho ganha outro id (e recarrega). */
-function registrarPdf(atual: DocPdf | null, caminho: string): DocPdf {
-  if (atual && atual.caminho === caminho) return atual
+/** Data de modificação e tamanho: muda quando o arquivo é trocado no disco. */
+async function assinaturaDe(caminho: string): Promise<string | null> {
+  try {
+    const s = await stat(caminho)
+    return `${s.mtimeMs}:${s.size}`
+  } catch {
+    return null
+  }
+}
+
+/**
+ * O PDF registrado para a janela. Outro caminho, o arquivo trocado no disco ou
+ * um erro anterior ganham outro id — e a página recarrega e lê de novo.
+ */
+function registrarPdf(atual: DocPdf | null, caminho: string, assinatura: string | null): DocPdf {
+  if (atual && mesmoDocumento(atual, caminho, assinatura)) return atual
   if (atual) registrados.delete(atual.id)
-  const doc: DocPdf = { id: randomUUID(), caminho, total: 0, erro: null }
+  const doc: DocPdf = { id: randomUUID(), caminho, assinatura, total: 0, erro: null }
   registrados.set(doc.id, caminho)
   return doc
 }
@@ -116,6 +131,10 @@ let paginaImagem = ''
 let docVisor: DocPdf | null = null
 /** Número da última ordem dada à página do telão; respostas de ordens velhas não contam. */
 let pedidoVisor = 0
+/** Última ordem que a página respondeu. */
+let respondidoVisor = 0
+/** Sem resposta da página nesse tempo (travou, PDF enorme quebrado), vale como 'falha'. */
+const PRAZO_RESPOSTA_MS = 15_000
 
 interface Alvo {
   lista: string[]
@@ -163,9 +182,20 @@ async function pintar(): Promise<void> {
   if (ehPdf(caminho)) {
     // O mesmo arquivo já no ar: muda só o `#`, sem recarregar — a página
     // cancela o desenho anterior e desenha a última ordem.
-    docVisor = registrarPdf(docVisor, caminho)
+    const assinatura = await assinaturaDe(caminho)
+    if (!visor || visor.isDestroyed() || !alvo) return
+    // Durante o `stat` o operador pode ter ido para outro arquivo: quem pinta é a ordem dele.
+    if (alvo.lista[alvo.indice] !== caminho || alvo.preto) return
+    docVisor = registrarPdf(docVisor, caminho, assinatura)
     pedidoVisor += 1
     const meu = pedidoVisor
+    const doc = docVisor
+    setTimeout(() => {
+      if (pedidoVisor === meu && respondidoVisor !== meu && docVisor === doc) {
+        doc.erro = 'falha'
+        doc.total = 0
+      }
+    }, PRAZO_RESPOSTA_MS)
     await carregar(visor, visor.loadURL(urlDaPaginaPdf(docVisor.id, alvo.pagina, meu)), () => pedidoVisor !== meu)
     return
   }
@@ -184,6 +214,7 @@ async function pintar(): Promise<void> {
 function receberTitulo(titulo: string): void {
   const resposta = lerRespostaPdf(titulo)
   if (!resposta || !alvo || !docVisor || resposta.pedido !== pedidoVisor) return
+  respondidoVisor = resposta.pedido
   if (resposta.erro) {
     docVisor.erro = resposta.erro
     docVisor.total = 0
@@ -242,6 +273,14 @@ export async function abrirVisor(lista: string[], indice = 0): Promise<EstadoVis
     visor.setMenuBarVisibility(false)
     travarNavegacao(visor)
     visor.webContents.on('page-title-updated', (_evento, titulo) => receberTitulo(titulo))
+    // A página do PDF caiu: o telão fica preto e o operador vê a falha; a
+    // próxima ordem carrega tudo de novo (erro pede documento novo).
+    visor.webContents.on('render-process-gone', () => {
+      if (docVisor) {
+        docVisor.erro = 'falha'
+        docVisor.total = 0
+      }
+    })
     visor.on('closed', () => {
       visor = null
       alvo = null
@@ -368,7 +407,7 @@ async function renderizarProximo(p: Proximo): Promise<Desenho | null> {
   const inicio = Date.now()
   // PDF: sempre uma carga nova (o `n` muda a URL), para a foto começar do
   // preto e a conferência abaixo não pegar a página anterior parada.
-  if (p.pdf) docOculta = registrarPdf(docOculta, p.caminho)
+  if (p.pdf) docOculta = registrarPdf(docOculta, p.caminho, await assinaturaDe(p.caminho))
   else docOculta = soltarPdf(docOculta)
   cargaOculta += 1
   const carregou = docOculta
@@ -440,9 +479,11 @@ const servicoProximo = criarQuadroProximo({
   proximo: () => {
     if (!visor || visor.isDestroyed()) return null
     const p = proximoDoAlvo(alvo, ehPdf)
-    // Na última página do PDF não há próximo.
-    const total = docNoAr()?.total ?? 0
-    if (p?.pdf && total > 0 && p.pagina > total) return null
+    // Na última página do PDF não há próximo; num PDF que não abriu, também não.
+    const doc = docNoAr()
+    if (p?.pdf && p.caminho === doc?.caminho && (doc.erro !== null || (doc.total > 0 && p.pagina > doc.total))) {
+      return null
+    }
     return p
   },
   renderizar: renderizarProximo

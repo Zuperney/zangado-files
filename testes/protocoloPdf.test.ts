@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { lerRespostaPdf, rotaDoPdf, urlDaPaginaPdf } from '../src/main/protocoloPdf.ts'
+import { lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf } from '../src/main/protocoloPdf.ts'
 
 const BASE = join('C:', 'app', 'out', 'visor-pdf')
 const ID = '3f2b8c1e-0d4a-4b7e-9c11-2a6f0e5d9b10'
@@ -87,4 +87,19 @@ test('lerRespostaPdf: lê a resposta da página e ignora outros títulos', () =>
 test('urlDaPaginaPdf: documento na query, página e pedido no hash', () => {
   assert.equal(urlDaPaginaPdf(ID, 3, 9), `visorpdf://pdf/index.html?doc=${ID}#pagina=3&pedido=9`)
   assert.equal(rota(urlDaPaginaPdf(ID, 3, 9, '2'))?.arquivo, join(BASE, 'index.html'))
+})
+
+test('mesmoDocumento: mesmo caminho e mesmo arquivo no disco mantém o documento', () => {
+  assert.equal(mesmoDocumento({ caminho: 'a.pdf', assinatura: '10:500', erro: null }, 'a.pdf', '10:500'), true)
+})
+
+test('mesmoDocumento: outro caminho, arquivo trocado no disco ou erro anterior pedem documento novo', () => {
+  assert.equal(mesmoDocumento(null, 'a.pdf', '10:500'), false)
+  assert.equal(mesmoDocumento({ caminho: 'a.pdf', assinatura: '10:500', erro: null }, 'b.pdf', '10:500'), false)
+  assert.equal(mesmoDocumento({ caminho: 'a.pdf', assinatura: '10:500', erro: null }, 'a.pdf', '11:500'), false)
+  assert.equal(mesmoDocumento({ caminho: 'a.pdf', assinatura: '10:500', erro: null }, 'a.pdf', '10:501'), false)
+  assert.equal(mesmoDocumento({ caminho: 'a.pdf', assinatura: '10:500', erro: 'falha' }, 'a.pdf', '10:500'), false)
+  assert.equal(mesmoDocumento({ caminho: 'a.pdf', assinatura: '10:500', erro: 'senha' }, 'a.pdf', '10:500'), false)
+  // Sem como ler o arquivo: nunca reaproveita.
+  assert.equal(mesmoDocumento({ caminho: 'a.pdf', assinatura: null, erro: null }, 'a.pdf', null), false)
 })

@@ -3,8 +3,8 @@
  * o que vai entrar antes de apertar o botão.
  *
  * Quem desenha é uma janela escondida, reaproveitada, que abre a página
- * seguinte do PDF (ou a imagem seguinte da sequência) no mesmo leitor do
- * Chromium que o visor usa. Este módulo só decide o que desenhar e quando: não
+ * seguinte do PDF (ou a imagem seguinte da sequência) com a mesma página do
+ * pdf.js que o visor usa. Este módulo só decide o que desenhar e quando: não
  * importa `electron`, e assim os testes rodam no Node puro.
  *
  * Nada vai para o disco: a foto sai daqui como data URL e morre na tela.
@@ -29,9 +29,9 @@ export interface Proximo {
  * Espelha o botão "próximo" de visor.ts: no PDF é a página seguinte; numa
  * sequência, a imagem seguinte. Na última imagem não há próximo.
  *
- * O leitor de PDF do Chromium não conta quantas páginas o arquivo tem. Pedida
- * uma página além da última, ele mostra a última — então, no fim do PDF, o
- * "próximo" repete a página atual em vez de dizer que acabou.
+ * Aqui não se sabe quantas páginas o PDF tem: quem corta na última página (ou
+ * num PDF que não abriu) é visor.ts, que tem o total contado pela página do
+ * visor.
  */
 export function proximoDoAlvo(alvo: AlvoDoVisor | null, ehPdf: (c: string) => boolean): Proximo | null {
   if (!alvo) return null
