@@ -120,6 +120,7 @@ function useQuadroProximo(): { tipo: 'carregando' } | { tipo: 'quadro'; url: str
   const caminho = usarLoja((s) => s.visor.caminho)
   const indice = usarLoja((s) => s.visor.indice)
   const pagina = usarLoja((s) => s.visor.pagina)
+  const documento = usarLoja((s) => s.visor.documento)
   const [estado, setEstado] = useState<ReturnType<typeof useQuadroProximo>>({ tipo: 'carregando' })
 
   useEffect(() => {
@@ -135,7 +136,7 @@ function useQuadroProximo(): { tipo: 'carregando' } | { tipo: 'quadro'; url: str
     return () => {
       vivo = false
     }
-  }, [aberto, caminho, indice, pagina])
+  }, [aberto, caminho, indice, pagina, documento])
 
   return estado
 }
@@ -149,11 +150,13 @@ function useEstadoDoPdf(ehPdf: boolean): void {
     if (!ehPdf) return
     let vivo = true
     const relogio = setInterval(() => {
-      void window.zangado.visorEstado().then((novo) => {
+      const reler = window.zangado.visorEstado().then((novo) => {
         const velho = usarLoja.getState().visor
         const mudou = (Object.keys(novo) as (keyof typeof novo)[]).some((k) => novo[k] !== velho[k])
         if (vivo && mudou) usarLoja.setState({ visor: novo })
       })
+      // Falhou uma leitura: a próxima tenta de novo.
+      reler.catch(() => {})
     }, INTERVALO_MS)
     return () => {
       vivo = false

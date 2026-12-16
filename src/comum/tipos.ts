@@ -308,6 +308,8 @@ export interface EstadoVisor {
   totalPaginas: number
   /** O PDF não abriu: 'senha' (protegido) ou 'falha' (estragado, vazio, sumiu). */
   erroPdf: 'senha' | 'falha' | null
+  /** Identifica o PDF carregado no telão; muda quando o arquivo é relido. Vazio sem PDF. */
+  documento: string
   preto: boolean
   /** Falso quando só existe um monitor — aí a janela abre sem tela cheia. */
   noSegundoMonitor: boolean

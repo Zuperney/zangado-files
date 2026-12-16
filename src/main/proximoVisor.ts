@@ -23,6 +23,8 @@ export interface Proximo {
   pdf: boolean
   /** Página do PDF; numa imagem é sempre 1. */
   pagina: number
+  /** Assinatura do arquivo no disco: trocado, o quadro guardado não vale mais. */
+  versao?: string
 }
 
 /**
@@ -51,7 +53,7 @@ export function proximoDoAlvo(
 }
 
 export function chaveDoProximo(p: Proximo): string {
-  return `${p.caminho}\n${p.pdf ? p.pagina : 0}`
+  return `${p.caminho}\n${p.pdf ? p.pagina : 0}\n${p.versao ?? ''}`
 }
 
 /**

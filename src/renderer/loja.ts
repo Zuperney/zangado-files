@@ -78,6 +78,7 @@ const VISOR_FECHADO: EstadoVisor = {
   pagina: 1,
   totalPaginas: 0,
   erroPdf: null,
+  documento: '',
   preto: false,
   noSegundoMonitor: false
 }

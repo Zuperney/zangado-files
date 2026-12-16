@@ -143,3 +143,16 @@ test('criarQuadroProximo: desenho incompleto aparece, mas não fica guardado', a
   assert.deepEqual(await q.pedir(), { url: 'data:ok' })
   assert.equal(desenhos.length, 2)
 })
+
+test('criarQuadroProximo: arquivo trocado no disco não devolve o próximo guardado', async () => {
+  let versao = '1:100'
+  let desenhos = 0
+  const q = criarQuadroProximo({
+    proximo: () => ({ caminho: 'a.pdf', pdf: true, pagina: 2, versao }),
+    renderizar: async () => ({ url: `data:${++desenhos}`, completo: true })
+  })
+  assert.deepEqual(await q.pedir(), { url: 'data:1' })
+  assert.deepEqual(await q.pedir(), { url: 'data:1' })
+  versao = '2:200'
+  assert.deepEqual(await q.pedir(), { url: 'data:2' })
+})

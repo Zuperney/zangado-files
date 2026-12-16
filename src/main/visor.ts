@@ -1,5 +1,6 @@
 import { app, BrowserWindow, net, protocol, screen } from 'electron'
 import { randomUUID } from 'node:crypto'
+import { statSync } from 'node:fs'
 import { stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -80,6 +81,16 @@ async function assinaturaDe(caminho: string): Promise<string | null> {
     return `${s.mtimeMs}:${s.size}`
   } catch {
     return null
+  }
+}
+
+/** A mesma assinatura, sem espera, para a chave do "próximo". */
+function versaoNoDisco(caminho: string): string {
+  try {
+    const s = statSync(caminho)
+    return `${s.mtimeMs}:${s.size}`
+  } catch {
+    return ''
   }
 }
 
@@ -244,6 +255,7 @@ export function estadoVisor(): EstadoVisor {
     pagina: alvo?.pagina ?? 1,
     totalPaginas: doc?.total ?? 0,
     erroPdf: doc?.erro ?? null,
+    documento: doc?.id ?? '',
     preto: alvo?.preto ?? false,
     noSegundoMonitor: telaDoPublico() !== null
   }
@@ -309,7 +321,13 @@ export async function comandarVisor(comando: ComandoVisor): Promise<EstadoVisor>
         // Na última página o próximo não anda. Sem o total ainda (o PDF
         // acabou de abrir), anda; a página do visor segura na última.
         const total = docNoAr()?.total ?? 0
-        if (total > 0 && alvo.pagina >= total) return estadoVisor()
+        const doc = docNoAr()
+        if (doc && total > 0 && alvo.pagina >= total) {
+          // Trocado no disco por um mais longo: anda, e o `pintar` relê.
+          const assinatura = await assinaturaDe(caminho)
+          const mudou = assinatura !== null && assinatura !== doc.assinatura
+          if (!mudou || !alvo || alvo.lista[alvo.indice] !== caminho) return estadoVisor()
+        }
         alvo.pagina += 1
       } else if (alvo.indice < alvo.lista.length - 1) alvo.indice += 1
       else return estadoVisor()
@@ -424,7 +442,10 @@ async function fotografar(janela: BrowserWindow): Promise<Foto | null> {
 async function renderizarPdf(janela: BrowserWindow, p: Proximo): Promise<Desenho | null> {
   // Sempre uma carga nova (o `n` muda a URL), para a foto começar do preto e
   // não pegar a página anterior parada.
-  docOculta = registrarPdf(docOculta, p.caminho, await assinaturaDe(p.caminho))
+  const assinatura = await assinaturaDe(p.caminho)
+  // Visor fechado durante o `stat`: registrar agora deixaria o PDF preso.
+  if (janela.isDestroyed()) return null
+  docOculta = registrarPdf(docOculta, p.caminho, assinatura)
   cargaOculta += 1
   const pedido = cargaOculta
   let ouvir: (evento: unknown, titulo: string) => void = () => {}
@@ -539,7 +560,7 @@ const servicoProximo = criarQuadroProximo({
     const p = proximoDoAlvo(alvo, ehPdf, doc?.total ?? 0)
     // Num PDF que não abriu também não há próximo.
     if (p?.pdf && p.caminho === doc?.caminho && doc.erro !== null) return null
-    return p
+    return p && { ...p, versao: versaoNoDisco(p.caminho) }
   },
   renderizar: renderizarProximo
 })
