@@ -62,4 +62,5 @@ test('deck dividido: trecho, fora do trecho e cor de cada um', () => {
 
 test('parado no mesmo slide há mais de 20 s', () => {
   assert.equal(ler({ tempoNoSlideMs: 75_000 }).noSlide, 'no mesmo slide há 01:15')
+  assert.equal(ler({ tempoNoSlideMs: 3_700_000 }).noSlide, 'no mesmo slide há 1:01:40')
 })

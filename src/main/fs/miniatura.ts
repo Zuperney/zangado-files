@@ -409,9 +409,6 @@ export interface Miniaturas {
   pausar: (ms: number) => void
 }
 
-/** Teto da espera pelos pedidos que ainda estão olhando o disco. */
-const ESPERA_MAXIMA_DO_LOTE_MS = 2000
-
 const comoDataUrl = (b: Buffer): string => `data:image/jpeg;base64,${b.toString('base64')}`
 
 /**
@@ -452,25 +449,11 @@ export function criarMiniaturas(opcoes: OpcoesMiniaturas): Miniaturas {
   const falhas = new Set<string>()
   let pausaAte = 0
   let exportando = false
-  /** Pedidos que ainda estão olhando o disco e podem entrar no próximo lote. */
-  let preparando = 0
-  let esperou: ReturnType<typeof setTimeout> | undefined
 
   const pausado = (): boolean => agora() < pausaAte
 
   async function bombear(): Promise<void> {
     if (exportando || pendentes.length === 0) return
-    // Quem foi pedido junto vai no mesmo lote, por mais que o disco de cada um
-    // demore diferente. Com um disco pendurado, o lote não espera para sempre.
-    if (preparando > 0) {
-      esperou ??= setTimeout(() => {
-        preparando = 0
-        void bombear()
-      }, ESPERA_MAXIMA_DO_LOTE_MS)
-      return
-    }
-    clearTimeout(esperou)
-    esperou = undefined
     exportando = true
     const lote = pendentes.splice(0, TAMANHO_DO_LOTE)
     let capas: CapaDoLote[] = []
@@ -494,11 +477,7 @@ export function criarMiniaturas(opcoes: OpcoesMiniaturas): Miniaturas {
       setTimeout(() => void bombear(), 0)
     })
 
-  async function gerar(
-    p: PedidoDeCapa,
-    chave: string,
-    preparado: () => void
-  ): Promise<CapaPronta | null> {
+  async function gerar(p: PedidoDeCapa, chave: string): Promise<CapaPronta | null> {
     const ext = extname(p.origem).toLowerCase()
     const imagem = EXT_IMAGEM.has(ext)
     if (!imagem && !EXT_POWERPOINT.has(ext)) return null
@@ -520,9 +499,7 @@ export function criarMiniaturas(opcoes: OpcoesMiniaturas): Miniaturas {
     }
 
     if (!falhas.has(chave) && !pausado()) {
-      const naVez = naFila(fonte)
-      preparado()
-      const exportada = await naVez
+      const exportada = await naFila(fonte)
       if (exportada instanceof Buffer) {
         await mkdir(opcoes.pastaCache, { recursive: true })
           .then(() => writeFile(noCache, exportada))
@@ -544,20 +521,9 @@ export function criarMiniaturas(opcoes: OpcoesMiniaturas): Miniaturas {
       const chave = chaveDaMiniatura(p.origem, p.tamanho, Date.parse(p.mtime))
       const atual = emAndamento.get(chave)
       if (atual) return atual
-      preparando++
-      let contado = true
-      const preparado = (): void => {
-        if (!contado) return
-        contado = false
-        preparando = Math.max(0, preparando - 1)
-        if (preparando === 0) void bombear()
-      }
-      const nova = gerar(p, chave, preparado)
+      const nova = gerar(p, chave)
         .catch(() => null)
-        .finally(() => {
-          preparado()
-          emAndamento.delete(chave)
-        })
+        .finally(() => emAndamento.delete(chave))
       emAndamento.set(chave, nova)
       return nova
     },

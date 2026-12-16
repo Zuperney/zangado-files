@@ -177,7 +177,7 @@ test('exportação que lança erro cai na embutida e o app segue', async () => {
   assert.equal((await miniatura(await registro(deck)))?.url, dataUrl(JPEG))
 })
 
-test('pedidos juntos viram um lote só, e o mesmo arquivo pedido duas vezes exporta uma vez', async () => {
+test('pedidos juntos viram um lote só, e o mesmo arquivo pedido duas vezes exporta uma vez', async (t) => {
   const decks = await Promise.all(
     ['a', 'b', 'c'].map(async (n) => {
       const c = join(raiz, `lote-${n}.pptx`)
@@ -186,11 +186,33 @@ test('pedidos juntos viram um lote só, e o mesmo arquivo pedido duas vezes expo
     })
   )
   const { pedir, chamadas } = await servico(EXPORTADA)
-  // Os registros são lidos antes: "juntos" é pedir tudo no mesmo instante, sem o
-  // stat do próprio teste espalhar os pedidos no tempo.
-  const registros = await Promise.all([...decks, decks[0]].map((d) => registro(d)))
-  const r = await Promise.all(registros.map((p) => pedir(p)))
-  assert.deepEqual(r.map((c) => c?.url), [1, 2, 3, 4].map(() => dataUrl(EXPORTADA)))
+
+  // O serviço dispara o lote num setTimeout(0), e cada pedido chega quando o
+  // disco dele responde. O teste segura esses disparos até os três decks estarem
+  // na fila: o resultado não depende de qual disco foi mais rápido.
+  const disparos: Array<() => void> = []
+  const real = globalThis.setTimeout
+  const falso = t.mock.method(globalThis, 'setTimeout', ((f: () => void, ms?: number) =>
+    ms === 0 ? disparos.push(f) : real(f, ms)) as unknown as typeof setTimeout)
+
+  let pedidos = 0
+  const todos = Promise.all(
+    [...decks, decks[0]].map(async (d) => {
+      const p = await registro(d)
+      pedidos++
+      return (await pedir(p))?.url
+    })
+  )
+  const limite = Date.now() + 10_000
+  while ((disparos.length < 3 || pedidos < 4) && Date.now() < limite) {
+    await new Promise((r) => setImmediate(r))
+  }
+  falso.mock.restore()
+  assert.equal(disparos.length, 3)
+  assert.deepEqual(chamadas.lotes, [])
+  disparos.forEach((f) => f())
+
+  assert.deepEqual(await todos, [1, 2, 3, 4].map(() => dataUrl(EXPORTADA)))
   assert.deepEqual(chamadas.lotes, [3])
 })
 

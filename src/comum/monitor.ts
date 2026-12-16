@@ -22,6 +22,12 @@ export interface LeituraMonitor {
 
 const dois = (n: number): string => String(n).padStart(2, '0')
 
+/** MM:SS, ou H:MM:SS a partir de uma hora — o `relogio` da TV. */
+const relogio = (s: number): string => {
+  const base = `${dois(Math.floor((s % 3600) / 60))}:${dois(s % 60)}`
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${base}` : base
+}
+
 export function lerMonitor(d: DadosPainel): LeituraMonitor {
   const vivo = d.conectado && d.slideAtual != null
   const slide = vivo ? d.slideAtual : null
@@ -121,6 +127,6 @@ export function lerMonitor(d: DadosPainel): LeituraMonitor {
         : [],
     aviso,
     arquivo: d.apresentacao || d.arquivoEsperado || '—',
-    noSlide: vivo && s > 20 ? `no mesmo slide há ${dois(Math.floor(s / 60))}:${dois(s % 60)}` : ''
+    noSlide: vivo && s > 20 ? `no mesmo slide há ${relogio(s)}` : ''
   }
 }
