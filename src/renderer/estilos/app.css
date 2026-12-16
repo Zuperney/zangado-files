@@ -503,6 +503,11 @@
   border-color: var(--azul-borda);
   color: var(--azul-claro);
 }
+.adicionar.pairando {
+  border-color: var(--azul);
+  color: var(--azul-claro);
+  background: var(--azul-fundo);
+}
 
 /* ============ estado vazio ============ */
 

@@ -11,13 +11,7 @@ import { usarLoja } from '../loja'
 export function Vazio(): JSX.Element {
   const receber = useCallback(async (caminhos: string[]) => {
     const inspecionados = await window.zangado.inspecionar(caminhos)
-    const loja = usarLoja.getState()
-    for (const arquivo of inspecionados) {
-      if (arquivo.erro) continue
-      const semExtensao = arquivo.nomeArquivo.replace(/\.[^.]+$/, '')
-      const id = loja.adicionarApresentador(semExtensao)
-      usarLoja.getState().receberArquivos(id, [arquivo])
-    }
+    usarLoja.getState().criarPorArquivos(inspecionados)
   }, [])
 
   const { pairando, propsSoltar } = useSoltar(receber)

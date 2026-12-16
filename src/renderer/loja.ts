@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { ancorarPalco, inserirNaPosicao } from '../comum/palco'
 import { ordenarPorInicio } from '../comum/horario'
+import { lerNomeDoArquivo } from '../comum/nomeDoArquivo'
 import { avisoDeRemocao } from '../comum/remocao'
 import { arquivoRepetido, avisoDeCancelamento, resolverRepetido, separarConflitos } from '../comum/conflitos'
 import { alternarVersao, candidatosDeVersao, comoNovaVersao, usarVersao as aplicarUsarVersao } from '../comum/versoes'
@@ -270,6 +271,8 @@ interface Loja {
   definirModoCollect: (m: ModoCollect) => void
 
   adicionarApresentador: (nome?: string) => string
+  /** Um apresentador por arquivo legível, com nome e horário tirados do nome dele. */
+  criarPorArquivos: (inspecionados: ArquivoInspecionado[]) => void
   renomear: (apresentadorId: string, nome: string) => void
   definirInicio: (apresentadorId: string, texto: string) => void
   definirDuracao: (apresentadorId: string, minutos: number) => void
@@ -508,6 +511,52 @@ export const usarLoja = create<Loja>((set, get) => {
       }
       mudar({ apresentadores: [...anteriores, novo], aberto: novo.id })
       return novo.id
+    },
+
+    criarPorArquivos(inspecionados) {
+      const s = get()
+      const validos = inspecionados.filter((a) => !a.erro)
+      const ilegiveis = inspecionados.length - validos.length
+
+      const todos = [...s.apresentadores]
+      const criados = validos.map((arquivo) => {
+        const { nome, inicioMin } = lerNomeDoArquivo(arquivo.nomeArquivo)
+        // Sem horário no nome, vale a mesma regra do "Adicionar apresentador".
+        const ultimo = todos[todos.length - 1]
+        const novo: Apresentador = {
+          id: id(),
+          nome,
+          inicioMin: inicioMin ?? (ultimo ? ultimo.inicioMin + ultimo.duracaoMin + 5 : 9 * 60),
+          duracaoMin: ultimo ? ultimo.duracaoMin : 30,
+          arquivos: []
+        }
+        todos.push(novo)
+        return { apresentadorId: novo.id, arquivo }
+      })
+
+      if (criados.length > 0) {
+        const r = ordenarPorInicio(todos, s.palco)
+        mudar({
+          apresentadores: r.apresentadores,
+          // Numa lista que estava vazia não há quem seguir: o palco fica no primeiro do dia.
+          palco: s.apresentadores.length > 0 ? r.palco : s.palco
+        })
+        // Pessoa recém-criada não tem arquivo, então nenhum modal abre aqui.
+        for (const c of criados) get().receberArquivos(c.apresentadorId, [c.arquivo])
+      }
+
+      const partes: string[] = []
+      if (criados.length > 0) {
+        partes.push(
+          `${criados.length} ${criados.length === 1 ? 'apresentador criado' : 'apresentadores criados'}.`
+        )
+      }
+      if (ilegiveis > 0) {
+        partes.push(
+          ilegiveis === 1 ? '1 arquivo não pôde ser lido.' : `${ilegiveis} arquivos não puderam ser lidos.`
+        )
+      }
+      if (partes.length > 0) set({ aviso: partes.join(' ') })
     },
 
     renomear: (apresentadorId, nome) =>

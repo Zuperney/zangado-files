@@ -313,6 +313,13 @@ export function Montagem(): JSX.Element {
     return saida
   }, [apresentadores, indice, preVoos, instaladas])
 
+  // Arquivos soltos no botão viram apresentadores novos, um por arquivo.
+  const criar = useCallback(async (caminhos: string[]) => {
+    const inspecionados = await window.zangado.inspecionar(caminhos)
+    usarLoja.getState().criarPorArquivos(inspecionados)
+  }, [])
+  const { pairando, propsSoltar } = useSoltar(criar)
+
   const primeiro = apresentadores[0]
   const ultimo = apresentadores[apresentadores.length - 1]
   const janela = primeiro
@@ -356,7 +363,12 @@ export function Montagem(): JSX.Element {
         {apresentadores.map((p, i) => (
           <LinhaMontagem key={p.id} p={p} indice={i} noPalco={i === indice} />
         ))}
-        <button className="adicionar" onClick={() => usarLoja.getState().adicionarApresentador()}>
+        <button
+          className={`adicionar ${pairando ? 'pairando' : ''}`}
+          title="Adicionar apresentador (ou solte arquivos aqui)"
+          onClick={() => usarLoja.getState().adicionarApresentador()}
+          {...propsSoltar}
+        >
           <Icone.Mais />
           Adicionar apresentador
         </button>
