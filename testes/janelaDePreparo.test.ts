@@ -107,3 +107,13 @@ test('desenhista: janela que não abre é prazo; encerrado, não abre mais nenhu
   assert.deepEqual(await desenhista.desenhar('a.pdf', 1, 10, 10), { erro: 'prazo' })
   assert.equal(janelas.length, 1)
 })
+
+test('desenhista: janela que morre entre duas páginas não estraga a página seguinte', async () => {
+  const { desenhista, janelas } = montar((j) => (j.fechada ? new Promise(() => {}) : ok()))
+  await desenhista.desenhar('a.pdf', 1, 10, 10)
+  janelas[0].cair()
+  janelas[0].fechada = true
+  await dorme(5)
+  assert.equal('jpeg' in (await desenhista.desenhar('a.pdf', 2, 10, 10)), true)
+  assert.equal(janelas.length, 2)
+})

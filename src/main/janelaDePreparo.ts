@@ -59,6 +59,10 @@ export function criarDesenhista(abrir: (caminho: string) => JanelaDePreparo, pra
           if (mensagem.includes(IMAGEM_NAO_ABRIU)) nova.imagemFalhou = true
         })
         atual = nova
+        // Morta entre duas páginas: esquecida, para a próxima abrir outra.
+        void nova.janela.morta.then(() => {
+          if (atual === nova) encerrarDocumento()
+        })
       }
       const esta = atual
       esta.imagemFalhou = false
