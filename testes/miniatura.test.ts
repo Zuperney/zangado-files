@@ -185,9 +185,12 @@ test('pedidos juntos viram um lote só, e o mesmo arquivo pedido duas vezes expo
       return c
     })
   )
-  const { miniatura, chamadas } = await servico(EXPORTADA)
-  const r = await Promise.all([...decks, decks[0]].map((d) => miniatura(d)))
-  assert.deepEqual(r, [1, 2, 3, 4].map(() => dataUrl(EXPORTADA)))
+  const { pedir, chamadas } = await servico(EXPORTADA)
+  // Os registros são lidos antes: "juntos" é pedir tudo no mesmo instante, sem o
+  // stat do próprio teste espalhar os pedidos no tempo.
+  const registros = await Promise.all([...decks, decks[0]].map((d) => registro(d)))
+  const r = await Promise.all(registros.map((p) => pedir(p)))
+  assert.deepEqual(r.map((c) => c?.url), [1, 2, 3, 4].map(() => dataUrl(EXPORTADA)))
   assert.deepEqual(chamadas.lotes, [3])
 })
 

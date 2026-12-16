@@ -3,6 +3,7 @@ import { LinhaDoTempo } from '../componentes/LinhaDoTempo'
 import { ListaPalco } from '../componentes/operacao/ListaPalco'
 import { Cronometro } from '../componentes/operacao/Cronometro'
 import { ArquivosSelecionado } from '../componentes/operacao/ArquivosSelecionado'
+import { MonitorSlides } from '../componentes/operacao/MonitorSlides'
 import { Informacoes } from '../componentes/operacao/Informacoes'
 import { BotoesEvento } from '../componentes/operacao/BotoesEvento'
 import { usarLoja } from '../loja'
@@ -89,10 +90,7 @@ export function Operacao(): JSX.Element {
           <p className="op-reservado">A imagem da segunda tela vai aparecer aqui.</p>
         </section>
 
-        <section className="op-monitor cartao-op" aria-label="Monitor de slides">
-          <span className="rotulo-op">Monitor de slides</span>
-          <p className="op-reservado">Slide atual, total e próximo vídeo vão aparecer aqui.</p>
-        </section>
+        <MonitorSlides />
 
         <Cronometro />
         <ArquivosSelecionado />
