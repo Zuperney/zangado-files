@@ -15,7 +15,7 @@ import {
 } from '../../comum/situacao'
 import type { Apresentador } from '../../comum/tipos'
 
-const COLUNAS = '3px 40px minmax(150px, 1fr) 76px 84px minmax(220px, 1.7fr) 168px 44px'
+const COLUNAS = '3px 40px minmax(150px, 1fr) 76px 84px minmax(220px, 1.7fr) 196px 44px'
 
 /**
  * Campo de texto que aceita estados intermediários enquanto se digita.

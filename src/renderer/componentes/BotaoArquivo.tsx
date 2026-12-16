@@ -1,4 +1,4 @@
-import { SeloArquivo } from './SeloArquivo'
+import { Capa } from './Capa'
 import { usarLoja } from '../loja'
 import { rotuloDaVersao } from '../../comum/situacao'
 import { posicaoDaVersao, versaoEmUso } from '../../comum/versoes.ts'
@@ -39,7 +39,7 @@ export function BotaoArquivo({
       aria-label={acao}
       onClick={() => dispararArquivo(apresentador, novo)}
     >
-      <SeloArquivo nome={novo.nomeArquivo} ativo />
+      <Capa arquivo={novo} ativo />
       <span className="cartao-arquivo-texto">
         <span className="cartao-arquivo-nome">{novo.nomeArquivo}</span>
         {!compacto && (

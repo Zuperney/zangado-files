@@ -979,7 +979,7 @@
   color: var(--texto);
 }
 .prevoo-sep {
-  color: var(--linha-forte);
+  color: var(--texto-apagado);
 }
 .prevoo-fraco {
   color: var(--texto-apagado);
@@ -1055,6 +1055,19 @@
 .selo-ext.audio { background: #302c38; color: #c3a9d8; }
 .selo-ext.ativo { border-color: var(--azul-borda); }
 .selo-ext.versao { background: transparent; border: 1px solid var(--linha-forte); color: var(--texto-fraco); }
+
+/* Capa do primeiro slide, no lugar do selo. `contain`: deck 4:3 aparece inteiro,
+   com tarja, e não cortado. A borda conta dentro dos 64×36. */
+.capa {
+  width: 64px;
+  height: 36px;
+  flex-shrink: 0;
+  object-fit: contain;
+  background: var(--fundo);
+  border: 1px solid var(--linha-forte);
+  border-radius: 3px;
+}
+.capa.ativo { border-color: var(--azul-borda); }
 
 .tipos {
   display: flex;
@@ -1817,6 +1830,11 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+/* Com capa: menos folga à esquerda e largura mínima que não corta a imagem. */
+.botao-arquivo:has(.capa) {
+  min-width: 72px;
+  padding: 0 8px 0 2px;
 }
 .botao-arquivo:hover {
   border-color: var(--azul);

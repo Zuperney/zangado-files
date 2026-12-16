@@ -2,7 +2,8 @@ import { Icone } from './Icone'
 import { PreVooCartao } from './PreVooCartao'
 import { achadosDe, piorGravidade } from '../../comum/fontes'
 import { ehDeProporcao } from '../../comum/situacao'
-import { SeloArquivo, SeloVersao } from './SeloArquivo'
+import { SeloVersao } from './SeloArquivo'
+import { Capa } from './Capa'
 import {
   CORES_GRUPO,
   agrupar,
@@ -155,6 +156,9 @@ export function ListaArquivos({
             // versão tem o pré-voo e o grupo de apresentadores nela.
             const atual = a === versaoEmUso(grupo)
             const rotulo = rotuloDaVersao(posicaoDaVersao(grupo, a), a.trazidoEm, new Date(), true)
+            // Versão regravada no mesmo caminho: o disco só tem o conteúdo novo, e
+            // a capa dele na linha antiga enganaria.
+            const sobrescrita = grupo.some((b) => b.origem === a.origem && b.trazidoEm > a.trazidoEm)
 
             return (
               <div key={a.id}>
@@ -178,10 +182,12 @@ export function ListaArquivos({
                     onClick={() => void usarLoja.getState().dispararArquivo(a.id)}
                     title={a.origem}
                   >
+                    {/* Na versão guardada o número dela fica; a capa entra ao lado. */}
+                    {!atual && <SeloVersao n={posicaoDaVersao(grupo, a)} />}
                     {atual ? (
-                      <SeloArquivo nome={a.nomeArquivo} ativo={a.liberado} />
+                      <Capa arquivo={a} ativo={a.liberado} />
                     ) : (
-                      <SeloVersao n={posicaoDaVersao(grupo, a)} />
+                      !sobrescrita && <Capa arquivo={a} reserva={null} />
                     )}
                     <span className="arquivo-nome">{a.nomeArquivo}</span>
                     {gravidade && gravidade !== 'nota' && (

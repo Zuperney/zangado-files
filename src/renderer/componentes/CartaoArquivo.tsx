@@ -1,4 +1,4 @@
-import { SeloArquivo } from './SeloArquivo'
+import { Capa } from './Capa'
 import { rotuloDaVersao } from '../../comum/situacao'
 import { posicaoDaVersao, versaoEmUso } from '../../comum/versoes.ts'
 import type { Arquivo } from '../../comum/tipos'
@@ -14,7 +14,7 @@ export function CartaoArquivo({ grupo }: { grupo: Arquivo[] }): JSX.Element {
   const rotulo = rotuloDaVersao(posicaoDaVersao(grupo, novo), novo.trazidoEm, new Date(), grupo.length > 1)
   return (
     <div className="cartao-arquivo" title={`${novo.nomeArquivo} · ${rotulo}\n${novo.origem}`}>
-      <SeloArquivo nome={novo.nomeArquivo} ativo={novo.liberado} />
+      <Capa arquivo={novo} ativo={novo.liberado} />
       <div className="cartao-arquivo-texto">
         <span className="cartao-arquivo-nome">{novo.nomeArquivo}</span>
         <span className="cartao-arquivo-quando">{rotulo}</span>

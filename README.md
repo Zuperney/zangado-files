@@ -115,6 +115,25 @@ versão de quem. Assim o .pptx, o .pdf de apoio e o .png do QR code convivem sem
 que nenhum vire "versão" do outro, e mandar o mesmo nome de novo continua caindo
 no diálogo de conflito. Estado antigo é migrado do schema 1 no carregamento.
 
+**O nome do arquivo já preenche nome e horário.** Arquivos soltos em
+**Adicionar apresentador** viram um apresentador cada um, e `Ana Beatriz - 14h20.pptx`
+entra como Ana Beatriz às 14:20. O horário (`14h20`, `14h`, `14:20`) vale no começo
+ou no fim do nome, separado por traço **com espaço dos dois lados** ou por
+sublinhado (`Ana Beatriz_14h.pdf`). Fora disso o texto inteiro fica no nome, sem
+horário: `Congresso 2026` e `Aula 1-2h` não são hora.
+
+**Deck fora de 16:9 é atenção, não problema.** Um deck 4:3 ganha um selo neutro
+com a proporção ao lado da Situação, que continua dizendo o que falta de verdade:
+a tarja preta é uma escolha de quem montou o slide, não uma falha.
+
+**A capa do primeiro slide aparece no lugar do selo de extensão.** Para
+apresentações, o app pede ao PowerPoint que exporte o primeiro slide de uma cópia
+temporária, com as macros desligadas, e **só quando o PowerPoint está fechado** —
+ele nunca mexe num que já esteja aberto. Com o PowerPoint aberto vale a
+miniatura embutida no `.pptx`, quando existe (pequena, às vezes desatualizada);
+ao voltar ao app depois de fechá-lo, ele tenta de novo. Imagens JPG e PNG são a
+própria capa. PDF e vídeo ficam com o selo, assim como qualquer capa que falhe.
+
 **Versão: duas perguntas, um botão.** Mandar o mesmo nome de novo pergunta qual
 das duas é a final (o diálogo de conflito). Mandar um nome *novo* para quem já tem
 apresentação liberada pergunta **"É uma nova versão ou outro arquivo?"**: cada
@@ -214,7 +233,7 @@ com aviso quando o caminho não responde, autosave que sobrevive a fechar o app,
 o **Collect Files** completo — incremental ou refazendo tudo, com auditoria do
 disco na abertura — e o **pré-voo do `.pptx`**, que roda sozinho ao trazer uma
 apresentação e avisa sobre mídia linkada, fontes que faltam neste computador (com
-um recado pronto para mandar ao cliente), proporção 4:3 e
+um recado pronto para mandar ao cliente), proporção fora de 16:9 (só como atenção) e
 slides ocultos.
 
 E o **monitor OSC**: liga em Configurações, escuta os feedbacks do OSCPoint por
