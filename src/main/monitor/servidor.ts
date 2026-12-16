@@ -183,6 +183,19 @@ export function definirTratadorDeComando(fn: (c: ComandoRemoto) => void): void {
 
 let aoTrocarSlide: (() => void) | null = null
 
+/** Desde quando há uma apresentação no ar; `null` fora dela. */
+let showNoArDesde: number | null = null
+
+export function showDesde(): number | null {
+  return udp ? showNoArDesde : null
+}
+
+/** Passador de slides: repassa a tecla ao PowerPoint pelo OSCPoint. */
+export function passarNoShow(comando: 'proximo' | 'anterior' | 'preto'): void {
+  const endereco = { proximo: '/oscpoint/next', anterior: '/oscpoint/previous', preto: '/oscpoint/slideshow/black' }
+  mandarComando(endereco[comando])
+}
+
 /** Avisa quando o PowerPoint informa outro slide no ar. */
 export function definirAoTrocarSlide(fn: () => void): void {
   aoTrocarSlide = fn
@@ -424,6 +437,8 @@ export async function iniciar(novaConf: Conf): Promise<StatusMonitor> {
           aoVivo = aplicar(aoVivo, msg)
         }
         if (aoVivo.slideAtual !== slideAntes) aoTrocarSlide?.()
+        const noAr = aoVivo.estadoShow === 'running' || aoVivo.estadoShow === 'paused'
+        showNoArDesde = noAr ? (showNoArDesde ?? Date.now()) : null
         emitir()
       })
       socket.bind(novaConf.oscPortaEscuta, () => {
@@ -560,6 +575,7 @@ export async function iniciar(novaConf: Conf): Promise<StatusMonitor> {
 }
 
 export async function parar(): Promise<void> {
+  showNoArDesde = null
   if (relogio) {
     clearInterval(relogio)
     relogio = null

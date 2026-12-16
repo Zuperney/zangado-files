@@ -188,6 +188,18 @@ interface Alvo {
 }
 
 let alvo: Alvo | null = null
+/** Quando o operador pôs este conteúdo no telão (o passador decide por isso). */
+let abertoEm = 0
+/** Tecla apertada com a janela do telão em foco. */
+let aoTeclarNoTelao: ((tecla: string) => void) | null = null
+
+export function visorDesde(): number | null {
+  return visor && !visor.isDestroyed() && alvo ? abertoEm : null
+}
+
+export function definirTeclaDoTelao(fn: (tecla: string) => void): void {
+  aoTeclarNoTelao = fn
+}
 
 async function garantirPagina(): Promise<string> {
   if (!paginaImagem) {
@@ -299,6 +311,7 @@ export async function abrirVisor(lista: string[], indice = 0): Promise<EstadoVis
   const arquivos = lista.filter((c) => visorSuporta(c))
   if (arquivos.length === 0) return estadoVisor()
   preparador?.pausar(PAUSA_APOS_COMANDO_MS)
+  abertoEm = Date.now()
 
   alvo = { lista: arquivos, indice: Math.min(Math.max(0, indice), arquivos.length - 1), pagina: 1, preto: false }
 
@@ -319,6 +332,11 @@ export async function abrirVisor(lista: string[], indice = 0): Promise<EstadoVis
     })
     visor.setMenuBarVisibility(false)
     travarNavegacao(visor)
+    visor.webContents.on('before-input-event', (evento, tecla) => {
+      if (tecla.type !== 'keyDown' || tecla.isAutoRepeat || tecla.control || tecla.alt || tecla.meta) return
+      evento.preventDefault()
+      aoTeclarNoTelao?.(tecla.key)
+    })
     visor.webContents.on('page-title-updated', (_evento, titulo) => receberTitulo(titulo))
     // A página do PDF caiu: o telão fica preto e o operador vê a falha; a
     // próxima ordem carrega tudo de novo (erro pede documento novo).

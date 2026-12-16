@@ -12,10 +12,13 @@ import { criarLimitador, estadosPorArquivo } from './avisoDePreparo.js'
 import { criarPreparador, type Preparador } from './preparoPdf.js'
 import { criarLeitorPdf, preVooDeErroPdf, preVooDePdf } from './analisePdf.js'
 import * as monitor from './monitor/servidor.js'
+import { comandoDaTecla, destinoDoPassador, type TeclaDoPassador } from '../comum/passador.js'
 import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, criarCapturaAoVivo } from './capturaTela.js'
 import {
   abrirVisor,
   comandarVisor,
+  definirTeclaDoTelao,
+  visorDesde,
   desenharPaginaPreparada,
   encerrarPaginaPreparada,
   tamanhoDoTelao,
@@ -277,6 +280,22 @@ function registrarIpc(): void {
   )
   ipcMain.handle('visor-comando', (_e, comando: ComandoVisor) => comandarVisor(comando))
   ipcMain.handle('visor-estado', () => estadoVisor())
+
+  // Passador de slides: a tecla vai para o que entrou por último no telão. O
+  // estado do visor volta para a interface, que mostra a página certa.
+  async function passar(comando: TeclaDoPassador): Promise<void> {
+    const destino = destinoDoPassador(visorDesde(), monitor.showDesde())
+    if (destino === 'powerpoint') monitor.passarNoShow(comando)
+    else if (destino === 'visor') {
+      const estado = await comandarVisor(comando)
+      if (janela && !janela.isDestroyed()) janela.webContents.send('visor-mudou', estado)
+    }
+  }
+  ipcMain.handle('passador', (_e, comando: TeclaDoPassador) => passar(comando))
+  definirTeclaDoTelao((tecla) => {
+    const comando = comandoDaTecla(tecla)
+    if (comando) void passar(comando)
+  })
   // O próximo do PDF (ou da sequência de imagens), pedido só quando o visor muda.
   ipcMain.handle('quadro-proximo', () => quadroProximo())
 

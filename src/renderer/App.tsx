@@ -8,6 +8,7 @@ import { Operacao } from './telas/Operacao'
 import { Vazio } from './telas/Vazio'
 import { derivarContexto, foraDoCollect, liberados, usarLoja } from './loja'
 import { contarParaCopiar } from '../comum/situacao'
+import { comandoDaTecla } from '../comum/passador.ts'
 
 export function App(): JSX.Element {
   const s = usarLoja()
@@ -33,6 +34,31 @@ export function App(): JSX.Element {
     return () => {
       window.removeEventListener('dragover', bloquear)
       window.removeEventListener('drop', bloquear)
+    }
+  }, [])
+
+  // Passador de slides (Cue Light): chega como tecla na janela em foco. Na
+  // captura, para vir antes da lista; quem está digitando ou respondendo a uma
+  // confirmação não perde a tecla.
+  useEffect(() => {
+    const teclar = (e: KeyboardEvent): void => {
+      const comando = comandoDaTecla(e.key)
+      if (!comando || e.ctrlKey || e.altKey || e.metaKey) return
+      const alvo = e.target as HTMLElement
+      if (alvo.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (document.querySelector('[aria-modal="true"]')) return
+      // Sem nada no visor, as setas para cima e para baixo seguem na lista.
+      const naLista = (e.key === 'ArrowUp' || e.key === 'ArrowDown') && alvo.closest('.op-lista')
+      if (naLista && !usarLoja.getState().visor.aberto) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.repeat) void window.zangado.passador(comando)
+    }
+    window.addEventListener('keydown', teclar, true)
+    const parar = window.zangado.aoVisorMudar((visor) => usarLoja.setState({ visor }))
+    return () => {
+      window.removeEventListener('keydown', teclar, true)
+      parar()
     }
   }, [])
 

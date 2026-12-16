@@ -354,6 +354,10 @@ export interface ZangadoApi {
   visorAbrir(caminhos: string[], indice: number): Promise<EstadoVisor>
   visorComando(comando: ComandoVisor): Promise<EstadoVisor>
   visorEstado(): Promise<EstadoVisor>
+  /** Tecla do passador de slides: vai para o visor ou para o PowerPoint. */
+  passador(comando: 'proximo' | 'anterior' | 'preto'): Promise<void>
+  /** O visor mudou por uma tecla do passador. Devolve a função de cancelar. */
+  aoVisorMudar(cb: (estado: EstadoVisor) => void): () => void
   /**
    * Foto pequena (data URL JPEG) do que está na tela do público: o visor, se
    * aberto, senão a outra tela. Nunca a tela do operador; nada vai para o disco.
