@@ -120,12 +120,54 @@ test('imagem vira ela mesma reduzida, sem passar pelo PowerPoint nem pelo cache'
   assert.deepEqual(await readdir(cache), [])
 })
 
-test('PDF não tem capa', async () => {
+test('PDF sem gerador de capa: null, sem PowerPoint', async () => {
   const pdf = join(raiz, 'deck.pdf')
   await writeFile(pdf, '%PDF')
   const { miniatura, chamadas } = await servico(EXPORTADA)
   assert.equal(await miniatura(pdf), null)
   assert.deepEqual(chamadas.exportar, [])
+})
+
+/** Serviço com o gerador de capa de PDF injetado (no app, a janela escondida). */
+async function servicoPdf(resposta: Buffer | null): Promise<{
+  miniatura: (origem: string) => Promise<{ url: string; definitiva: boolean } | null>
+  cache: string
+  pedidos: string[]
+}> {
+  const cache = await mkdtemp(join(raiz, 'cache-pdf-'))
+  const pedidos: string[] = []
+  const s = criarMiniaturas({
+    pastaCache: cache,
+    reduzirImagem: async () => JPEG,
+    exportarLote: async () => {
+      throw new Error('PDF não passa pelo PowerPoint')
+    },
+    capaDePdf: async (fonte) => {
+      pedidos.push(fonte)
+      return resposta
+    }
+  })
+  return { miniatura: async (c) => s.miniatura(await registro(c)), cache, pedidos }
+}
+
+test('capa de PDF: sai do gerador injetado, entra no cache e a segunda vez vem dele', async () => {
+  const pdf = join(raiz, 'capa.PDF')
+  await writeFile(pdf, '%PDF-1.7')
+  const { miniatura, cache, pedidos } = await servicoPdf(EXPORTADA)
+  assert.deepEqual(await miniatura(pdf), { url: dataUrl(EXPORTADA), definitiva: true })
+  assert.equal((await readdir(cache)).length, 1)
+  assert.deepEqual(await miniatura(pdf), { url: dataUrl(EXPORTADA), definitiva: true })
+  assert.deepEqual(pedidos, [pdf])
+})
+
+test('capa de PDF que falhou não é pedida de novo na mesma versão', async () => {
+  const pdf = join(raiz, 'quebrado.pdf')
+  await writeFile(pdf, 'não é pdf')
+  const { miniatura, cache, pedidos } = await servicoPdf(null)
+  assert.equal(await miniatura(pdf), null)
+  assert.equal(await miniatura(pdf), null)
+  assert.deepEqual(pedidos, [pdf])
+  assert.deepEqual(await readdir(cache), [])
 })
 
 test('arquivo que sumiu dá null sem chamar o PowerPoint', async () => {

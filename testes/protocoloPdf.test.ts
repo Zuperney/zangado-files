@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf } from '../src/main/protocoloPdf.ts'
+import { lerAnalisePdf, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf } from '../src/main/protocoloPdf.ts'
 
 const BASE = join('C:', 'app', 'out', 'visor-pdf')
 const ID = '3f2b8c1e-0d4a-4b7e-9c11-2a6f0e5d9b10'
@@ -102,4 +102,17 @@ test('mesmoDocumento: outro caminho, arquivo trocado no disco ou erro anterior p
   assert.equal(mesmoDocumento({ caminho: 'a.pdf', assinatura: '10:500', erro: 'senha' }, 'a.pdf', '10:500'), false)
   // Sem como ler o arquivo: nunca reaproveita.
   assert.equal(mesmoDocumento({ caminho: 'a.pdf', assinatura: null, erro: null }, 'a.pdf', null), false)
+})
+
+test('lerAnalisePdf: tamanho, giro, caixa e data; recusa erro e campo faltando', () => {
+  const ok = '{"pedido":1,"pagina":1,"total":6,"largura":720,"altura":540,"giro":0,"caixa":[120,0,720,540],"criado":"D:2024"}'
+  assert.deepEqual(lerAnalisePdf(ok), {
+    pedido: 1, pagina: 1, total: 6, largura: 720, altura: 540, giro: 0, caixa: [120, 0, 720, 540], criado: 'D:2024'
+  })
+  assert.equal(lerAnalisePdf('{"pedido":1,"pagina":0,"total":0,"erro":"falha"}'), null)
+  assert.equal(lerAnalisePdf('{"pedido":1,"pagina":1,"total":6}'), null)
+  assert.equal(lerAnalisePdf(ok.replace('"largura":720', '"largura":0')), null)
+  assert.equal(lerAnalisePdf(ok.replace('[120,0,720,540]', '[1,2]')), null)
+  assert.match(urlDaPaginaPdf(ID, 1, 2, '2', true), /[?&]a=1/)
+  assert.doesNotMatch(urlDaPaginaPdf(ID, 1, 2, '2'), /[?&]a=/)
 })

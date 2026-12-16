@@ -19,6 +19,12 @@ pdfjs.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs'
 // demorava segundos para ficar pronta.
 if (new URLSearchParams(location.search).has('n')) window.requestAnimationFrame = (f) => setTimeout(f, 0)
 
+// Na leitura da capa e do pré-voo (`a` na URL) a resposta leva também o tamanho
+// da página sem girar e o giro (o main faz a conta), a caixa do desenho na
+// janela (para a foto da capa) e a data de criação, como o PDF a escreve.
+const analise = new URLSearchParams(location.search).has('a')
+let criado = ''
+
 let documento = null
 /** O desenho em andamento: cancelado quando chega outra ordem. */
 let tarefa = null
@@ -84,6 +90,21 @@ async function desenhar() {
     const atual = document.querySelector('canvas')
     if (atual) atual.replaceWith(tela)
     else document.body.append(tela)
+    if (analise) {
+      const [x1, y1, x2, y2] = pagina.view
+      const caixa = tela.getBoundingClientRect()
+      responder({
+        pedido,
+        pagina: numero,
+        total,
+        largura: Math.abs(x2 - x1),
+        altura: Math.abs(y2 - y1),
+        giro: pagina.rotate,
+        caixa: [caixa.x, caixa.y, caixa.width, caixa.height],
+        criado
+      })
+      return
+    }
     responder({ pedido, pagina: numero, total })
   } catch (e) {
     // Cancelado por uma ordem mais nova: quem responde é ela.
@@ -105,6 +126,11 @@ try {
     cMapPacked: true,
     standardFontDataUrl: 'standard_fonts/'
   }).promise
+  if (analise) {
+    const dados = await documento.getMetadata().catch(() => null)
+    const data = dados?.info?.CreationDate
+    criado = typeof data === 'string' ? data.slice(0, 64) : ''
+  }
   await desenhar()
 } catch (e) {
   falhar(e?.name === 'PasswordException' ? 'senha' : 'falha')

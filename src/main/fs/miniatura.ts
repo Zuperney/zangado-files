@@ -16,7 +16,9 @@ import yauzl from 'yauzl'
  *      desatualizada, por isso NÃO vai para o cache: na próxima vez tenta-se
  *      exportar de novo;
  *   5. null (a interface mostra o selo da extensão).
- * PDF não tem capa.
+ * PDF: cache em disco; senão a primeira página, desenhada pelo gerador
+ * injetado (`capaDePdf`, a janela escondida do visor), que grava no cache. A
+ * falha não é repetida na mesma versão.
  *
  * O módulo não importa `electron`: a pasta de cache e o redutor de imagem vêm
  * por parâmetro, e assim os testes rodam no Node puro.
@@ -27,6 +29,7 @@ const TEMPO_LIMITE_MS = 60_000
 
 const EXT_IMAGEM = new Set(['.jpg', '.jpeg', '.png'])
 const EXT_POWERPOINT = new Set(['.pptx', '.pptm', '.ppsx', '.ppt', '.pps'])
+const EXT_PDF = '.pdf'
 
 /**
  * Nome de arquivo do cache, a partir do que o evento GRAVOU da versão (origem,
@@ -398,6 +401,8 @@ export interface OpcoesMiniaturas {
   reduzirImagem: (caminho: string, largura: number) => Promise<Buffer | null>
   /** Troca o PowerPoint nos testes. Um resultado por origem, na mesma ordem. */
   exportarLote?: (origens: string[], largura: number) => Promise<ResultadoLote>
+  /** A primeira página do PDF em JPEG (no app, a janela escondida); null se falhou. Sem ele, PDF fica sem capa. */
+  capaDePdf?: (caminho: string, largura: number) => Promise<Buffer | null>
   largura?: number
   /** Relógio, trocável nos testes. */
   agora?: () => number
@@ -477,9 +482,33 @@ export function criarMiniaturas(opcoes: OpcoesMiniaturas): Miniaturas {
       setTimeout(() => void bombear(), 0)
     })
 
+  /** Como o deck: cache primeiro, depois o gerador; falha anotada para não repetir. */
+  async function capaDoPdf(
+    p: PedidoDeCapa,
+    chave: string,
+    desenhar: (caminho: string, largura: number) => Promise<Buffer | null>
+  ): Promise<CapaPronta | null> {
+    const noCache = join(opcoes.pastaCache, `${chave}.jpg`)
+    const guardada = await readFile(noCache).catch(() => null)
+    if (guardada) return { url: comoDataUrl(guardada), definitiva: true }
+    if (falhas.has(chave)) return null
+    const fonte = await fonteDaVersao(p)
+    if (!fonte) return null
+    const capa = await desenhar(fonte, largura).catch(() => null)
+    if (!capa || capa.length === 0) {
+      falhas.add(chave)
+      return null
+    }
+    await mkdir(opcoes.pastaCache, { recursive: true })
+      .then(() => writeFile(noCache, capa))
+      .catch(() => undefined)
+    return { url: comoDataUrl(capa), definitiva: true }
+  }
+
   async function gerar(p: PedidoDeCapa, chave: string): Promise<CapaPronta | null> {
     const ext = extname(p.origem).toLowerCase()
     const imagem = EXT_IMAGEM.has(ext)
+    if (ext === EXT_PDF) return opcoes.capaDePdf ? capaDoPdf(p, chave, opcoes.capaDePdf) : null
     if (!imagem && !EXT_POWERPOINT.has(ext)) return null
 
     // O cache vem antes de qualquer acesso ao arquivo: a origem pode ter sumido

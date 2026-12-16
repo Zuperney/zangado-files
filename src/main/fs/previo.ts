@@ -85,8 +85,11 @@ function todos(texto: string, expressao: RegExp): string[] {
   return [...texto.matchAll(expressao)].map((m) => m[1])
 }
 
-/** Em OOXML as medidas vêm em EMU: 914400 por polegada, 9525 por pixel a 96 dpi. */
-function proporcaoDe(cx: number, cy: number): string {
+/**
+ * Proporção a partir de largura e altura, em qualquer unidade (EMU no .pptx,
+ * pontos no PDF). Em OOXML: 914400 EMU por polegada, 9525 por pixel a 96 dpi.
+ */
+export function proporcaoDe(cx: number, cy: number): string {
   if (!cx || !cy) return 'desconhecida'
   const r = cx / cy
   if (Math.abs(r - 16 / 9) < 0.02) return '16:9'

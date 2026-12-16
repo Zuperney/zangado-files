@@ -5,6 +5,7 @@ import { lerNomeDoArquivo } from '../comum/nomeDoArquivo'
 import { avisoDeRemocao } from '../comum/remocao'
 import { arquivoRepetido, avisoDeCancelamento, resolverRepetido, separarConflitos } from '../comum/conflitos'
 import { alternarVersao, candidatosDeVersao, comoNovaVersao, usarVersao as aplicarUsarVersao } from '../comum/versoes'
+import { ehPdf, escolherArquivoDoMonitor, temPreVoo } from '../comum/situacao'
 import type {
   Apresentador,
   Arquivo,
@@ -342,9 +343,9 @@ export function derivarContexto(s: {
 }): ContextoMonitor {
   const atual = s.apresentadores[s.palco.indice]
   const proximo = s.apresentadores[s.palco.indice + 1]
-  // O painel segue o deck: a apresentação é o arquivo que tem pré-voo.
+  // O painel segue o deck do PowerPoint; PDF fica de fora (vai para o visor).
   const doPalco = atual ? atual.arquivos.filter((a) => a.liberado) : []
-  const versao = doPalco.find((a) => a.tipo === 'apresentacao') ?? doPalco[0]
+  const versao = escolherArquivoDoMonitor(doPalco)
   const pv = versao ? s.preVoos[versao.id] : undefined
 
   // Os dois nomes entram no mapa: o operador pode abrir tanto o original quanto
@@ -490,6 +491,17 @@ export const usarLoja = create<Loja>((set, get) => {
         // operador mexesse em alguma coisa — e ate la o arquivo diria uma coisa
         // e o app estaria usando outra.
         agendarSalvamento(get)
+
+        // PDF passou a ter pré-voo: os que já estavam no evento são lidos agora,
+        // uma vez só (com erro também fica guardado). Pela cópia do collect, se
+        // existe: a origem pode ter sido um pen drive.
+        for (const a of salvo.apresentadores.flatMap((p) => p.arquivos)) {
+          if (!ehPdf(a.nomeArquivo) || get().preVoos[a.id]) continue
+          void get()
+            .caminhoDe(a.id)
+            .catch(() => '')
+            .then((caminho) => get().analisar(a.id, caminho || a.origem))
+        }
 
         // O evento pode ter ficado parado enquanto alguém mexia na pasta.
         // Conferir o disco na abertura evita começar o dia com uma tela mentindo.
@@ -808,7 +820,7 @@ export const usarLoja = create<Loja>((set, get) => {
       // O pre-voo abre o .pptx em segundo plano: e o que pega video linkado,
       // fonte estranha e 4:3 antes de virar problema no palco.
       for (const a of novasVersoes) {
-        if (a.tipo === 'apresentacao') void get().analisar(a.id, a.origem)
+        if (temPreVoo(a)) void get().analisar(a.id, a.origem)
       }
 
       const quantos = validos.length
@@ -910,7 +922,7 @@ export const usarLoja = create<Loja>((set, get) => {
           p.id !== apresentadorId ? p : { ...p, arquivos }
         )
       })
-      if (chegando.tipo === 'apresentacao') void get().analisar(chegando.id, chegando.origem)
+      if (temPreVoo(chegando)) void get().analisar(chegando.id, chegando.origem)
       set({
         aviso: manterEntrando
           ? `Versão final definida. A anterior vai para a pasta como ${perdedora.nomeNoCollect}.`
@@ -941,7 +953,7 @@ export const usarLoja = create<Loja>((set, get) => {
               : { ...p, arquivos: comoNovaVersao(p.arquivos, chegando, alvo) }
           )
         })
-        if (chegando.tipo === 'apresentacao') void get().analisar(chegando.id, chegando.origem)
+        if (temPreVoo(chegando)) void get().analisar(chegando.id, chegando.origem)
         set({
           aviso: `${chegando.nomeArquivo} entrou como nova versão de ${alvo.nomeArquivo}. A anterior ficou guardada.`
         })

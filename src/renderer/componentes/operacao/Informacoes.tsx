@@ -1,5 +1,6 @@
 import { liberados, tamanhoLegivel, usarLoja } from '../../loja'
 import { usarSelecionado } from './usarSelecionado'
+import { ehPdf } from '../../../comum/situacao'
 
 /** "2024-03-05T14:20:00Z" → "05/03/2024". */
 function dataCurta(iso: string): string | null {
@@ -9,8 +10,9 @@ function dataCurta(iso: string): string | null {
 
 /**
  * A faixa de fatos do arquivo principal de quem está escolhido: a apresentação,
- * ou o primeiro liberado. Cada item some quando não há o dado (PDF não tem
- * slides analisados, deck antigo não diz quando foi criado).
+ * ou o primeiro liberado. Cada item some quando não há o dado (arquivo sem
+ * pré-voo, deck antigo não diz quando foi criado). PDF conta "Páginas" e não
+ * tem vídeo.
  */
 export function Informacoes(): JSX.Element {
   const { p } = usarSelecionado()
@@ -21,8 +23,12 @@ export function Informacoes(): JSX.Element {
   const pv = arquivo ? preVoos[arquivo.id] : undefined
   const analisado = pv && !pv.erro ? pv : undefined
 
+  const pdf = arquivo ? ehPdf(arquivo.nomeArquivo) : false
+
   const itens: Array<[string, string]> = []
-  if (analisado && analisado.totalSlides > 0) {
+  if (pdf && analisado && analisado.totalSlides > 0) {
+    itens.push(['Páginas', String(analisado.totalSlides)])
+  } else if (analisado && analisado.totalSlides > 0) {
     const ocultos = analisado.slidesOcultos.length
     itens.push([
       'Slides',
@@ -30,7 +36,7 @@ export function Informacoes(): JSX.Element {
     ])
   }
   if (analisado && analisado.proporcao !== 'desconhecida') itens.push(['Proporção', analisado.proporcao])
-  if (analisado) {
+  if (analisado && !pdf) {
     const n = analisado.slidesComVideo.length
     itens.push(['Vídeo', n === 0 ? 'nenhum' : `em ${n} slide${n > 1 ? 's' : ''}`])
   }

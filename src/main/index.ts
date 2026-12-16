@@ -1,12 +1,14 @@
 import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, nativeImage, screen, shell } from 'electron'
-import { join } from 'node:path'
+import { stat } from 'node:fs/promises'
+import { basename, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { conferirCaminho, inspecionar } from './fs/caminhos.js'
 import { auditar, caminhoDeAbertura, coletar, itemDoPlano, raizDoEvento } from './fs/collect.js'
 import { caminhoDoEstado, carregar, salvar } from './fs/estado.js'
 import { fontesInstaladas } from './fs/fontes.js'
-import { abreNoPowerPoint, criarMiniaturas } from './fs/miniatura.js'
+import { abreNoPowerPoint, caminhoAceito, criarMiniaturas, LARGURA_DA_MINIATURA } from './fs/miniatura.js'
 import { preVoo } from './fs/previo.js'
+import { criarLeitorPdf, preVooDeErroPdf, preVooDePdf } from './analisePdf.js'
 import * as monitor from './monitor/servidor.js'
 import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, criarCapturaAoVivo } from './capturaTela.js'
 import {
@@ -14,12 +16,13 @@ import {
   comandarVisor,
   estadoVisor,
   fecharVisor,
+  lerPdfEscondido,
   quadroDoVisor,
   quadroProximo,
   registrarEsquemaPdf,
   servirPdf
 } from './visor.js'
-import type { ComandoVisor, Config, ContextoMonitor, EstadoEvento } from '../comum/tipos.js'
+import type { ComandoVisor, Config, ContextoMonitor, EstadoEvento, PreVoo } from '../comum/tipos.js'
 
 /** Quanto tempo sem gerar capas depois que o app abre um deck no PowerPoint. */
 const PAUSA_AO_ABRIR_DECK_MS = 5 * 60_000
@@ -82,6 +85,17 @@ function criarJanela(): void {
 }
 
 function registrarIpc(): void {
+  // PDF: capa e pré-voo saem da mesma leitura, numa janela escondida, uma por vez.
+  // Caminho relativo ou de rede não é lido.
+  const leitorPdf = criarLeitorPdf({
+    assinatura: async (caminho) => {
+      if (!caminhoAceito(caminho)) return null
+      const info = await stat(caminho)
+      return info.isFile() ? `${info.mtimeMs}:${info.size}` : null
+    },
+    ler: (caminho) => lerPdfEscondido(caminho, LARGURA_DA_MINIATURA)
+  })
+
   // Capa do primeiro slide. O cache fica fora do evento salvo: é só derivado.
   const miniaturas = criarMiniaturas({
     pastaCache: join(app.getPath('userData'), 'miniaturas'),
@@ -90,8 +104,18 @@ function registrarIpc(): void {
       if (imagem.isEmpty()) return null
       const grande = imagem.getSize().width > largura
       return (grande ? imagem.resize({ width: largura, quality: 'good' }) : imagem).toJPEG(80)
+    },
+    capaDePdf: async (caminho) => {
+      const r = await leitorPdf.ler(caminho)
+      return r.erro ? null : r.capa
     }
   })
+
+  async function preVooDoArquivo(arquivoId: string, caminho: string): Promise<PreVoo> {
+    if (extname(caminho).toLowerCase() !== '.pdf') return preVoo(arquivoId, caminho)
+    const r = await leitorPdf.ler(caminho)
+    return r.erro ? preVooDeErroPdf(arquivoId, basename(caminho), r.erro) : preVooDePdf(arquivoId, basename(caminho), r)
+  }
 
   ipcMain.handle('inspecionar', (_e, caminhos: string[]) => inspecionar(caminhos))
 
@@ -198,7 +222,7 @@ function registrarIpc(): void {
     janela && !janela.isDestroyed() && !janela.isMinimized() ? quadroAoVivo() : { motivo: 'pausada' }
   )
 
-  ipcMain.handle('pre-voo', (_e, arquivoId: string, caminho: string) => preVoo(arquivoId, caminho))
+  ipcMain.handle('pre-voo', (_e, arquivoId: string, caminho: string) => preVooDoArquivo(arquivoId, caminho))
   ipcMain.handle('fontes-instaladas', () => fontesInstaladas())
 
   // A capa da versão GRAVADA no evento: a chave vem do que foi registrado na

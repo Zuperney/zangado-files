@@ -5,8 +5,9 @@ import { stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { ComandoVisor, EstadoVisor } from '../comum/tipos.js'
-import { ESQUEMA_PDF, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf, type RespostaPdf } from './protocoloPdf.js'
+import { ESQUEMA_PDF, lerAnalisePdf, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf, type AnalisePdf, type RespostaPdf } from './protocoloPdf.js'
 import { criarQuadroProximo, proximoDoAlvo, quadroUniforme, type Desenho, type Proximo } from './proximoVisor.js'
+import { dataDoPdf, tamanhoGirado, type ErroPdf, type ResultadoLeituraPdf } from './analisePdf.js'
 
 /**
  * O visor: uma janela preta, sem moldura, em tela cheia no segundo monitor.
@@ -586,4 +587,80 @@ export function fecharVisor(): void {
   alvo = null
   docVisor = soltarPdf(docVisor)
   fecharOculta()
+}
+
+/**
+ * Capa e pré-voo do PDF: a mesma página do visor, numa janela escondida própria
+ * (uma por leitura, destruída no fim), desenha a página 1 e responde páginas,
+ * tamanho, giro e data. A foto da capa é só da área da página. Tudo dentro de
+ * `PRAZO_LEITURA_MS`; passou disso, vale como falha. Quem garante uma leitura
+ * por vez é o leitor de `analisePdf.ts`.
+ */
+const PRAZO_LEITURA_MS = 10_000
+
+export async function lerPdfEscondido(caminho: string, larguraCapa: number): Promise<ResultadoLeituraPdf> {
+  const limite = Date.now() + PRAZO_LEITURA_MS
+  const id = randomUUID()
+  registrados.set(id, caminho)
+  const janela = new BrowserWindow({
+    width: 960,
+    height: 540,
+    useContentSize: true,
+    show: false,
+    frame: false,
+    skipTaskbar: true,
+    focusable: false,
+    backgroundColor: '#000000',
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
+  })
+  travarNavegacao(janela)
+  let relogio: ReturnType<typeof setTimeout> | undefined
+  try {
+    const resposta = new Promise<AnalisePdf | ErroPdf>((resolve) => {
+      janela.webContents.on('page-title-updated', (_evento, titulo) => {
+        const r = lerRespostaPdf(titulo)
+        if (!r || r.pedido !== 1) return
+        resolve(r.erro ?? lerAnalisePdf(titulo) ?? 'falha')
+      })
+      janela.webContents.on('render-process-gone', () => resolve('falha'))
+      relogio = setTimeout(() => resolve('falha'), PRAZO_LEITURA_MS)
+    })
+    // A falha da carga aparece como título de erro ou como prazo estourado.
+    janela.loadURL(urlDaPaginaPdf(id, 1, 1, '1', true)).catch(() => undefined)
+    const r = await resposta
+    if (typeof r === 'string') return { erro: r }
+    const { largura, altura } = tamanhoGirado(r.largura, r.altura, r.giro)
+    const capa = await fotoDaCapa(janela, r.caixa, larguraCapa, limite)
+    return { total: r.total, largura, altura, criadoEm: dataDoPdf(r.criado), capa }
+  } finally {
+    clearTimeout(relogio)
+    registrados.delete(id)
+    if (!janela.isDestroyed()) janela.destroy()
+  }
+}
+
+/**
+ * Foto da página desenhada, recortada na caixa dela. Espera até 1 s pelo
+ * desenho chegar à foto; uma página em branco de verdade também vale como capa.
+ */
+async function fotoDaCapa(
+  janela: BrowserWindow,
+  [x, y, w, h]: [number, number, number, number],
+  largura: number,
+  limite: number
+): Promise<Buffer | null> {
+  const area = { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)), width: Math.round(w), height: Math.round(h) }
+  if (area.width < 1 || area.height < 1) return null
+  const fim = Math.min(limite, Date.now() + PRAZO_FOTO_PDF_MS)
+  let ultima: Electron.NativeImage | null = null
+  while (Date.now() < fim && !janela.isDestroyed()) {
+    await espera(100)
+    if (janela.isDestroyed()) break
+    const imagem = await janela.webContents.capturePage(area, { stayHidden: true })
+    if (imagem.isEmpty()) continue
+    ultima = imagem.getSize().width > largura ? imagem.resize({ width: largura, quality: 'good' }) : imagem
+    const { width, height } = ultima.getSize()
+    if (!quadroUniforme(ultima.toBitmap(), width, height)) break
+  }
+  return ultima ? ultima.toJPEG(80) : null
 }

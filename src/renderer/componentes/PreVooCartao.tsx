@@ -1,6 +1,7 @@
 import { Icone } from './Icone'
 import { tamanhoLegivel, usarLoja } from '../loja'
 import { achadosDe, conferirFontes, recadoDasFontes } from '../../comum/fontes'
+import { ehPdf } from '../../comum/situacao'
 import type { Gravidade, PreVoo } from '../../comum/tipos'
 
 const ORDEM: Record<Gravidade, number> = { erro: 0, atencao: 1, nota: 2 }
@@ -43,30 +44,53 @@ export function PreVooCartao({ preVoo }: { preVoo: PreVoo }): JSX.Element {
     }
   }
 
+  const pdf = ehPdf(preVoo.nomeArquivo)
+  const criado = preVoo.criadoEm ? new Date(preVoo.criadoEm) : null
+
   return (
     <div className="prevoo">
-      <div className="prevoo-fatos">
-        <span>
-          <b>{visiveis}</b> slides
-          {preVoo.slidesOcultos.length > 0 && (
-            <span className="prevoo-fraco"> (+{preVoo.slidesOcultos.length} ocultos)</span>
+      {pdf ? (
+        <div className="prevoo-fatos">
+          <span>
+            <b>{preVoo.totalSlides}</b> {preVoo.totalSlides === 1 ? 'página' : 'páginas'}
+          </span>
+          {preVoo.proporcao !== 'desconhecida' && (
+            <>
+              <span className="prevoo-sep">·</span>
+              <span>{preVoo.proporcao}</span>
+            </>
           )}
-        </span>
-        <span className="prevoo-sep">·</span>
-        <span>{preVoo.proporcao}</span>
-        <span className="prevoo-sep">·</span>
-        <span>
-          {preVoo.slidesComVideo.length === 0
-            ? 'sem vídeo'
-            : `vídeo em ${preVoo.slidesComVideo.length} slide${preVoo.slidesComVideo.length === 1 ? '' : 's'}`}
-        </span>
-        {preVoo.bytesDeMidia > 0 && (
-          <>
-            <span className="prevoo-sep">·</span>
-            <span className="prevoo-fraco">{tamanhoLegivel(preVoo.bytesDeMidia)} de mídia</span>
-          </>
-        )}
-      </div>
+          {criado && !Number.isNaN(criado.getTime()) && (
+            <>
+              <span className="prevoo-sep">·</span>
+              <span>criado em {criado.toLocaleDateString('pt-BR')}</span>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="prevoo-fatos">
+          <span>
+            <b>{visiveis}</b> slides
+            {preVoo.slidesOcultos.length > 0 && (
+              <span className="prevoo-fraco"> (+{preVoo.slidesOcultos.length} ocultos)</span>
+            )}
+          </span>
+          <span className="prevoo-sep">·</span>
+          <span>{preVoo.proporcao}</span>
+          <span className="prevoo-sep">·</span>
+          <span>
+            {preVoo.slidesComVideo.length === 0
+              ? 'sem vídeo'
+              : `vídeo em ${preVoo.slidesComVideo.length} slide${preVoo.slidesComVideo.length === 1 ? '' : 's'}`}
+          </span>
+          {preVoo.bytesDeMidia > 0 && (
+            <>
+              <span className="prevoo-sep">·</span>
+              <span className="prevoo-fraco">{tamanhoLegivel(preVoo.bytesDeMidia)} de mídia</span>
+            </>
+          )}
+        </div>
+      )}
 
       {achados.map((a, i) => (
         <div key={i} className={`prevoo-achado ${a.gravidade}`}>

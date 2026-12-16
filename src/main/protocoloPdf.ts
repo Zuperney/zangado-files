@@ -101,10 +101,14 @@ export function lerRespostaPdf(titulo: string): RespostaPdf | null {
   return erro ? { pedido, pagina, total, erro } : { pedido, pagina, total }
 }
 
-/** URL da página do PDF: o documento na query, a página e o pedido no `#`. */
-export function urlDaPaginaPdf(id: string, pagina: number, pedido: number, extra = ''): string {
+/**
+ * URL da página do PDF: o documento na query, a página e o pedido no `#`.
+ * `analise`: a página responde também tamanho, giro, caixa e data (capa e pré-voo).
+ */
+export function urlDaPaginaPdf(id: string, pagina: number, pedido: number, extra = '', analise = false): string {
   const consulta = new URLSearchParams({ doc: id })
   if (extra) consulta.set('n', extra)
+  if (analise) consulta.set('a', '1')
   return `${ESQUEMA_PDF}://${HOST_PDF}/index.html?${consulta}#pagina=${pagina}&pedido=${pedido}`
 }
 
@@ -126,4 +130,37 @@ export function mesmoDocumento(
     assinatura !== null &&
     atual.assinatura === assinatura
   )
+}
+
+/** A resposta da página na leitura de capa e pré-voo (`a` na URL). */
+export interface AnalisePdf extends RespostaPdf {
+  /** Tamanho da página em pontos, sem girar; `giro` em graus. */
+  largura: number
+  altura: number
+  giro: number
+  /** Onde a página ficou na janela, em px CSS: x, y, largura, altura. */
+  caixa: [number, number, number, number]
+  /** A data de criação como o PDF escreve (`D:2024...`), ou vazio. */
+  criado: string
+}
+
+/** Lê a resposta da leitura; `null` se faltar algum campo (ou se for erro). */
+export function lerAnalisePdf(titulo: string): AnalisePdf | null {
+  const base = lerRespostaPdf(titulo)
+  if (!base || base.erro) return null
+  const r = JSON.parse(titulo) as Record<string, unknown>
+  const positivo = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0
+  const { largura, altura, giro, caixa, criado } = r
+  if (!positivo(largura) || !positivo(altura) || typeof giro !== 'number' || !Number.isInteger(giro)) return null
+  if (!Array.isArray(caixa) || caixa.length !== 4 || !caixa.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+    return null
+  }
+  return {
+    ...base,
+    largura,
+    altura,
+    giro,
+    caixa: caixa as [number, number, number, number],
+    criado: typeof criado === 'string' ? criado : ''
+  }
 }

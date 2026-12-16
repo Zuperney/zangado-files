@@ -31,7 +31,31 @@ function emUso(arquivos: Arquivo[]): Arquivo[] {
  * Reconhecido pelo título para valer também nos pré-voos já salvos no evento.
  */
 export function ehDeProporcao(achado: AchadoPreVoo): boolean {
-  return achado.titulo === 'Deck em 4:3' || achado.titulo.startsWith('Proporção fora do comum')
+  return (
+    achado.titulo === 'Deck em 4:3' ||
+    achado.titulo === 'PDF em 4:3' ||
+    achado.titulo.startsWith('Proporção fora do comum')
+  )
+}
+
+/** PDF pelo nome: é o que o visor e o pré-voo de PDF olham. */
+export function ehPdf(nome: string): boolean {
+  return /\.pdf$/i.test(nome)
+}
+
+/** Arquivos que o pré-voo lê: apresentações (.pptx) e PDF. */
+export function temPreVoo(a: Pick<Arquivo, 'tipo' | 'nomeArquivo'>): boolean {
+  return a.tipo === 'apresentacao' || ehPdf(a.nomeArquivo)
+}
+
+/**
+ * O arquivo que o monitor de slides espera ver no PowerPoint, entre os
+ * liberados de quem está no palco: a apresentação, senão o primeiro que não é
+ * PDF. PDF vai para o visor, nunca para o PowerPoint; se virasse o "esperado",
+ * a TV acusaria divergência com o deck que estiver aberto.
+ */
+export function escolherArquivoDoMonitor(liberados: Arquivo[]): Arquivo | undefined {
+  return liberados.find((a) => a.tipo === 'apresentacao') ?? liberados.find((a) => !ehPdf(a.nomeArquivo))
 }
 
 /** A proporção da primeira versão em uso e liberada que não é 16:9; `null` se não houver. */
