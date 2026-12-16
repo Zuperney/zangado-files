@@ -39,15 +39,20 @@ const NOME_SIMPLES = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/
 /** Id do PDF registrado: o que o main gera (UUID), nada mais. */
 const ID_DOC = /^[A-Za-z0-9-]{1,64}$/
 
+/** Imagem de página preparada: `<n>.jpg`, com n a partir de 1. */
+const IMAGEM_PRONTA = /^[1-9]\d{0,5}\.jpg$/
+
 /**
  * Arquivo e tipo para uma URL do protocolo, ou `null` se ela não pode ser
  * entregue. `registrados` liga o id da URL (`doc/<id>.pdf`) ao caminho do PDF;
- * `base` é a pasta copiada no build (`out/visor-pdf`).
+ * `base` é a pasta copiada no build (`out/visor-pdf`); `pastas` liga o id de
+ * `pronta/<id>/<n>.jpg` à pasta das imagens preparadas.
  */
 export function rotaDoPdf(
   url: string,
   registrados: ReadonlyMap<string, string>,
-  base: string
+  base: string,
+  pastas?: ReadonlyMap<string, string>
 ): { arquivo: string; tipo: string } | null {
   let endereco: URL
   try {
@@ -67,6 +72,13 @@ export function rotaDoPdf(
     const nome = partes[0]
     const tipo = Object.hasOwn(FIXOS, nome) ? FIXOS[nome] : undefined
     return tipo ? { arquivo: join(base, nome), tipo } : null
+  }
+
+  if (partes.length === 3 && partes[0] === 'pronta') {
+    const [, id, nome] = partes
+    if (!ID_DOC.test(id) || !IMAGEM_PRONTA.test(nome)) return null
+    const dir = pastas?.get(id)
+    return dir ? { arquivo: join(dir, nome), tipo: 'image/jpeg' } : null
   }
 
   if (partes.length !== 2) return null
@@ -113,11 +125,20 @@ export function lerRespostaPdf(titulo: string): RespostaPdf | null {
 /**
  * URL da página do PDF: o documento na query, a página e o pedido no `#`.
  * `analise`: a página responde também tamanho, giro, caixa e data (capa e pré-voo).
+ * `pronta`: id da pasta de imagens preparadas deste documento.
  */
-export function urlDaPaginaPdf(id: string, pagina: number, pedido: number, extra = '', analise = false): string {
+export function urlDaPaginaPdf(
+  id: string,
+  pagina: number,
+  pedido: number,
+  extra = '',
+  analise = false,
+  pronta?: string
+): string {
   const consulta = new URLSearchParams({ doc: id })
   if (extra) consulta.set('n', extra)
   if (analise) consulta.set('a', '1')
+  if (pronta) consulta.set('p', pronta)
   return `${ESQUEMA_PDF}://${HOST_PDF}/index.html?${consulta}#pagina=${pagina}&pedido=${pedido}`
 }
 

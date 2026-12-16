@@ -124,3 +124,38 @@ test('CSP_PDF: libera só o WebAssembly (imagens JPEG2000), igual no cabeçalho 
   const html = readFileSync(new URL('../src/visor-pdf/index.html', import.meta.url), 'utf8')
   assert.ok(html.includes(`content="${CSP_PDF}"`))
 })
+
+const PASTA_PRONTA = join('C:', 'dados', 'paginas', 'abc')
+const pastas = new Map([[ID, PASTA_PRONTA]])
+
+test('rotaDoPdf: entrega a imagem pronta de uma pasta registrada', () => {
+  assert.deepEqual(rotaDoPdf(`visorpdf://pdf/pronta/${ID}/3.jpg`, registrados, BASE, pastas), {
+    arquivo: join(PASTA_PRONTA, '3.jpg'),
+    tipo: 'image/jpeg'
+  })
+  assert.equal(rotaDoPdf(`visorpdf://pdf/pronta/${ID}/120.jpg`, registrados, BASE, pastas)?.arquivo, join(PASTA_PRONTA, '120.jpg'))
+})
+
+test('rotaDoPdf: recusa imagem pronta de id não registrado, número ou nome inválido', () => {
+  for (const url of [
+    'visorpdf://pdf/pronta/0000-nao-existe/3.jpg',
+    `visorpdf://pdf/pronta/${ID}/0.jpg`,
+    `visorpdf://pdf/pronta/${ID}/03.jpg`,
+    `visorpdf://pdf/pronta/${ID}/3.tmp`,
+    `visorpdf://pdf/pronta/${ID}/3.png`,
+    `visorpdf://pdf/pronta/${ID}/estado.json`,
+    `visorpdf://pdf/pronta/${ID}/..`,
+    `visorpdf://pdf/pronta/${ID}/%2e%2e%2f3.jpg`,
+    `visorpdf://pdf/pronta/${ID}/3%2ejpg`,
+    `visorpdf://pdf/pronta/${ID}/sub/3.jpg`,
+    `visorpdf://pdf/pronta/${ID}`,
+    `visorpdf://pdf/outra/${ID}/3.jpg`
+  ]) {
+    assert.equal(rotaDoPdf(url, registrados, BASE, pastas), null, url)
+  }
+  assert.equal(rota(`visorpdf://pdf/pronta/${ID}/3.jpg`), null)
+})
+
+test('urlDaPaginaPdf: a pasta pronta vai na query como `p`', () => {
+  assert.equal(urlDaPaginaPdf(ID, 3, 9, '', false, ID), `visorpdf://pdf/index.html?doc=${ID}&p=${ID}#pagina=3&pedido=9`)
+})

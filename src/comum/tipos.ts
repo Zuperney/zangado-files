@@ -375,3 +375,13 @@ declare global {
     zangado: ZangadoApi
   }
 }
+
+/** Como está o preparo das imagens de um PDF (main/preparoPdf.ts). */
+export interface EstadoPreparo {
+  situacao: 'na-fila' | 'preparando' | 'pronto' | 'sem-preparo'
+  /** Páginas já passadas, com ou sem defeito. */
+  feitas: number
+  /** 0 enquanto a primeira página não foi desenhada. */
+  total: number
+  avisos: { pagina: number; motivo: 'imagem' | 'falha' }[]
+}
