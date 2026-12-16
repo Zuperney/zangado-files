@@ -5,7 +5,7 @@ import { stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { ComandoVisor, EstadoVisor } from '../comum/tipos.js'
-import { ESQUEMA_PDF, lerAnalisePdf, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf, type AnalisePdf, type RespostaPdf } from './protocoloPdf.js'
+import { CSP_PDF, ESQUEMA_PDF, lerAnalisePdf, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf, type AnalisePdf, type RespostaPdf } from './protocoloPdf.js'
 import { criarQuadroProximo, proximoDoAlvo, quadroUniforme, type Desenho, type Proximo } from './proximoVisor.js'
 import { dataDoPdf, tamanhoGirado, type ErroPdf, type ResultadoLeituraPdf } from './analisePdf.js'
 
@@ -59,8 +59,6 @@ const PAGINA_IMAGEM = `<!doctype html>
  * `out/visor-pdf/` e o PDF registrado aqui, por um id que muda a cada arquivo.
  */
 const PASTA_VISOR_PDF = join(fileURLToPath(import.meta.url), '..', '..', 'visor-pdf')
-const CSP_PDF =
-  "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:"
 
 /** id da URL → caminho do PDF. Só o que alguma janela do visor está usando. */
 const registrados = new Map<string, string>()

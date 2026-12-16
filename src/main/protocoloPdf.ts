@@ -16,6 +16,15 @@ export const ESQUEMA_PDF = 'visorpdf'
 /** O "host" das URLs do protocolo: `visorpdf://pdf/index.html`. */
 export const HOST_PDF = 'pdf'
 
+/**
+ * A regra de segurança da página, no cabeçalho e no `<meta>` dela (o teste
+ * confere que são iguais). `'wasm-unsafe-eval'` existe para o decodificador de
+ * imagens JPEG2000 do pdf.js, que é WebAssembly: sem isso a imagem some sem
+ * aviso. Não libera `eval` nem script de fora.
+ */
+export const CSP_PDF =
+  "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:"
+
 const FIXOS: Record<string, string> = {
   'index.html': 'text/html; charset=utf-8',
   'pagina.js': 'text/javascript; charset=utf-8',

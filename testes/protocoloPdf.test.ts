@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { lerAnalisePdf, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf } from '../src/main/protocoloPdf.ts'
+import { CSP_PDF, lerAnalisePdf, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf } from '../src/main/protocoloPdf.ts'
 
 const BASE = join('C:', 'app', 'out', 'visor-pdf')
 const ID = '3f2b8c1e-0d4a-4b7e-9c11-2a6f0e5d9b10'
@@ -115,4 +116,11 @@ test('lerAnalisePdf: tamanho, giro, caixa e data; recusa erro e campo faltando',
   assert.equal(lerAnalisePdf(ok.replace('[120,0,720,540]', '[1,2]')), null)
   assert.match(urlDaPaginaPdf(ID, 1, 2, '2', true), /[?&]a=1/)
   assert.doesNotMatch(urlDaPaginaPdf(ID, 1, 2, '2'), /[?&]a=/)
+})
+
+test('CSP_PDF: libera só o WebAssembly (imagens JPEG2000), igual no cabeçalho e na página', () => {
+  const scripts = CSP_PDF.split('; ').find((d) => d.startsWith('script-src'))
+  assert.equal(scripts, "script-src 'self' 'wasm-unsafe-eval'")
+  const html = readFileSync(new URL('../src/visor-pdf/index.html', import.meta.url), 'utf8')
+  assert.ok(html.includes(`content="${CSP_PDF}"`))
 })
