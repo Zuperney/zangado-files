@@ -64,3 +64,22 @@ export function zerarTempos(apresentadores: Apresentador[]): {
     palco: { indice: 0, entrouEm: null }
   }
 }
+
+/**
+ * Tira da lista. Quem sai falando leva o tempo junto, para o "Desfazer"
+ * devolver; quem assume o lugar não herda nada.
+ */
+export function removerDaLista(
+  antes: Apresentador[],
+  palco: Palco,
+  indice: number,
+  agoraMs: number
+): { restantes: Apresentador[]; removido: Apresentador; palco: Palco } {
+  const alvo = antes[indice]
+  const removido =
+    indice === palco.indice && palco.entrouEm
+      ? { ...alvo, usadoMs: decorridoMs(alvo, true, palco, agoraMs) }
+      : alvo
+  const restantes = antes.filter((p) => p.id !== alvo.id)
+  return { restantes, removido, palco: ancorarPalco(antes, restantes, palco) }
+}

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { ancorarPalco, decorridoMs, inserirNaPosicao, trocarPalco, zerarTempos } from '../comum/palco'
+import { ancorarPalco, inserirNaPosicao, removerDaLista, trocarPalco, zerarTempos } from '../comum/palco'
 import { ordenarPorInicio } from '../comum/horario'
 import { lerNomeDoArquivo } from '../comum/nomeDoArquivo'
 import { avisoDeRemocao } from '../comum/remocao'
@@ -623,17 +623,16 @@ export const usarLoja = create<Loja>((set, get) => {
       const anteriores = get().apresentadores
       const indice = anteriores.findIndex((p) => p.id === apresentadorId)
       if (indice < 0) return
-      const palco = get().palco
-      // Sai falando: o tempo vai junto com a pessoa, para o "Desfazer" devolver.
-      const apresentador =
-        indice === palco.indice && palco.entrouEm
-          ? { ...anteriores[indice], usadoMs: decorridoMs(anteriores[indice], true, palco, Date.now()) }
-          : anteriores[indice]
-      const restantes = anteriores.filter((p) => p.id !== apresentadorId)
+      const { restantes, removido: apresentador, palco } = removerDaLista(
+        anteriores,
+        get().palco,
+        indice,
+        Date.now()
+      )
       const rotulo = avisoDeRemocao(apresentador.nome)
       mudar({
         apresentadores: restantes,
-        palco: ancorarPalco(anteriores, restantes, palco),
+        palco,
         aberto: get().aberto === apresentadorId ? null : get().aberto,
         selecionado: get().selecionado === apresentadorId ? null : get().selecionado,
         // Substitui o anterior: só a última remoção volta.
@@ -1139,7 +1138,9 @@ export const usarLoja = create<Loja>((set, get) => {
       if (situacao.length === 0) return
       const porId = new Map(situacao.map((e) => [e.arquivoId, e]))
 
-      const antes = s.apresentadores
+      // A lista de agora, não a de antes da auditoria: palco, remoções e edições
+      // feitas enquanto o disco era lido não podem ser desfeitas aqui.
+      const antes = get().apresentadores
       const depois = mapearArquivos(antes, (a) => {
         const e = porId.get(a.id)
         if (!e) return a

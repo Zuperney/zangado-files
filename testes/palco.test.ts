@@ -4,10 +4,12 @@ import {
   ancorarPalco,
   decorridoMs,
   inserirNaPosicao,
+  removerDaLista,
   trocarPalco,
   zerarTempos
 } from '../src/comum/palco.ts'
 import type { Palco } from '../src/comum/palco.ts'
+import { ordenarPorInicio } from '../src/comum/horario.ts'
 import type { Apresentador } from '../src/comum/tipos.ts'
 
 const p = (id: string): Apresentador => ({ id, nome: id, inicioMin: 0, duracaoMin: 20, arquivos: [] })
@@ -99,4 +101,35 @@ test('relógio parado no palco mostra o tempo guardado, e retoma dele', () => {
 test('zerarTempos apaga os tempos e volta ao primeiro, parado', () => {
   const r = zerarTempos([{ ...ana, usadoMs: MIN }, { ...beto, usadoMs: 2 * MIN }])
   assert.deepEqual(r, { apresentadores: [ana, beto], palco: { indice: 0, entrouEm: null } })
+})
+
+test('remover quem está no palco não passa o tempo a ninguém, e desfazer devolve', () => {
+  const falando = { indice: 0, entrouEm: iso(T0) }
+  const r = removerDaLista([ana, beto], falando, 0, T0 + 7 * MIN)
+  assert.equal(r.removido.usadoMs, 7 * MIN)
+  assert.deepEqual(r.restantes, [beto])
+  assert.deepEqual(r.palco, parado)
+
+  const volta = inserirNaPosicao(r.restantes, r.removido, 0)
+  const palco = ancorarPalco(r.restantes, volta, r.palco)
+  assert.equal(decorridoMs(volta[0], false, palco, T0 + 9 * MIN), 7 * MIN)
+  assert.equal(volta[1].usadoMs, undefined)
+  assert.equal(trocarPalco(volta, palco, 0, T0 + 9 * MIN).palco.entrouEm, iso(T0 + 2 * MIN))
+})
+
+test('remover quem não está no palco não mexe no relógio nem no tempo guardado', () => {
+  const guardado = { ...beto, usadoMs: 2 * MIN }
+  const r = removerDaLista([ana, guardado], { indice: 0, entrouEm: iso(T0) }, 1, T0 + MIN)
+  assert.equal(r.removido, guardado)
+  assert.deepEqual(r.palco, { indice: 0, entrouEm: iso(T0) })
+})
+
+test('reordenar por horário mantém cada tempo com o dono e o relógio de quem fala', () => {
+  const lista = [
+    { ...ana, inicioMin: 600, usadoMs: 5 * MIN },
+    { ...beto, inicioMin: 540, usadoMs: MIN }
+  ]
+  const r = ordenarPorInicio(lista, { indice: 0, entrouEm: iso(T0) })
+  assert.deepEqual(r.apresentadores.map((x) => [x.id, x.usadoMs]), [['beto', MIN], ['ana', 5 * MIN]])
+  assert.deepEqual(r.palco, { indice: 1, entrouEm: iso(T0) })
 })
