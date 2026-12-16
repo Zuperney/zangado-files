@@ -204,8 +204,11 @@ cartão diz isso e não captura nada; com o PowerPoint aberto fora da apresenta�
 **Com PDF ou imagem no telão, o slide ao vivo vira modo apresentador.** Como o
 modo do apresentador do PowerPoint: **Atual** (o que o público vê, inclusive o
 preto), **Próximo** (o que entra no próximo clique), o número da página ou a
-posição na sequência, e os botões anterior, próximo, **Preto** e **Fechar**. Os
-controles ficam só aí: a Montagem não abre o visor.
+posição na sequência, e os botões anterior (‹), próximo (›), **Preto** e
+**Fechar**. Os controles ficam só aí: a Montagem não abre o visor. No PDF o
+contador diz "página 3 de 8"; na última página o próximo não anda e o quadro
+avisa. PDF que não abre (estragado ou com senha) deixa o telão preto, e o cartão
+diz o motivo.
 
 **Modo de Exibição Protegido cega o OSC.** Arquivo baixado ou recebido por
 e-mail carrega a marca da web (`Zone.Identifier`) e o PowerPoint o abre num
@@ -224,17 +227,16 @@ só cai na origem quando a cópia não está lá.
 janela sem moldura, preta, em tela cheia no segundo monitor, e os controles
 ficam na tela do operador. Ela não tem preload nem IPC: só carrega URL, porque
 uma janela que fica na frente do público não precisa de nenhuma via de script.
-A página do PDF vira por navegação (`#page=N`) em vez de tecla simulada — o
-leitor do Chromium é uma origem fechada, e assim o número da página é nosso e
-não um palpite. Cada página leva também um `?pagina=N` na URL: mudar só o `#`
-seria navegação no mesmo documento, e o leitor ficava parado na página antiga.
+Quem desenha o PDF é uma página nossa com o pdf.js (`src/visor-pdf/`), servida
+por um protocolo próprio (`visorpdf://`) que só entrega os arquivos dela e o PDF
+registrado. O main manda a página pelo `#` da URL e a página responde pelo
+título da janela: página desenhada, total e erro (senha ou falha).
 
 O **Próximo** sai de uma janela escondida (`src/main/proximoVisor.ts` decide o
-que desenhar), aberta no mesmo leitor na página seguinte, reaproveitada e
-fechada junto com o visor; a foto é data URL e não vai para o disco. O leitor
-não diz quantas páginas o PDF tem: na última página, o Próximo repete a última
-(e o contador segue somando se o operador insistir). Numa sequência de imagens,
-a última diz que não há mais nada.
+que desenhar), com a mesma página na folha seguinte, reaproveitada e fechada
+junto com o visor; a foto é data URL e não vai para o disco. No PDF ela é tirada
+quando a página avisa que desenhou. Na última página do PDF e na última imagem da
+sequência não há próximo, e o quadro diz isso.
 
 **Fonte embutida não é problema.** O pré-voo lê o `<p:embeddedFontLst>` do
 `presentation.xml` e não avisa sobre fontes que viajam dentro do arquivo. Sem

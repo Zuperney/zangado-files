@@ -5,7 +5,7 @@ import { criarQuadroProximo, proximoDoAlvo, type Proximo } from '../src/main/pro
 const ehPdf = (c: string): boolean => c.endsWith('.pdf')
 
 test('proximoDoAlvo: PDF vai para a página seguinte do mesmo arquivo', () => {
-  assert.deepEqual(proximoDoAlvo({ lista: ['a.pdf'], indice: 0, pagina: 3 }, ehPdf), {
+  assert.deepEqual(proximoDoAlvo({ lista: ['a.pdf'], indice: 0, pagina: 3 }, ehPdf, 0), {
     caminho: 'a.pdf',
     pdf: true,
     pagina: 4
@@ -14,10 +14,19 @@ test('proximoDoAlvo: PDF vai para a página seguinte do mesmo arquivo', () => {
 
 test('proximoDoAlvo: imagem vai para a seguinte da lista; na última não há próximo', () => {
   const lista = ['1.png', '2.jpg', 'c.pdf']
-  assert.deepEqual(proximoDoAlvo({ lista, indice: 0, pagina: 1 }, ehPdf), { caminho: '2.jpg', pdf: false, pagina: 1 })
-  assert.deepEqual(proximoDoAlvo({ lista, indice: 1, pagina: 1 }, ehPdf), { caminho: 'c.pdf', pdf: true, pagina: 1 })
-  assert.equal(proximoDoAlvo({ lista: ['1.png', '2.png'], indice: 1, pagina: 1 }, ehPdf), null)
-  assert.equal(proximoDoAlvo(null, ehPdf), null)
+  assert.deepEqual(proximoDoAlvo({ lista, indice: 0, pagina: 1 }, ehPdf, 0), { caminho: '2.jpg', pdf: false, pagina: 1 })
+  assert.deepEqual(proximoDoAlvo({ lista, indice: 1, pagina: 1 }, ehPdf, 0), { caminho: 'c.pdf', pdf: true, pagina: 1 })
+  assert.equal(proximoDoAlvo({ lista: ['1.png', '2.png'], indice: 1, pagina: 1 }, ehPdf, 0), null)
+  assert.equal(proximoDoAlvo(null, ehPdf, 0), null)
+})
+
+test('proximoDoAlvo: na última página do PDF não há próximo', () => {
+  const na = (pagina: number, total: number): Proximo | null =>
+    proximoDoAlvo({ lista: ['a.pdf', 'b.png'], indice: 0, pagina }, ehPdf, total)
+  assert.equal(na(8, 8), null)
+  assert.deepEqual(na(3, 8), { caminho: 'a.pdf', pdf: true, pagina: 4 })
+  // Total ainda não contado: anda.
+  assert.deepEqual(na(3, 0), { caminho: 'a.pdf', pdf: true, pagina: 4 })
 })
 
 function servico(inicial: Proximo | null) {

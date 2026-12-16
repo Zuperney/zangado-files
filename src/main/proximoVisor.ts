@@ -27,17 +27,24 @@ export interface Proximo {
 
 /**
  * Espelha o botão "próximo" de visor.ts: no PDF é a página seguinte; numa
- * sequência, a imagem seguinte. Na última imagem não há próximo.
+ * sequência, a imagem seguinte. Na última imagem e na última página do PDF não
+ * há próximo.
  *
- * Aqui não se sabe quantas páginas o PDF tem: quem corta na última página (ou
- * num PDF que não abriu) é visor.ts, que tem o total contado pela página do
- * visor.
+ * `totalPaginas` é o total do PDF no ar, contado pela página do visor; 0
+ * enquanto ela não respondeu (aí o próximo é a página seguinte).
  */
-export function proximoDoAlvo(alvo: AlvoDoVisor | null, ehPdf: (c: string) => boolean): Proximo | null {
+export function proximoDoAlvo(
+  alvo: AlvoDoVisor | null,
+  ehPdf: (c: string) => boolean,
+  totalPaginas: number
+): Proximo | null {
   if (!alvo) return null
   const atual = alvo.lista[alvo.indice]
   if (!atual) return null
-  if (ehPdf(atual)) return { caminho: atual, pdf: true, pagina: alvo.pagina + 1 }
+  if (ehPdf(atual)) {
+    if (totalPaginas > 0 && alvo.pagina >= totalPaginas) return null
+    return { caminho: atual, pdf: true, pagina: alvo.pagina + 1 }
+  }
   const seguinte = alvo.lista[alvo.indice + 1]
   if (!seguinte) return null
   return { caminho: seguinte, pdf: ehPdf(seguinte), pagina: 1 }

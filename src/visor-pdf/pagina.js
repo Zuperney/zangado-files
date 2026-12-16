@@ -14,6 +14,11 @@ import * as pdfjs from './pdf.min.mjs'
 
 pdfjs.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs'
 
+// Na janela escondida (a do "próximo", com `n` na URL) o requestAnimationFrame
+// roda perto de uma vez por segundo, e o pdf.js desenha em passos dele: a página
+// demorava segundos para ficar pronta.
+if (new URLSearchParams(location.search).has('n')) window.requestAnimationFrame = (f) => setTimeout(f, 0)
+
 let documento = null
 /** O desenho em andamento: cancelado quando chega outra ordem. */
 let tarefa = null

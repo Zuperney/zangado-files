@@ -4,7 +4,7 @@ import { stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { ComandoVisor, EstadoVisor } from '../comum/tipos.js'
-import { ESQUEMA_PDF, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf } from './protocoloPdf.js'
+import { ESQUEMA_PDF, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf, type RespostaPdf } from './protocoloPdf.js'
 import { criarQuadroProximo, proximoDoAlvo, quadroUniforme, type Desenho, type Proximo } from './proximoVisor.js'
 
 /**
@@ -390,50 +390,107 @@ function janelaOculta(): BrowserWindow {
 
 const espera = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
-/** Antes disto, nem dois quadros iguais provam que o PDF terminou de desenhar. */
+/** Antes disto, nem dois quadros iguais provam que a imagem terminou de desenhar. */
 const ESPERA_MINIMA_MS = 700
 /** Dentro do limite do serviço (5 s), com folga para a última foto. */
 const PRAZO_DESENHO_MS = 4000
+/** Depois que a página do PDF avisou: tempo para o desenho chegar à foto. */
+const PRAZO_FOTO_PDF_MS = 1000
+
+interface Foto {
+  url: string
+  /** Uma cor só: nada desenhado ainda, ou uma página em branco. */
+  uniforme: boolean
+}
+
+async function fotografar(janela: BrowserWindow): Promise<Foto | null> {
+  if (janela.isDestroyed()) return null
+  const imagem = await janela.webContents.capturePage(undefined, { stayHidden: true })
+  if (imagem.isEmpty()) return null
+  const reduzida =
+    imagem.getSize().width > LARGURA_PROXIMO ? imagem.resize({ width: LARGURA_PROXIMO, quality: 'good' }) : imagem
+  const { width, height } = reduzida.getSize()
+  return {
+    url: `data:image/jpeg;base64,${reduzida.toJPEG(70).toString('base64')}`,
+    uniforme: quadroUniforme(reduzida.toBitmap(), width, height)
+  }
+}
 
 /**
- * Carrega o próximo na janela escondida e tira a foto. A página não avisa esta
- * janela quando terminou de desenhar, então vale como pronto só depois da
- * espera mínima, com duas fotos seguidas iguais e que não sejam de uma cor só
- * (página ainda em branco ou só o preto). Sem isso até o prazo, devolve a
- * última foto marcada como incompleta: aparece, mas não fica guardada.
+ * O PDF na janela escondida: a página avisa pelo título quando terminou de
+ * desenhar. Sem resposta no prazo, com erro, ou pedida além da última página,
+ * fica sem prévia.
+ */
+async function renderizarPdf(janela: BrowserWindow, p: Proximo): Promise<Desenho | null> {
+  // Sempre uma carga nova (o `n` muda a URL), para a foto começar do preto e
+  // não pegar a página anterior parada.
+  docOculta = registrarPdf(docOculta, p.caminho, await assinaturaDe(p.caminho))
+  cargaOculta += 1
+  const pedido = cargaOculta
+  let ouvir: (evento: unknown, titulo: string) => void = () => {}
+  let relogio: ReturnType<typeof setTimeout> | undefined
+  const resposta = new Promise<RespostaPdf | null>((resolve) => {
+    ouvir = (_evento, titulo) => {
+      const r = lerRespostaPdf(titulo)
+      if (r?.pedido === pedido) resolve(r)
+    }
+    relogio = setTimeout(() => resolve(null), PRAZO_DESENHO_MS)
+  })
+  janela.webContents.on('page-title-updated', ouvir)
+  try {
+    const url = urlDaPaginaPdf(docOculta.id, p.pagina, pedido, String(pedido))
+    // Interrompido: outro pedido assumiu a janela.
+    if (!(await carregar(janela, janela.loadURL(url)))) return null
+    const r = await resposta
+    if (!r || r.erro || r.pagina !== p.pagina || pedido !== cargaOculta) return null
+  } finally {
+    clearTimeout(relogio)
+    if (!janela.isDestroyed()) janela.webContents.removeListener('page-title-updated', ouvir)
+  }
+
+  const inicio = Date.now()
+  let ultima: Foto | null = null
+  while (Date.now() - inicio < PRAZO_FOTO_PDF_MS) {
+    await espera(100)
+    ultima = (await fotografar(janela)) ?? ultima
+    if (ultima && !ultima.uniforme) return { url: ultima.url, completo: true }
+  }
+  // Página em branco de verdade: aparece, mas não fica guardada.
+  return ultima ? { url: ultima.url, completo: false } : null
+}
+
+/**
+ * Carrega o próximo na janela escondida e tira a foto. A página das imagens não
+ * avisa quando terminou de desenhar, então vale como pronto só depois da espera
+ * mínima, com duas fotos seguidas iguais e que não sejam de uma cor só. Sem
+ * isso até o prazo, devolve a última foto marcada como incompleta: aparece, mas
+ * não fica guardada.
  */
 async function renderizarProximo(p: Proximo): Promise<Desenho | null> {
   const janela = janelaOculta()
+  if (p.pdf) return renderizarPdf(janela, p)
+
   const inicio = Date.now()
-  // PDF: sempre uma carga nova (o `n` muda a URL), para a foto começar do
-  // preto e a conferência abaixo não pegar a página anterior parada.
-  if (p.pdf) docOculta = registrarPdf(docOculta, p.caminho, await assinaturaDe(p.caminho))
-  else docOculta = soltarPdf(docOculta)
-  cargaOculta += 1
-  const carregou = docOculta
-    ? await carregar(janela, janela.loadURL(urlDaPaginaPdf(docOculta.id, p.pagina, cargaOculta, String(cargaOculta))))
-    : await carregar(janela, janela.loadFile(await garantirPagina(), { query: { arquivo: pathToFileURL(p.caminho).href } }))
+  docOculta = soltarPdf(docOculta)
+  const pagina = await garantirPagina()
+  const carga = janela.loadFile(pagina, { query: { arquivo: pathToFileURL(p.caminho).href } })
   // Interrompido: outro pedido assumiu a janela.
-  if (!carregou) return null
+  if (!(await carregar(janela, carga))) return null
 
   let anterior: string | null = null
   let ultima: string | null = null
   while (Date.now() - inicio < PRAZO_DESENHO_MS) {
     await espera(250)
     if (janela.isDestroyed()) return null
-    const imagem = await janela.webContents.capturePage(undefined, { stayHidden: true })
-    if (imagem.isEmpty()) continue
-    const reduzida =
-      imagem.getSize().width > LARGURA_PROXIMO ? imagem.resize({ width: LARGURA_PROXIMO, quality: 'good' }) : imagem
-    const url = `data:image/jpeg;base64,${reduzida.toJPEG(70).toString('base64')}`
-    ultima = url
-    const { width, height } = reduzida.getSize()
-    if (quadroUniforme(reduzida.toBitmap(), width, height)) {
+    const foto = await fotografar(janela)
+    if (!foto) continue
+    ultima = foto.url
+    if (foto.uniforme) {
       anterior = null
       continue
     }
-    if (url === anterior && Date.now() - inicio >= ESPERA_MINIMA_MS) return { url, completo: true }
-    anterior = url
+    if (foto.url === anterior && Date.now() - inicio >= ESPERA_MINIMA_MS) return { url: foto.url, completo: true }
+    anterior = foto.url
   }
   return ultima ? { url: ultima, completo: false } : null
 }
@@ -478,12 +535,10 @@ function travarNavegacao(janela: BrowserWindow): void {
 const servicoProximo = criarQuadroProximo({
   proximo: () => {
     if (!visor || visor.isDestroyed()) return null
-    const p = proximoDoAlvo(alvo, ehPdf)
-    // Na última página do PDF não há próximo; num PDF que não abriu, também não.
     const doc = docNoAr()
-    if (p?.pdf && p.caminho === doc?.caminho && (doc.erro !== null || (doc.total > 0 && p.pagina > doc.total))) {
-      return null
-    }
+    const p = proximoDoAlvo(alvo, ehPdf, doc?.total ?? 0)
+    // Num PDF que não abriu também não há próximo.
+    if (p?.pdf && p.caminho === doc?.caminho && doc.erro !== null) return null
     return p
   },
   renderizar: renderizarProximo

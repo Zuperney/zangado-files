@@ -141,6 +141,28 @@ function useQuadroProximo(): { tipo: 'carregando' } | { tipo: 'quadro'; url: str
 }
 
 /**
+ * O total de páginas e o erro do PDF vêm da página do telão, que responde
+ * depois de o comando já ter voltado: com um PDF no ar, o estado é relido.
+ */
+function useEstadoDoPdf(ehPdf: boolean): void {
+  useEffect(() => {
+    if (!ehPdf) return
+    let vivo = true
+    const relogio = setInterval(() => {
+      void window.zangado.visorEstado().then((novo) => {
+        const velho = usarLoja.getState().visor
+        const mudou = (Object.keys(novo) as (keyof typeof novo)[]).some((k) => novo[k] !== velho[k])
+        if (vivo && mudou) usarLoja.setState({ visor: novo })
+      })
+    }, INTERVALO_MS)
+    return () => {
+      vivo = false
+      clearInterval(relogio)
+    }
+  }, [ehPdf])
+}
+
+/**
  * Com PDF ou imagem no visor, o cartão vira o modo apresentador que esses
  * formatos não têm: o que o público vê agora, o que entra no próximo clique e
  * os controles. Fica aqui, na tela do operador, e nunca na janela do telão.
@@ -148,14 +170,23 @@ function useQuadroProximo(): { tipo: 'carregando' } | { tipo: 'quadro'; url: str
 function ApresentadorDoVisor({ atual }: { atual: JSX.Element }): JSX.Element {
   const visor = usarLoja((s) => s.visor)
   const proximo = useQuadroProximo()
+  useEstadoDoPdf(visor.ehPdf)
   const mandar = (c: ComandoVisor): void => void usarLoja.getState().comandarVisor(c)
 
   const ultimaImagem = !visor.ehPdf && visor.indice >= visor.total - 1
-  const posicao = (pdf: boolean, pagina: number, indice: number): string =>
-    pdf ? `página ${pagina}` : visor.total > 1 ? `${indice + 1} de ${visor.total}` : 'imagem'
+  const erro = visor.ehPdf ? visor.erroPdf : null
+  const ultimaPagina = visor.ehPdf && visor.totalPaginas > 0 && visor.pagina >= visor.totalPaginas
+  const posicao = (pdf: boolean, pagina: number, indice: number): string => {
+    if (!pdf) return visor.total > 1 ? `${indice + 1} de ${visor.total}` : 'imagem'
+    return visor.totalPaginas > 0 ? `página ${pagina} de ${visor.totalPaginas}` : `página ${pagina}`
+  }
 
   let quadroProximo: JSX.Element
-  if (ultimaImagem) {
+  if (erro) {
+    quadroProximo = <p className="op-slide-aviso">Sem prévia do próximo.</p>
+  } else if (ultimaPagina) {
+    quadroProximo = <p className="op-slide-aviso">Última página. Depois dela não há mais nada.</p>
+  } else if (ultimaImagem) {
     quadroProximo = <p className="op-slide-aviso">Última imagem. Depois dela não há mais nada.</p>
   } else if (proximo.tipo === 'quadro') {
     quadroProximo = (
@@ -178,10 +209,10 @@ function ApresentadorDoVisor({ atual }: { atual: JSX.Element }): JSX.Element {
         </span>
         <div className="op-visor-botoes">
           <button className="btn btn-icone" onClick={() => mandar('anterior')} title="Anterior" aria-label="Anterior">
-            <Icone.Anterior tamanho={15} />
+            <Icone.ChevronEsquerda tamanho={18} />
           </button>
           <button className="btn btn-icone" onClick={() => mandar('proximo')} title="Próximo" aria-label="Próximo">
-            <Icone.Proximo tamanho={15} />
+            <Icone.ChevronDireita tamanho={18} />
           </button>
           <button
             className={`btn ${visor.preto ? 'op-visor-no-preto' : ''}`}
@@ -205,14 +236,24 @@ function ApresentadorDoVisor({ atual }: { atual: JSX.Element }): JSX.Element {
       <div className="op-visor-quadros">
         <div className="op-visor-lado atual">
           <span className="op-visor-legenda">
-            Atual · {visor.preto ? 'no preto' : posicao(visor.ehPdf, visor.pagina, visor.indice)}
+            Atual
+            {visor.preto ? ' · no preto' : !erro && ` · ${posicao(visor.ehPdf, visor.pagina, visor.indice)}`}
           </span>
-          {atual}
+          {erro ? (
+            <p className="op-slide-aviso" role="alert">
+              {erro === 'senha' ? 'Não consegui abrir este PDF: ele tem senha.' : 'Não consegui abrir este PDF.'}
+            </p>
+          ) : (
+            atual
+          )}
         </div>
         <div className="op-visor-lado">
           <span className="op-visor-legenda">
             Próximo
-            {!ultimaImagem && ` · ${posicao(visor.ehPdf, visor.pagina + 1, visor.indice + 1)}`}
+            {!erro &&
+              !ultimaPagina &&
+              !ultimaImagem &&
+              ` · ${posicao(visor.ehPdf, visor.pagina + 1, visor.indice + 1)}`}
           </span>
           {quadroProximo}
         </div>

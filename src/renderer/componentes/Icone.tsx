@@ -103,10 +103,14 @@ export const Icone = {
       <path d="M5 15l7-7 7 7" />
     </svg>
   ),
-  Anterior: ({ tamanho = 13, className }: Props) => (
+  ChevronEsquerda: ({ tamanho = 13, className }: Props) => (
     <svg {...base(tamanho)} className={className} strokeWidth={2.1}>
-      <path d="M18 5l-8 7 8 7" />
-      <path d="M6 5v14" />
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  ),
+  ChevronDireita: ({ tamanho = 13, className }: Props) => (
+    <svg {...base(tamanho)} className={className} strokeWidth={2.1}>
+      <path d="M9 5l7 7-7 7" />
     </svg>
   ),
   Proximo: ({ tamanho = 13, className }: Props) => (
