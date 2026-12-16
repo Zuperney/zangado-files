@@ -10,11 +10,13 @@ import type { Situacao } from '../../comum/situacao'
 export function SituacaoSelo({
   sit,
   comMotivo,
-  proporcao
+  proporcao,
+  conflito
 }: {
   sit: Situacao
   comMotivo?: boolean
   proporcao?: string | null
+  conflito?: string | null
 }): JSX.Element {
   return (
     <div className="situacao" title={sit.motivo ?? undefined}>
@@ -28,7 +30,13 @@ export function SituacaoSelo({
             {proporcao}
           </span>
         )}
+        {conflito && (
+          <span className="sit-selo conflito" title={conflito}>
+            Conflito
+          </span>
+        )}
       </div>
+      {conflito && <span className="sit-motivo">{conflito}</span>}
       {comMotivo && sit.motivo && <span className="sit-motivo">{sit.motivo}</span>}
     </div>
   )

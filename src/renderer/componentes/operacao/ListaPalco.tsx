@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react'
+import { conflitosDeHorario, textoDoConflito } from '../../../comum/horario'
 import { Icone } from '../Icone'
 import { SeloGrupo } from '../SeloGrupo'
 import { usarLoja } from '../../loja'
@@ -24,6 +25,10 @@ function Item({
   const palco = usarLoja((s) => s.palco)
   const preVoos = usarLoja((s) => s.preVoos)
   const instaladas = usarLoja((s) => s.fontesInstaladas)
+  const conflito = usarLoja((s) => {
+    const c = conflitosDeHorario(s.apresentadores).get(p.id)
+    return c ? textoDoConflito(c) : null
+  })
   const sit = situacaoDe(p, preVoos, instaladas)
   const proporcao = proporcaoForaDoPadrao(p, preVoos)
   const t = tempoDaPessoa(p, noPalco, palco, agora)
@@ -42,11 +47,12 @@ function Item({
           noPalco ? 'no palco' : '',
           estourou ? `passou ${t.texto.slice(1)}` : tempo,
           sit.tipo !== 'pronto' ? [sit.rotulo, sit.motivo].filter(Boolean).join(': ') : '',
-          proporcao ? `deck em ${proporcao}` : ''
+          proporcao ? `deck em ${proporcao}` : '',
+          conflito ?? ''
         ]
           .filter(Boolean)
           .join(', ')}
-        title={sit.motivo || p.nome || undefined}
+        title={conflito || sit.motivo || p.nome || undefined}
         onClick={() => usarLoja.getState().selecionar(p.id)}
       >
         <span className="op-item-n">{String(indice + 1).padStart(2, '0')}</span>
@@ -60,7 +66,7 @@ function Item({
             <span className={`nome ${p.nome ? '' : 'sem'}`}>{quem}</span>
             <SeloGrupo p={p} />
           </span>
-          {(sit.tipo !== 'pronto' || proporcao) && (
+          {(sit.tipo !== 'pronto' || proporcao || conflito) && (
             <span className="op-item-selos">
               {sit.tipo !== 'pronto' && (
                 <span className={`sit-selo ${sit.tipo}`}>
@@ -69,6 +75,7 @@ function Item({
                 </span>
               )}
               {proporcao && <span className="sit-selo">{proporcao}</span>}
+              {conflito && <span className="sit-selo conflito">Conflito</span>}
             </span>
           )}
         </span>

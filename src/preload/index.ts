@@ -65,6 +65,12 @@ const api: ZangadoApi = {
   },
 
   passador: (comando) => ipcRenderer.invoke('passador', comando),
+  cueLendo: () => ipcRenderer.invoke('cue-lendo'),
+  aoCue(cb) {
+    const ouvinte = (_e: unknown, lado: 'proximo' | 'anterior'): void => cb(lado)
+    ipcRenderer.on('cue', ouvinte)
+    return () => ipcRenderer.off('cue', ouvinte)
+  },
   aoVisorMudar(cb) {
     const ouvinte = (_e: unknown, estado: Parameters<typeof cb>[0]): void => cb(estado)
     ipcRenderer.on('visor-mudou', ouvinte)

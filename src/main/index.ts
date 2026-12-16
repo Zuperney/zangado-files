@@ -12,6 +12,7 @@ import { criarLimitador, estadosPorArquivo } from './avisoDePreparo.js'
 import { criarPreparador, type Preparador } from './preparoPdf.js'
 import { criarLeitorPdf, preVooDeErroPdf, preVooDePdf } from './analisePdf.js'
 import * as monitor from './monitor/servidor.js'
+import { lendoTeclas, ouvirTeclas, pararDeOuvirTeclas } from './ouvidoTeclas.js'
 import { comandoDaTecla, destinoDoPassador, type TeclaDoPassador } from '../comum/passador.js'
 import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, criarCapturaAoVivo } from './capturaTela.js'
 import {
@@ -76,6 +77,7 @@ function criarJanela(): void {
   janela.on('closed', () => {
     fecharVisor()
     encerrarLeituras()
+    pararDeOuvirTeclas()
     janela = null
   })
 
@@ -292,6 +294,10 @@ function registrarIpc(): void {
     }
   }
   ipcMain.handle('passador', (_e, comando: TeclaDoPassador) => passar(comando))
+  ipcMain.handle('cue-lendo', () => lendoTeclas())
+  ouvirTeclas((lado) => {
+    if (janela && !janela.isDestroyed()) janela.webContents.send('cue', lado)
+  })
   definirTeclaDoTelao((tecla) => {
     const comando = comandoDaTecla(tecla)
     if (comando) void passar(comando)

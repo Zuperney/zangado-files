@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { conflitosDeHorario } from '../../comum/horario'
 import { hhmm, usarLoja } from '../loja'
 import { situacaoDe } from '../../comum/situacao'
 
@@ -26,6 +27,7 @@ export function LinhaDoTempo({ className }: { className?: string }): JSX.Element
 
   const blocos = useMemo(() => {
     const saida: Bloco[] = []
+    const conflitos = conflitosDeHorario(apresentadores)
 
     apresentadores.forEach((p, i) => {
       saida.push({
@@ -35,14 +37,16 @@ export function LinhaDoTempo({ className }: { className?: string }): JSX.Element
         intervalo: false,
         nome: p.nome || 'Sem nome',
         meta: `${hhmm(p.inicioMin)} · ${p.duracaoMin}'`,
-        classe:
+        classe: [
           i === indice
             ? 'agora'
             : i < indice
               ? 'passou'
               : situacaoDe(p, preVoos, instaladas).tipo === 'problema'
                 ? 'fora'
-                : ''
+                : '',
+          conflitos.has(p.id) ? 'conflito' : ''
+        ].join(' ')
       })
 
       const seguinte = apresentadores[i + 1]

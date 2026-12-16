@@ -30,3 +30,17 @@ export function destinoDoPassador(visorDesde: number | null, showDesde: number |
   if (visorDesde === null) return showDesde === null ? null : 'powerpoint'
   return showDesde !== null && showDesde > visorDesde ? 'powerpoint' : 'visor'
 }
+
+/** Códigos de tecla do Windows (PageUp, PageDown, setas) que acendem o cue. */
+const CUE_POR_CODIGO: Record<number, 'proximo' | 'anterior'> = {
+  33: 'anterior',
+  34: 'proximo',
+  37: 'anterior',
+  38: 'anterior',
+  39: 'proximo',
+  40: 'proximo'
+}
+
+export function cueDoCodigo(codigo: number): 'proximo' | 'anterior' | null {
+  return CUE_POR_CODIGO[codigo] ?? null
+}

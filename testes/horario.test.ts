@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { conflitosDeHorario } from '../src/comum/horario.ts'
 import { ordenarPorInicio } from '../src/comum/horario.ts'
 import type { Apresentador } from '../src/comum/tipos.ts'
 
@@ -53,4 +54,19 @@ test('a lista de entrada não é alterada', () => {
   const lista = [p('a', 600), p('b', 540)]
   ordenarPorInicio(lista, { indice: 0, entrouEm: null })
   assert.deepEqual(lista.map((x) => x.id), ['a', 'b'])
+})
+
+const h = (id: string, inicioMin: number, duracaoMin: number) => ({ id, nome: id.toUpperCase(), inicioMin, duracaoMin })
+
+test('conflitosDeHorario: quem começa antes de o anterior terminar', () => {
+  const c = conflitosDeHorario([h('a', 600, 30), h('b', 615, 30), h('c', 645, 30)])
+  assert.deepEqual([...c], [['b', { comNome: 'A', minutos: 15 }]])
+})
+
+test('conflitosDeHorario: mesmo horário conflita; um longo cobre vários; a ordem da lista não importa', () => {
+  assert.equal(conflitosDeHorario([h('a', 600, 30), h('b', 600, 30)]).get('b')?.minutos, 30)
+  const c = conflitosDeHorario([h('c', 640, 10), h('a', 600, 90), h('b', 610, 10)])
+  assert.deepEqual(c.get('b'), { comNome: 'A', minutos: 80 })
+  assert.deepEqual(c.get('c'), { comNome: 'A', minutos: 50 })
+  assert.equal(c.has('a'), false)
 })

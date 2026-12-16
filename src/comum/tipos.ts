@@ -356,6 +356,10 @@ export interface ZangadoApi {
   visorEstado(): Promise<EstadoVisor>
   /** Tecla do passador de slides: vai para o visor ou para o PowerPoint. */
   passador(comando: 'proximo' | 'anterior' | 'preto'): Promise<void>
+  /** Um toque nas setas ou em PageUp/PageDown, com qualquer programa em foco. */
+  aoCue(cb: (lado: 'proximo' | 'anterior') => void): () => void
+  /** O ajudante que lê essas teclas está de pé? */
+  cueLendo(): Promise<boolean>
   /** O visor mudou por uma tecla do passador. Devolve a função de cancelar. */
   aoVisorMudar(cb: (estado: EstadoVisor) => void): () => void
   /**

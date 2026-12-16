@@ -2493,3 +2493,66 @@
   flex-shrink: 0;
   color: var(--texto);
 }
+
+/* Conflito de horários: aviso de tempo, não erro (laranja, como o estouro). */
+.sit-selo.conflito {
+  color: var(--laranja);
+  border-color: var(--laranja);
+}
+.bloco.conflito {
+  border-color: var(--laranja);
+  border-left-width: 4px;
+  background-image: repeating-linear-gradient(135deg, rgba(255, 143, 77, 0.16) 0 6px, transparent 6px 12px);
+}
+
+/* Cue light: as duas luzes do aparelho, vermelha para voltar e verde para avançar. */
+.cue-light {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cue-luz {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 8px;
+  border: 2px solid;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cue-seta {
+  font-size: 20px;
+}
+.cue-luz.anterior {
+  color: var(--vermelho-claro);
+  border-color: var(--vermelho-borda);
+  background: var(--vermelho-fundo);
+}
+.cue-luz.proximo {
+  color: var(--verde);
+  border-color: var(--verde-borda);
+  background: var(--verde-fundo);
+}
+.cue-luz.acesa {
+  color: #0b0d12;
+}
+.cue-luz.anterior.acesa {
+  background: var(--vermelho-claro);
+  border-color: var(--vermelho-claro);
+  box-shadow: 0 0 18px var(--vermelho);
+}
+.cue-luz.proximo.acesa {
+  background: var(--verde);
+  border-color: var(--verde);
+  box-shadow: 0 0 18px var(--verde);
+}
+.cue-luz:active {
+  transform: translateY(1px);
+}
+.cue-sem {
+  grid-column: 1 / -1;
+}

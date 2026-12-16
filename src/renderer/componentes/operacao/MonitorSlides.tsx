@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CueLight } from './CueLight'
 import { usarLoja } from '../../loja'
 import { lerMonitor } from '../../../comum/monitor.ts'
 import type { DadosPainel } from '../../../comum/tipos'
@@ -43,6 +44,8 @@ export function MonitorSlides(): JSX.Element {
           </span>
         )}
       </div>
+
+      <CueLight />
 
       {!status.ligado && (
         <div className="mon-desligado">

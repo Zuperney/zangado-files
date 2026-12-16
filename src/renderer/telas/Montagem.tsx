@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { conflitosDeHorario, textoDoConflito } from '../../comum/horario'
 import { Icone } from '../componentes/Icone'
 import { useCallback } from 'react'
 import { ListaArquivos } from '../componentes/ListaArquivos'
@@ -76,6 +77,10 @@ function LinhaMontagem({
   const aberto = usarLoja((s) => s.aberto === p.id)
   const preVoos = usarLoja((s) => s.preVoos)
   const instaladas = usarLoja((s) => s.fontesInstaladas)
+  const conflito = usarLoja((s) => {
+    const c = conflitosDeHorario(s.apresentadores).get(p.id)
+    return c ? textoDoConflito(c) : null
+  })
   const sit = situacaoDe(p, preVoos, instaladas)
   const grupos = agrupar(p.arquivos)
   const quantosLiberados = liberados(p).length
@@ -173,6 +178,7 @@ function LinhaMontagem({
           sit={sit}
           comMotivo
           proporcao={proporcaoForaDoPadrao(p, preVoos)}
+          conflito={conflito}
         />
 
         <div style={{ display: 'flex', alignItems: 'center' }}>

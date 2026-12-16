@@ -23,3 +23,30 @@ export function ordenarPorInicio(
   })
   return { apresentadores, palco: ancorarPalco(antes, apresentadores, palco), mudaram }
 }
+
+export type Conflito = { comNome: string; minutos: number }
+
+/**
+ * Quem começa antes de alguém que já estava falando terminar (inclusive no mesmo
+ * horário). Compara com o que termina mais tarde entre os anteriores, então uma
+ * fala longa aparece contra todos os que ela cobre. É só aviso.
+ */
+export function conflitosDeHorario(
+  lista: Pick<Apresentador, 'id' | 'nome' | 'inicioMin' | 'duracaoMin'>[]
+): Map<string, Conflito> {
+  const conflitos = new Map<string, Conflito>()
+  let fim = -Infinity
+  let dono = ''
+  for (const p of [...lista].sort((a, b) => a.inicioMin - b.inicioMin)) {
+    if (p.inicioMin < fim) conflitos.set(p.id, { comNome: dono, minutos: fim - p.inicioMin })
+    if (p.inicioMin + p.duracaoMin > fim) {
+      fim = p.inicioMin + p.duracaoMin
+      dono = p.nome
+    }
+  }
+  return conflitos
+}
+
+export function textoDoConflito(c: Conflito): string {
+  return `Começa ${c.minutos} min antes de ${c.comNome || 'quem vem antes'} terminar`
+}
