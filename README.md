@@ -5,6 +5,8 @@ App desktop, local, offline: você cria o evento, arrasta os arquivos de cada
 palestrante, o app guarda todas as versões e o **Collect Files** copia tudo para
 uma pasta organizada.
 
+Para usar o app: [INSTALACAO.md](INSTALACAO.md) e [MANUAL.md](MANUAL.md).
+
 Documentos do projeto:
 
 - [ESPECIFICACAO.md](ESPECIFICACAO.md) — o conceito e as decisões
@@ -31,6 +33,8 @@ e do `esbuild` precisam rodar — são eles que baixam os binários da plataform
 ```bash
 npm approve-scripts electron esbuild && npm rebuild electron esbuild
 ```
+
+Para gerar o instalador e o portátil em `dist/`: `npm run dist`.
 
 Outros comandos: `npm test`, `npm run typecheck`, `npm run build`, `npm start` (roda o build).
 
@@ -286,7 +290,9 @@ Os números de palco da API e do Companion são a posição na lista, então qua
 horários de início reorganizam a lista eles passam a apontar para outra pessoa (as
 variáveis enviadas ao Companion se atualizam sozinhas).
 
-Ainda não: empacotar o instalador e o pré-voo aparecer na montagem.
+A versão 1.0.0 sai como instalador e portátil para Windows (`npm run dist`).
+
+Ainda não: assinatura digital do instalador.
 Ver [ANALISE.md](ANALISE.md) §4.
 
 ## Sobre o monitor

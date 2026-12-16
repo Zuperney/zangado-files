@@ -1,6 +1,6 @@
 {
   "name": "zangado-files",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Organizador de arquivos de apresentadores para operação audiovisual de eventos",
   "main": "./out/main/index.js",
   "private": true,
@@ -35,5 +35,41 @@
   },
   "dependencies": {
     "yauzl": "^3.4.0"
+  },
+  "author": "Zuperney",
+  "build": {
+    "appId": "br.com.zuperney.zangadofiles",
+    "productName": "Zangado Files",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Zangado-Files-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Zangado-Files-Portatil-${version}.${ext}"
+    }
   }
 }
