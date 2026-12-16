@@ -354,6 +354,12 @@ export interface ZangadoApi {
    * 'pausada': a janela do operador está minimizada e nada foi capturado.
    */
   quadroAoVivo(): Promise<{ url: string } | { motivo: 'uma-tela' | 'falha' | 'pausada' }>
+  /**
+   * Foto pequena (data URL JPEG) do que entra se o operador apertar "próximo"
+   * no visor: a página seguinte do PDF ou a imagem seguinte. `null` com o visor
+   * fechado, na última imagem ou se não deu para desenhar. Nada vai para o disco.
+   */
+  quadroProximo(): Promise<{ url: string } | null>
   /** Assina os comandos que chegam pela rede. Devolve a função de cancelar. */
   aoComando(cb: (c: ComandoRemoto) => void): () => void
 }

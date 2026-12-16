@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { ComandoVisor, EstadoVisor } from '../comum/tipos.js'
+import { criarQuadroProximo, proximoDoAlvo, type Proximo } from './proximoVisor.js'
 
 /**
  * O visor: uma janela preta, sem moldura, em tela cheia no segundo monitor.
@@ -97,14 +98,22 @@ async function pintar(): Promise<void> {
     // tela do público, e `page` é o que faz a página virar: o leitor é uma
     // origem interna e fechada, sem script nosso lá dentro. Cada virada é uma
     // navegação — determinística, e o número da página é nosso, não um palpite.
-    const url = `${pathToFileURL(caminho).href}#toolbar=0&navpanes=0&view=Fit&page=${alvo.pagina}`
-    await visor.loadURL(url)
+    await visor.loadURL(urlDoPdf(caminho, alvo.pagina))
     return
   }
 
   await visor.loadFile(await garantirPagina(), {
     query: { arquivo: pathToFileURL(caminho).href }
   })
+}
+
+/**
+ * O `?pagina=` não chega ao leitor; está ali para cada página ser outra URL.
+ * Se só o `#page=` mudasse, a navegação ficaria no mesmo documento e o leitor
+ * do Chromium continuaria parado na página antiga.
+ */
+function urlDoPdf(caminho: string, pagina: number): string {
+  return `${pathToFileURL(caminho).href}?pagina=${pagina}#toolbar=0&navpanes=0&view=Fit&page=${pagina}`
 }
 
 export function estadoVisor(): EstadoVisor {
@@ -150,6 +159,7 @@ export async function abrirVisor(lista: string[], indice = 0): Promise<EstadoVis
     visor.on('closed', () => {
       visor = null
       alvo = null
+      fecharOculta()
     })
     visor.once('ready-to-show', () => visor?.showInactive())
   }
@@ -207,8 +217,92 @@ export async function quadroDoVisor(largura: number): Promise<string | null> {
   return `data:image/jpeg;base64,${reduzida.toJPEG(70).toString('base64')}`
 }
 
+/**
+ * A janela que desenha o "próximo": nunca aparece, e tem a proporção da tela do
+ * público para o PDF caber igual ao telão. É criada no primeiro pedido,
+ * reaproveitada e fechada junto com o visor. Mesmas travas do visor: sem
+ * preload, sem IPC, só carrega a URL que o main manda.
+ */
+let oculta: BrowserWindow | null = null
+const LARGURA_PROXIMO = 480
+
+function janelaOculta(): BrowserWindow {
+  if (oculta && !oculta.isDestroyed()) return oculta
+  const tela = telaDoPublico() ?? screen.getPrimaryDisplay()
+  const largura = 960
+  const altura = Math.max(1, Math.round((largura * tela.bounds.height) / Math.max(1, tela.bounds.width)))
+  oculta = new BrowserWindow({
+    width: largura,
+    height: altura,
+    show: false,
+    frame: false,
+    skipTaskbar: true,
+    focusable: false,
+    backgroundColor: '#000000',
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      plugins: true,
+      // Escondida, o Chromium pararia de desenhar; aqui desenhar é o trabalho.
+      backgroundThrottling: false
+    }
+  })
+  oculta.on('closed', () => {
+    oculta = null
+  })
+  return oculta
+}
+
+const espera = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * Carrega o próximo na janela escondida e tira a foto. O leitor de PDF não
+ * avisa quando terminou de desenhar, então a foto se repete até duas seguidas
+ * saírem iguais (ou acabarem as tentativas, e vale a última).
+ */
+async function renderizarProximo(p: Proximo): Promise<string | null> {
+  const janela = janelaOculta()
+  if (p.pdf) await janela.loadURL(urlDoPdf(p.caminho, p.pagina))
+  else await janela.loadFile(await garantirPagina(), { query: { arquivo: pathToFileURL(p.caminho).href } })
+
+  let anterior: string | null = null
+  for (let tentativa = 0; tentativa < 8; tentativa++) {
+    await espera(tentativa === 0 ? 300 : 250)
+    if (janela.isDestroyed()) return null
+    const imagem = await janela.webContents.capturePage(undefined, { stayHidden: true })
+    if (imagem.isEmpty()) continue
+    const reduzida =
+      imagem.getSize().width > LARGURA_PROXIMO ? imagem.resize({ width: LARGURA_PROXIMO, quality: 'good' }) : imagem
+    const url = `data:image/jpeg;base64,${reduzida.toJPEG(70).toString('base64')}`
+    if (url === anterior) return url
+    anterior = url
+  }
+  return anterior
+}
+
+const servicoProximo = criarQuadroProximo({
+  proximo: () => (visor && !visor.isDestroyed() ? proximoDoAlvo(alvo, ehPdf) : null),
+  renderizar: renderizarProximo
+})
+
+/**
+ * Foto do que entra se o operador apertar "próximo", ou `null` se não há
+ * (visor fechado, última imagem da sequência) ou não deu para desenhar.
+ */
+export function quadroProximo(): Promise<{ url: string } | null> {
+  return servicoProximo.pedir()
+}
+
+function fecharOculta(): void {
+  servicoProximo.esquecer()
+  if (oculta && !oculta.isDestroyed()) oculta.destroy()
+  oculta = null
+}
+
 export function fecharVisor(): void {
   if (visor && !visor.isDestroyed()) visor.destroy()
   visor = null
   alvo = null
+  fecharOculta()
 }

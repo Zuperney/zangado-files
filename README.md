@@ -166,28 +166,46 @@ prioridade: **Sem arquivo** (nada foi trazido), **Nada liberado** (há arquivo,
 mas nenhum liberado), **Problema no arquivo** (o pré-voo achou falha, como fonte
 faltando), **Falta copiar** (liberado, ainda fora do collect) e **Pronto**.
 
-**A Operação mostra o palco primeiro e a lista depois.** No alto, o cartão **No
-palco** traz o nome de quem está falando, o horário, os arquivos liberados e o
-tempo restante em letra grande, com uma barra de progresso. Se a pessoa passa do
-tempo, o contador vira `+MM:SS` em **laranja** com o texto "passou do tempo" e a
-barra fica cheia: estourar o tempo não é erro, então não é vermelho. Quem ainda
-não começou aparece como "A entrar", com a duração inteira apagada e o botão
-**Começar**. O cartão **A seguir** mostra os arquivos de quem vem e o
-botão **Chamar \<nome\>**, além de **Voltar** para o anterior; na última
-apresentação do dia ele avisa isso e não oferece "Chamar". Se quem vem tem
-problema ou está sem arquivo, o cartão mostra o aviso, mas o "Chamar" continua
-funcionando — a decisão é do operador. Abaixo, a lista usa a mesma coluna
-**Situação** da Montagem, e cada linha que não está no palco tem **Pôr no
-palco**. A faixa vermelha de collect saiu da Operação: o problema agora aparece
-na Situação ("Falta copiar") e no botão **Collect Files (N)**, que mostra
-quantos arquivos faltam copiar.
+**A Operação é um painel.** No alto, a linha do tempo do dia e os botões
+**Iniciar evento** e **Reiniciar**. À esquerda, a lista enxuta: número, nome e o
+tempo de cada um (restante, `+MM:SS` em **laranja** quando estoura, ou a duração
+prevista de quem ainda não falou), com o ponto e a borda âmbar em quem está no
+palco. Clicar numa pessoa, ou andar com as setas, só a **seleciona**: os cartões
+mostram os arquivos e as informações dela, mas o palco, o monitor e o telão não
+mudam — pôr no palco é sempre um botão. No meio, o **slide ao vivo**; à direita,
+o **monitor de slides**; embaixo, o **cronômetro** (Começar, Continuar, Chamar
+\<próximo\>, Pôr no palco), os **arquivos** de quem está selecionado e a faixa de
+**informações** (slides, proporção, vídeo, tamanho, criado em). Estourar o tempo
+não é erro, então não é vermelho; vermelho fica só para erro.
 
-**O cronômetro de palco começa no comando, não na abertura do app.** O primeiro
-apresentador do dia já nasce apontado no índice 0 sem nunca ter passado por um
-comando — e por isso era o único que nunca ganhava cronômetro. Hoje o cartão **No
-palco** mostra "A entrar" com um botão **Começar**, que liga o relógio. Com o
-relógio andando, pôr no palco quem já está falando não faz nada: zerar o tempo
-dele por um clique sem querer seria pior que o problema.
+**O tempo é de cada pessoa, não do palco.** Cada apresentador guarda o tempo que
+já usou (`usadoMs`, regra pura em `src/comum/palco.ts` e `src/comum/tempo.ts`).
+Trocar de palco guarda o tempo de quem sai; voltar a quem já falou continua de
+onde parou; remover quem está no palco guarda o tempo dele (e o **Desfazer**
+devolve); reordenar por horário não passa tempo de uma pessoa para outra. O
+relógio começa no comando, não na abertura do app: quem está no palco sem ter
+começado aparece "A entrar" com **Começar**, e com o relógio andando pôr no palco
+quem já está falando não faz nada. A TV do backstage mostra o mesmo tempo.
+
+**Iniciar e Reiniciar.** **Iniciar evento** liga o relógio de quem está no
+palco (o botão vira "Evento em andamento"). **Reiniciar** zera os tempos de
+todos e devolve o palco ao primeiro da lista, parado, mas pergunta
+antes: um clique sem querer no meio do evento apagaria o dia. A caixa abre com o
+foco em **Cancelar**, Esc fecha e o Tab não sai dela.
+
+**O slide ao vivo é uma foto da tela do público.** `src/main/capturaTela.ts`
+pede ao processo principal uma foto pequena (~480 px, JPEG, no máximo 2 por
+segundo) só enquanto a Operação está aberta e a janela não está minimizada. Com
+o visor aberto a foto é da própria janela dele; senão é da outra tela (o
+PowerPoint em apresentação), nunca da tela do operador. Com um monitor só, o
+cartão diz isso e não captura nada; com o PowerPoint aberto fora da apresentação
+(pelo monitor OSC), mostra "Nada em apresentação". Nada vai para o disco.
+
+**Com PDF ou imagem no telão, o slide ao vivo vira modo apresentador.** Como o
+modo do apresentador do PowerPoint: **Atual** (o que o público vê, inclusive o
+preto), **Próximo** (o que entra no próximo clique), o número da página ou a
+posição na sequência, e os botões anterior, próximo, **Preto** e **Fechar**. Os
+controles ficam só aí: a Montagem não abre o visor.
 
 **Modo de Exibição Protegido cega o OSC.** Arquivo baixado ou recebido por
 e-mail carrega a marca da web (`Zone.Identifier`) e o PowerPoint o abre num
@@ -208,7 +226,15 @@ ficam na tela do operador. Ela não tem preload nem IPC: só carrega URL, porque
 uma janela que fica na frente do público não precisa de nenhuma via de script.
 A página do PDF vira por navegação (`#page=N`) em vez de tecla simulada — o
 leitor do Chromium é uma origem fechada, e assim o número da página é nosso e
-não um palpite.
+não um palpite. Cada página leva também um `?pagina=N` na URL: mudar só o `#`
+seria navegação no mesmo documento, e o leitor ficava parado na página antiga.
+
+O **Próximo** sai de uma janela escondida (`src/main/proximoVisor.ts` decide o
+que desenhar), aberta no mesmo leitor na página seguinte, reaproveitada e
+fechada junto com o visor; a foto é data URL e não vai para o disco. O leitor
+não diz quantas páginas o PDF tem: na última página, o Próximo repete a última
+(e o contador segue somando se o operador insistir). Numa sequência de imagens,
+a última diz que não há mais nada.
 
 **Fonte embutida não é problema.** O pré-voo lê o `<p:embeddedFontLst>` do
 `presentation.xml` e não avisa sobre fontes que viajam dentro do arquivo. Sem

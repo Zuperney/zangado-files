@@ -9,7 +9,7 @@ import { abreNoPowerPoint, criarMiniaturas } from './fs/miniatura.js'
 import { preVoo } from './fs/previo.js'
 import * as monitor from './monitor/servidor.js'
 import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, criarCapturaAoVivo } from './capturaTela.js'
-import { abrirVisor, comandarVisor, estadoVisor, fecharVisor, quadroDoVisor } from './visor.js'
+import { abrirVisor, comandarVisor, estadoVisor, fecharVisor, quadroDoVisor, quadroProximo } from './visor.js'
 import type { ComandoVisor, Config, ContextoMonitor, EstadoEvento } from '../comum/tipos.js'
 
 /** Quanto tempo sem gerar capas depois que o app abre um deck no PowerPoint. */
@@ -160,6 +160,8 @@ function registrarIpc(): void {
   )
   ipcMain.handle('visor-comando', (_e, comando: ComandoVisor) => comandarVisor(comando))
   ipcMain.handle('visor-estado', () => estadoVisor())
+  // O próximo do PDF (ou da sequência de imagens), pedido só quando o visor muda.
+  ipcMain.handle('quadro-proximo', () => quadroProximo())
 
   // O slide ao vivo da Operação. Uma captura por vez e no máximo 2 por segundo
   // (o serviço garante); com a janela minimizada não captura nada.

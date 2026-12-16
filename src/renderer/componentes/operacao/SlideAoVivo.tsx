@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { usarLoja } from '../../loja'
 import { useDadosDoMonitor } from './MonitorSlides'
+import { Icone } from '../Icone'
+import type { ComandoVisor } from '../../../comum/tipos'
 
 /** Com quadro chegando, um pedido a cada meio segundo; sem, a cada 2 s. */
 const INTERVALO_MS = 500
@@ -75,7 +77,10 @@ export function SlideAoVivo(): JSX.Element {
   }, [ativo])
 
   let conteudo: JSX.Element
-  if (!emApresentacao) {
+  if (visorAberto && (situacao.tipo === 'procurando' || situacao.tipo === 'uma-tela')) {
+    // O visor é janela do próprio app: o quadro vem dela mesmo com uma tela só.
+    conteudo = <p className="op-slide-aviso">Carregando…</p>
+  } else if (!emApresentacao) {
     conteudo = <p className="op-slide-aviso">Nada em apresentação.</p>
   } else if (situacao.tipo === 'quadro') {
     conteudo = (
@@ -95,10 +100,123 @@ export function SlideAoVivo(): JSX.Element {
     conteudo = <p className="op-slide-aviso">Procurando a segunda tela…</p>
   }
 
+  if (visorAberto) return <ApresentadorDoVisor atual={conteudo} />
+
   return (
     <section className="op-preview cartao-op" aria-label="Slide atual">
       <span className="rotulo-op">Slide atual</span>
       {conteudo}
+    </section>
+  )
+}
+
+/**
+ * O próximo do visor: pedido ao main só quando o visor muda de página, de
+ * arquivo ou abre — nada de repetir em intervalo, porque o próximo só muda
+ * quando o operador mexe.
+ */
+function useQuadroProximo(): { tipo: 'carregando' } | { tipo: 'quadro'; url: string } | { tipo: 'nenhum' } {
+  const aberto = usarLoja((s) => s.visor.aberto)
+  const caminho = usarLoja((s) => s.visor.caminho)
+  const indice = usarLoja((s) => s.visor.indice)
+  const pagina = usarLoja((s) => s.visor.pagina)
+  const [estado, setEstado] = useState<ReturnType<typeof useQuadroProximo>>({ tipo: 'carregando' })
+
+  useEffect(() => {
+    if (!aberto) return
+    let vivo = true
+    setEstado({ tipo: 'carregando' })
+    window.zangado
+      .quadroProximo()
+      .catch(() => null)
+      .then((r) => {
+        if (vivo) setEstado(r ? { tipo: 'quadro', url: r.url } : { tipo: 'nenhum' })
+      })
+    return () => {
+      vivo = false
+    }
+  }, [aberto, caminho, indice, pagina])
+
+  return estado
+}
+
+/**
+ * Com PDF ou imagem no visor, o cartão vira o modo apresentador que esses
+ * formatos não têm: o que o público vê agora, o que entra no próximo clique e
+ * os controles. Fica aqui, na tela do operador, e nunca na janela do telão.
+ */
+function ApresentadorDoVisor({ atual }: { atual: JSX.Element }): JSX.Element {
+  const visor = usarLoja((s) => s.visor)
+  const proximo = useQuadroProximo()
+  const mandar = (c: ComandoVisor): void => void usarLoja.getState().comandarVisor(c)
+
+  const ultimaImagem = !visor.ehPdf && visor.indice >= visor.total - 1
+  const posicao = (pdf: boolean, pagina: number, indice: number): string =>
+    pdf ? `página ${pagina}` : visor.total > 1 ? `${indice + 1} de ${visor.total}` : 'imagem'
+
+  let quadroProximo: JSX.Element
+  if (ultimaImagem) {
+    quadroProximo = <p className="op-slide-aviso">Última imagem. Depois dela não há mais nada.</p>
+  } else if (proximo.tipo === 'quadro') {
+    quadroProximo = (
+      <div className="op-slide-quadro">
+        <img src={proximo.url} alt="Próximo slide" />
+      </div>
+    )
+  } else if (proximo.tipo === 'nenhum') {
+    quadroProximo = <p className="op-slide-aviso">Sem prévia do próximo.</p>
+  } else {
+    quadroProximo = <p className="op-slide-aviso">Carregando…</p>
+  }
+
+  return (
+    <section className="op-preview op-visor cartao-op" aria-label="No telão">
+      <div className="op-visor-topo">
+        <span className="rotulo-op">No telão</span>
+        <span className="op-visor-nome" title={visor.nome}>
+          {visor.nome}
+        </span>
+        <div className="op-visor-botoes">
+          <button className="btn btn-icone" onClick={() => mandar('anterior')} title="Anterior" aria-label="Anterior">
+            <Icone.Anterior tamanho={15} />
+          </button>
+          <button className="btn btn-icone" onClick={() => mandar('proximo')} title="Próximo" aria-label="Próximo">
+            <Icone.Proximo tamanho={15} />
+          </button>
+          <button
+            className={`btn ${visor.preto ? 'op-visor-no-preto' : ''}`}
+            onClick={() => mandar('preto')}
+            aria-pressed={visor.preto}
+            title={visor.preto ? 'Voltar a mostrar o arquivo no telão' : 'Apagar o telão sem fechar o arquivo'}
+          >
+            {visor.preto ? 'No preto' : 'Preto'}
+          </button>
+          <button className="btn" onClick={() => mandar('fechar')} title="Fechar o visor">
+            <Icone.Fechar tamanho={13} />
+            Fechar
+          </button>
+        </div>
+      </div>
+
+      {!visor.noSegundoMonitor && (
+        <p className="op-visor-nota">Só um monitor: o arquivo abriu numa janela, sem tela cheia.</p>
+      )}
+
+      <div className="op-visor-quadros">
+        <div className="op-visor-lado atual">
+          <span className="op-visor-legenda">
+            Atual · {visor.preto ? 'no preto' : posicao(visor.ehPdf, visor.pagina, visor.indice)}
+          </span>
+          {atual}
+        </div>
+        <div className="op-visor-lado">
+          <span className="op-visor-legenda">
+            Próximo
+            {!ultimaImagem && ` · ${posicao(visor.ehPdf, visor.pagina + 1, visor.indice + 1)}`}
+          </span>
+          {quadroProximo}
+        </div>
+      </div>
     </section>
   )
 }

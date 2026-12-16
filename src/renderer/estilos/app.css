@@ -1606,14 +1606,6 @@
   color: var(--texto-medio);
 }
 
-/* O visor tem faixa própria, em azul, para não competir com o âmbar do palco:
-   são duas coisas independentes e podem estar no ar ao mesmo tempo. */
-.barra-visor {
-  background: var(--azul-fundo);
-  border-color: var(--azul-borda);
-  margin-top: 8px;
-}
-
 /* Trecho de slides: um deck dividido entre vários apresentadores. Fica discreto
    porque o caso comum é não ter trecho nenhum — vazio quer dizer deck inteiro. */
 .linha-compartilhada {
@@ -1819,11 +1811,6 @@
 .op-botoes .btn {
   height: 44px;
 }
-/* A faixa do visor já ganha o espaço do gap do painel. */
-.painel.op .barra-visor {
-  margin-top: 0;
-}
-
 /* Lista à esquerda; slide e monitor em cima; cronômetro e arquivos embaixo;
    a faixa de informações no pé. O slide é quem cede altura. */
 .op-grade {
@@ -2097,6 +2084,81 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* Visor aberto: o cartão do slide vira modo apresentador (atual, próximo e os
+   controles). Borda azul porque o visor é independente do palco (âmbar): os
+   dois podem estar no ar ao mesmo tempo. */
+.op-visor {
+  border-color: var(--azul-borda);
+}
+.op-visor-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.op-visor-topo .rotulo-op {
+  color: var(--azul-texto);
+  flex-shrink: 0;
+}
+.op-visor-nome {
+  flex: 1 1 80px;
+  min-width: 0;
+  font-family: var(--fonte-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.op-visor-botoes {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.op-visor-botoes .btn:not(.btn-icone) {
+  height: 40px;
+}
+/* "No preto" ligado: azul de modo ativo, não vermelho (vermelho é só erro). */
+.op-visor-no-preto {
+  background: var(--azul-fundo);
+  border-color: var(--azul-borda);
+  color: var(--azul-texto);
+}
+.op-visor-nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-medio);
+}
+/* Atual maior, próximo menor, lado a lado, como no modo apresentador. */
+.op-visor-quadros {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.op-visor-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+.op-visor-legenda {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-medio);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-visor-lado.atual .op-visor-legenda {
+  color: var(--texto);
 }
 
 /* ---- lista ---- */
