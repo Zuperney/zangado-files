@@ -1,10 +1,11 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { conferirCaminho, inspecionar } from './fs/caminhos.js'
 import { auditar, caminhoDeAbertura, coletar, raizDoEvento } from './fs/collect.js'
 import { caminhoDoEstado, carregar, salvar } from './fs/estado.js'
 import { fontesInstaladas } from './fs/fontes.js'
+import { criarMiniaturas } from './fs/miniatura.js'
 import { preVoo } from './fs/previo.js'
 import * as monitor from './monitor/servidor.js'
 import { abrirVisor, comandarVisor, estadoVisor, fecharVisor } from './visor.js'
@@ -142,6 +143,18 @@ function registrarIpc(): void {
 
   ipcMain.handle('pre-voo', (_e, arquivoId: string, caminho: string) => preVoo(arquivoId, caminho))
   ipcMain.handle('fontes-instaladas', () => fontesInstaladas())
+
+  // Capa do primeiro slide. O cache fica fora do evento salvo: é só derivado.
+  const miniatura = criarMiniaturas({
+    pastaCache: join(app.getPath('userData'), 'miniaturas'),
+    reduzirImagem: async (caminho, largura) => {
+      const imagem = nativeImage.createFromPath(caminho)
+      if (imagem.isEmpty()) return null
+      const grande = imagem.getSize().width > largura
+      return (grande ? imagem.resize({ width: largura, quality: 'good' }) : imagem).toJPEG(80)
+    }
+  })
+  ipcMain.handle('miniatura', (_e, origem: string) => miniatura(origem))
 
   ipcMain.handle('coletar', (_e, estado: EstadoEvento) => coletar(estado))
   ipcMain.handle('auditar', (_e, estado: EstadoEvento) => auditar(estado))

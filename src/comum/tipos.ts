@@ -321,6 +321,8 @@ export interface ZangadoApi {
   preVoo(arquivoId: string, caminho: string): Promise<PreVoo>
   /** Famílias de fonte deste computador, em minúsculas. `null` se não deu para ler. */
   fontesInstaladas(): Promise<string[] | null>
+  /** Capa do primeiro slide como data URL (JPEG), ou null — aí vale o selo da extensão. */
+  miniatura(origem: string): Promise<string | null>
   monitorIniciar(config: Config): Promise<StatusMonitor>
   monitorParar(): Promise<StatusMonitor>
   monitorStatus(): Promise<StatusMonitor>

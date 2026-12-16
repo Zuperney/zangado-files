@@ -1,0 +1,199 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import {
+  chaveDaMiniatura,
+  criarMiniaturas,
+  miniaturaEmbutida,
+  rodarPowerShell
+} from '../src/main/fs/miniatura.ts'
+import { pptx, pptxComMiniatura } from './fabrica.ts'
+
+/** Começo de um JPEG de verdade: o conteúdo não importa, só que é o mesmo. */
+const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 0xff, 0xd9])
+const EXPORTADA = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 9, 9, 9, 0xff, 0xd9])
+
+let raiz = ''
+before(async () => {
+  raiz = await mkdtemp(join(tmpdir(), 'zangado-miniatura-'))
+})
+after(() => rm(raiz, { recursive: true, force: true }))
+
+const dataUrl = (b: Buffer): string => `data:image/jpeg;base64,${b.toString('base64')}`
+
+test('a chave muda com o tamanho e com a data de modificação', () => {
+  const base = chaveDaMiniatura('D:\\Eventos\\Ana.pptx', 480, 1000)
+  assert.notEqual(base, chaveDaMiniatura('D:\\Eventos\\Ana.pptx', 240, 1000))
+  assert.notEqual(base, chaveDaMiniatura('D:\\Eventos\\Ana.pptx', 480, 1001))
+  assert.notEqual(base, chaveDaMiniatura('D:\\Eventos\\Bia.pptx', 480, 1000))
+  assert.equal(base, chaveDaMiniatura('D:\\Eventos\\Ana.pptx', 480, 1000))
+})
+
+test('a chave é um nome de arquivo seguro mesmo com acento, apóstrofo e &', () => {
+  const chave = chaveDaMiniatura("C:\\Usuários\\D'Ávila & Cia\\deck: 1.pptx", 480, 1.5)
+  assert.match(chave, /^[a-z0-9]+$/)
+})
+
+test('a embutida devolve os bytes de docProps/thumbnail.jpeg', async () => {
+  const caminho = join(raiz, 'com-miniatura.pptx')
+  await writeFile(caminho, pptxComMiniatura(JPEG))
+  assert.deepEqual(await miniaturaEmbutida(caminho), JPEG)
+})
+
+test('a embutida é null quando o deck não tem miniatura', async () => {
+  const caminho = join(raiz, 'sem-miniatura.pptx')
+  await writeFile(caminho, pptx(['Arial']))
+  assert.equal(await miniaturaEmbutida(caminho), null)
+})
+
+test('a embutida é null para arquivo que não é zip', async () => {
+  const caminho = join(raiz, 'falso.pptx')
+  await writeFile(caminho, 'isto não é um zip')
+  assert.equal(await miniaturaEmbutida(caminho), null)
+})
+
+test('a embutida é null para arquivo que sumiu', async () => {
+  assert.equal(await miniaturaEmbutida(join(raiz, 'nao-existe.pptx')), null)
+})
+
+interface Chamadas {
+  exportar: string[]
+  lotes: number[]
+  reduzir: string[]
+}
+
+async function servico(exportar: Buffer | null): Promise<{
+  miniatura: (origem: string) => Promise<string | null>
+  cache: string
+  chamadas: Chamadas
+}> {
+  const cache = await mkdtemp(join(raiz, 'cache-'))
+  const chamadas: Chamadas = { exportar: [], reduzir: [], lotes: [] }
+  const miniatura = criarMiniaturas({
+    pastaCache: cache,
+    reduzirImagem: async (c) => {
+      chamadas.reduzir.push(c)
+      return JPEG
+    },
+    exportarLote: async (origens) => {
+      chamadas.exportar.push(...origens)
+      chamadas.lotes.push(origens.length)
+      return origens.map(() => exportar)
+    }
+  })
+  return { miniatura, cache, chamadas }
+}
+
+test('imagem vira ela mesma reduzida, sem passar pelo PowerPoint nem pelo cache', async () => {
+  const foto = join(raiz, 'foto.PNG')
+  await writeFile(foto, 'png')
+  const { miniatura, cache, chamadas } = await servico(EXPORTADA)
+  assert.equal(await miniatura(foto), dataUrl(JPEG))
+  assert.deepEqual(chamadas.reduzir, [foto])
+  assert.deepEqual(chamadas.exportar, [])
+  assert.deepEqual(await readdir(cache), [])
+})
+
+test('PDF não tem capa', async () => {
+  const pdf = join(raiz, 'deck.pdf')
+  await writeFile(pdf, '%PDF')
+  const { miniatura, chamadas } = await servico(EXPORTADA)
+  assert.equal(await miniatura(pdf), null)
+  assert.deepEqual(chamadas.exportar, [])
+})
+
+test('arquivo que sumiu dá null sem chamar o PowerPoint', async () => {
+  const { miniatura, chamadas } = await servico(EXPORTADA)
+  assert.equal(await miniatura(join(raiz, 'sumiu.pptx')), null)
+  assert.deepEqual(chamadas.exportar, [])
+})
+
+test('a capa exportada vai para o cache e a segunda vez sai dele', async () => {
+  const deck = join(raiz, 'exporta.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  const { miniatura, cache, chamadas } = await servico(EXPORTADA)
+  assert.equal(await miniatura(deck), dataUrl(EXPORTADA))
+  const info = await stat(deck)
+  assert.deepEqual(await readdir(cache), [`${chaveDaMiniatura(deck, 480, info.mtimeMs)}.jpg`])
+  assert.equal(await miniatura(deck), dataUrl(EXPORTADA))
+  assert.deepEqual(chamadas.exportar, [deck])
+})
+
+test('sem exportação usa a embutida, mas não guarda no cache para tentar de novo', async () => {
+  const deck = join(raiz, 'embutida.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  const { miniatura, cache, chamadas } = await servico(null)
+  assert.equal(await miniatura(deck), dataUrl(JPEG))
+  assert.deepEqual(await readdir(cache), [])
+  assert.equal(await miniatura(deck), dataUrl(JPEG))
+  assert.equal(chamadas.exportar.length, 2)
+})
+
+test('sem exportação e sem embutida, null', async () => {
+  const deck = join(raiz, 'nada.pptx')
+  await writeFile(deck, pptx(['Arial']))
+  const { miniatura } = await servico(null)
+  assert.equal(await miniatura(deck), null)
+})
+
+test('exportação que lança erro cai na embutida e o app segue', async () => {
+  const deck = join(raiz, 'erro.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  const cache = await mkdtemp(join(raiz, 'cache-'))
+  const miniatura = criarMiniaturas({
+    pastaCache: cache,
+    reduzirImagem: async () => null,
+    exportarLote: async () => {
+      throw new Error('PowerPoint travou')
+    }
+  })
+  assert.equal(await miniatura(deck), dataUrl(JPEG))
+})
+
+test('pedidos juntos viram um lote só, e o mesmo arquivo pedido duas vezes exporta uma vez', async () => {
+  const decks = await Promise.all(
+    ['a', 'b', 'c'].map(async (n) => {
+      const c = join(raiz, `lote-${n}.pptx`)
+      await writeFile(c, pptx(['Arial']))
+      return c
+    })
+  )
+  const { miniatura, chamadas } = await servico(EXPORTADA)
+  const r = await Promise.all([...decks, decks[0]].map((d) => miniatura(d)))
+  assert.deepEqual(r, [1, 2, 3, 4].map(() => dataUrl(EXPORTADA)))
+  assert.deepEqual(chamadas.lotes, [3])
+})
+
+const noWindows = process.platform === 'win32'
+
+/** PIDs de powershell.exe vivos agora. */
+function pidsDoPowerShell(): Set<number> {
+  const saida = execFileSync('tasklist', ['/FI', 'IMAGENAME eq powershell.exe', '/FO', 'CSV', '/NH'], {
+    encoding: 'latin1'
+  })
+  return new Set(
+    saida
+      .split(/\r?\n/)
+      .map((l) => Number(l.split('","')[1]))
+      .filter((n) => Number.isInteger(n) && n > 0)
+  )
+}
+
+test('o PowerShell recebe os dados por variável de ambiente, não pelo script', { skip: !noWindows }, async () => {
+  const script = '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Write-Output $env:ZANGADO_TESTE'
+  const r = await rodarPowerShell(script,{ ZANGADO_TESTE: "D'Ávila & $(x)" }, 20_000)
+  assert.equal(r.codigo, 0)
+  assert.equal(r.saida.trim(), "D'Ávila & $(x)")
+})
+
+test('PowerShell que trava é encerrado pelo tempo limite e não sobra processo', { skip: !noWindows }, async () => {
+  const inicio = Date.now()
+  const r = await rodarPowerShell('Start-Sleep -Seconds 60', {}, 1500)
+  assert.equal(r.estourou, true)
+  assert.ok(Date.now() - inicio < 15_000)
+  assert.ok(r.pid && r.pid > 0)
+  assert.equal(pidsDoPowerShell().has(r.pid), false)
+})

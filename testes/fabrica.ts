@@ -89,7 +89,7 @@ export function colecao(fontes: Nome[][]): Buffer {
 }
 
 /** Zip sem compressão: é o suficiente para o yauzl ler. */
-function zip(arquivos: Record<string, string>): Buffer {
+function zip(arquivos: Record<string, string | Buffer>): Buffer {
   const locais: Buffer[] = []
   const indice: Buffer[] = []
   let posicao = 0
@@ -142,5 +142,13 @@ export function pptx(fontes: string[], embutidas: string[] = []): Buffer {
     'ppt/_rels/presentation.xml.rels':
       '<Relationships><Relationship Id="rId1" Type="x/slide" Target="slides/slide1.xml"/></Relationships>',
     'ppt/slides/slide1.xml': `<p:sld><a:latin typeface="+mn-lt"/>${runs}</p:sld>`
+  })
+}
+
+/** Um deck com a miniatura que o PowerPoint grava em `docProps/thumbnail.jpeg`. */
+export function pptxComMiniatura(miniatura: Buffer): Buffer {
+  return zip({
+    'ppt/presentation.xml': '<p:presentation><p:sldSz cx="12192000" cy="6858000"/></p:presentation>',
+    'docProps/thumbnail.jpeg': miniatura
   })
 }
