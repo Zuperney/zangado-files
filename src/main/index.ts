@@ -15,6 +15,7 @@ import {
   abrirVisor,
   comandarVisor,
   estadoVisor,
+  encerrarLeituras,
   fecharVisor,
   lerPdfEscondido,
   quadroDoVisor,
@@ -63,6 +64,7 @@ function criarJanela(): void {
   // controle nenhum — e o app nem sairia, porque ainda haveria uma janela viva.
   janela.on('closed', () => {
     fecharVisor()
+    encerrarLeituras()
     janela = null
   })
 
@@ -107,6 +109,8 @@ function registrarIpc(): void {
     },
     capaDePdf: async (caminho) => {
       const r = await leitorPdf.ler(caminho)
+      // Prazo: lança, para a capa ser pedida de novo depois (não vira falha).
+      if (r.erro === 'prazo') throw new Error('prazo')
       return r.erro ? null : r.capa
     }
   })
@@ -291,6 +295,7 @@ if (!travaDeInstancia) {
 
   app.on('before-quit', () => {
     fecharVisor()
+    encerrarLeituras()
     void monitor.parar()
   })
 

@@ -469,3 +469,22 @@ test('abre no PowerPoint: só as extensões de apresentação', () => {
   assert.equal(abreNoPowerPoint('C:\\a\\Deck.pdf'), false)
   assert.equal(abreNoPowerPoint('http://localhost:8080'), false)
 })
+
+test('capa de PDF: gerador que lança (prazo) não fica anotado como falha', async () => {
+  const pdf = join(raiz, 'lento.pdf')
+  await writeFile(pdf, '%PDF-1.7')
+  const cache = await mkdtemp(join(raiz, 'cache-pdf-'))
+  let n = 0
+  const s = criarMiniaturas({
+    pastaCache: cache,
+    reduzirImagem: async () => JPEG,
+    capaDePdf: async () => {
+      n++
+      if (n === 1) throw new Error('prazo')
+      return EXPORTADA
+    }
+  })
+  assert.equal(await s.miniatura(await registro(pdf)), null)
+  assert.deepEqual(await s.miniatura(await registro(pdf)), { url: dataUrl(EXPORTADA), definitiva: true })
+  assert.equal(n, 2)
+})

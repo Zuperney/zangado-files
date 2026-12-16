@@ -593,55 +593,88 @@ export function fecharVisor(): void {
  * Capa e pré-voo do PDF: a mesma página do visor, numa janela escondida própria
  * (uma por leitura, destruída no fim), desenha a página 1 e responde páginas,
  * tamanho, giro e data. A foto da capa é só da área da página. Tudo dentro de
- * `PRAZO_LEITURA_MS`; passou disso, vale como falha. Quem garante uma leitura
+ * `PRAZO_LEITURA_MS`; passou disso, é "prazo" (lê de novo outra vez). Quem garante uma leitura
  * por vez é o leitor de `analisePdf.ts`.
  */
 const PRAZO_LEITURA_MS = 10_000
 
+/** A janela da leitura em andamento, para fechar junto com o app. */
+let leitora: BrowserWindow | null = null
+/** O app está saindo: nenhuma janela nova de leitura. */
+let encerrado = false
+
+/**
+ * Fecha a leitura em andamento e não abre outra: a janela escondida não pode
+ * segurar o app aberto depois que o operador fechou a janela dele.
+ */
+export function encerrarLeituras(): void {
+  encerrado = true
+  if (leitora && !leitora.isDestroyed()) leitora.destroy()
+  leitora = null
+}
+
 export async function lerPdfEscondido(caminho: string, larguraCapa: number): Promise<ResultadoLeituraPdf> {
+  // Saindo: "prazo" para não ficar guardado como falha.
+  if (encerrado) return { erro: 'prazo' }
   const limite = Date.now() + PRAZO_LEITURA_MS
-  const id = randomUUID()
-  registrados.set(id, caminho)
-  const janela = new BrowserWindow({
-    width: 960,
-    height: 540,
-    useContentSize: true,
-    show: false,
-    frame: false,
-    skipTaskbar: true,
-    focusable: false,
-    backgroundColor: '#000000',
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
-  })
-  travarNavegacao(janela)
+  let id = ''
+  let janela: BrowserWindow | null = null
   let relogio: ReturnType<typeof setTimeout> | undefined
   try {
-    const resposta = new Promise<AnalisePdf | ErroPdf>((resolve) => {
-      janela.webContents.on('page-title-updated', (_evento, titulo) => {
+    id = randomUUID()
+    registrados.set(id, caminho)
+    janela = new BrowserWindow({
+      width: 960,
+      height: 540,
+      useContentSize: true,
+      show: false,
+      frame: false,
+      skipTaskbar: true,
+      focusable: false,
+      backgroundColor: '#000000',
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
+    })
+    leitora = janela
+    travarNavegacao(janela)
+    const atual = janela
+    const resposta = new Promise<AnalisePdf | ErroPdf | 'prazo'>((resolve) => {
+      atual.webContents.on('page-title-updated', (_evento, titulo) => {
         const r = lerRespostaPdf(titulo)
         if (!r || r.pedido !== 1) return
         resolve(r.erro ?? lerAnalisePdf(titulo) ?? 'falha')
       })
-      janela.webContents.on('render-process-gone', () => resolve('falha'))
-      relogio = setTimeout(() => resolve('falha'), PRAZO_LEITURA_MS)
+      atual.webContents.on('render-process-gone', () => resolve('falha'))
+      // Fechada no meio (o app saindo): não é defeito do PDF.
+      atual.on('closed', () => resolve('prazo'))
+      relogio = setTimeout(() => resolve('prazo'), PRAZO_LEITURA_MS)
     })
     // A falha da carga aparece como título de erro ou como prazo estourado.
-    janela.loadURL(urlDaPaginaPdf(id, 1, 1, '1', true)).catch(() => undefined)
+    atual.loadURL(urlDaPaginaPdf(id, 1, 1, '1', true)).catch(() => undefined)
     const r = await resposta
     if (typeof r === 'string') return { erro: r }
     const { largura, altura } = tamanhoGirado(r.largura, r.altura, r.giro)
-    const capa = await fotoDaCapa(janela, r.caixa, larguraCapa, limite)
+    // Os dados já lidos valem mesmo se a foto falhar ou travar.
+    const capa = await fotoDaCapa(atual, r.caixa, larguraCapa, limite).catch(() => null)
     return { total: r.total, largura, altura, criadoEm: dataDoPdf(r.criado), capa }
   } finally {
     clearTimeout(relogio)
-    registrados.delete(id)
-    if (!janela.isDestroyed()) janela.destroy()
+    if (id) registrados.delete(id)
+    if (janela && !janela.isDestroyed()) janela.destroy()
+    if (leitora === janela) leitora = null
   }
+}
+
+/** A promessa, ou `null` se ela não chegar até `limite`. */
+function ate<T>(promessa: Promise<T>, limite: number): Promise<T | null> {
+  let relogio: ReturnType<typeof setTimeout> | undefined
+  const prazo = new Promise<null>((r) => (relogio = setTimeout(() => r(null), Math.max(0, limite - Date.now()))))
+  return Promise.race([promessa, prazo]).finally(() => clearTimeout(relogio))
 }
 
 /**
  * Foto da página desenhada, recortada na caixa dela. Espera até 1 s pelo
  * desenho chegar à foto; uma página em branco de verdade também vale como capa.
+ * Uma captura que não volta até o limite da leitura conta como sem capa.
  */
 async function fotoDaCapa(
   janela: BrowserWindow,
@@ -656,7 +689,8 @@ async function fotoDaCapa(
   while (Date.now() < fim && !janela.isDestroyed()) {
     await espera(100)
     if (janela.isDestroyed()) break
-    const imagem = await janela.webContents.capturePage(area, { stayHidden: true })
+    const imagem = await ate(janela.webContents.capturePage(area, { stayHidden: true }), limite)
+    if (!imagem) break
     if (imagem.isEmpty()) continue
     ultima = imagem.getSize().width > largura ? imagem.resize({ width: largura, quality: 'good' }) : imagem
     const { width, height } = ultima.getSize()

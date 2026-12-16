@@ -5,7 +5,7 @@ import { lerNomeDoArquivo } from '../comum/nomeDoArquivo'
 import { avisoDeRemocao } from '../comum/remocao'
 import { arquivoRepetido, avisoDeCancelamento, resolverRepetido, separarConflitos } from '../comum/conflitos'
 import { alternarVersao, candidatosDeVersao, comoNovaVersao, usarVersao as aplicarUsarVersao } from '../comum/versoes'
-import { ehPdf, escolherArquivoDoMonitor, temPreVoo } from '../comum/situacao'
+import { ERRO_PRAZO_PDF, ehPdf, escolherArquivoDoMonitor, temPreVoo } from '../comum/situacao'
 import type {
   Apresentador,
   Arquivo,
@@ -492,11 +492,12 @@ export const usarLoja = create<Loja>((set, get) => {
         // e o app estaria usando outra.
         agendarSalvamento(get)
 
-        // PDF passou a ter pré-voo: os que já estavam no evento são lidos agora,
-        // uma vez só (com erro também fica guardado). Pela cópia do collect, se
-        // existe: a origem pode ter sido um pen drive.
+        // PDF: todos são lidos de novo ao abrir o evento — os que ainda não
+        // tinham pré-voo, os que deram erro e os trocados no disco. O main guarda
+        // a leitura por data e tamanho, então o que não mudou sai rápido. Pela
+        // cópia do collect, se existe: a origem pode ter sido um pen drive.
         for (const a of salvo.apresentadores.flatMap((p) => p.arquivos)) {
-          if (!ehPdf(a.nomeArquivo) || get().preVoos[a.id]) continue
+          if (!ehPdf(a.nomeArquivo)) continue
           void get()
             .caminhoDe(a.id)
             .catch(() => '')
@@ -990,17 +991,27 @@ export const usarLoja = create<Loja>((set, get) => {
       // Deck compartilhado entre apresentadores é o mesmo arquivo em disco. Ler
       // um .pptx de 90 MB de novo para chegar ao mesmo resultado não ajuda
       // ninguém — e na montagem de um painel isso aconteceria a cada nome.
+      // PDF sempre pergunta ao main: o mesmo caminho pode ter sido regravado, e
+      // o main já guarda a leitura por data e tamanho do arquivo.
       const s = get()
-      const gemeo = s.apresentadores
-        .flatMap((p) => p.arquivos)
-        .find((a) => a.origem === caminho && a.id !== arquivoId && s.preVoos[a.id])
+      const gemeo = ehPdf(caminho)
+        ? undefined
+        : s.apresentadores
+            .flatMap((p) => p.arquivos)
+            .find((a) => a.origem === caminho && a.id !== arquivoId && s.preVoos[a.id])
       if (gemeo) {
         const pronto = s.preVoos[gemeo.id]
         mudar({ preVoos: { ...s.preVoos, [arquivoId]: { ...pronto, arquivoId } } })
         return
       }
       const resultado = await window.zangado.preVoo(arquivoId, caminho)
-      mudar({ preVoos: { ...get().preVoos, [arquivoId]: resultado } })
+      const depois = get()
+      // Tirado da linha enquanto era lido: não deixa pré-voo órfão.
+      if (!depois.apresentadores.some((p) => p.arquivos.some((a) => a.id === arquivoId))) return
+      // Prazo estourado (máquina ocupada) não apaga o que já se sabia do arquivo.
+      const anterior = depois.preVoos[arquivoId]
+      if (resultado.erro === ERRO_PRAZO_PDF && anterior && !anterior.erro) return
+      mudar({ preVoos: { ...depois.preVoos, [arquivoId]: resultado } })
     },
 
     async atualizarFontes() {

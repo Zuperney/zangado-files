@@ -1,4 +1,5 @@
 import type { AchadoPreVoo, PreVoo } from '../comum/tipos.js'
+import { ERRO_PRAZO_PDF } from '../comum/situacao.ts'
 import { proporcaoDe } from './fs/previo.ts'
 
 /**
@@ -23,7 +24,8 @@ export interface LeituraPdf {
   erro?: undefined
 }
 
-export type ResultadoLeituraPdf = LeituraPdf | { erro: ErroPdf }
+/** `prazo`: a leitura passou do limite; pode ser a máquina ocupada, então não fica guardada. */
+export type ResultadoLeituraPdf = LeituraPdf | { erro: ErroPdf | 'prazo' }
 
 /** Pontos do PDF (1/72 pol.) para pixels a 96 dpi, a mesma medida do .pptx. */
 const PX_POR_PONTO = 96 / 72
@@ -112,10 +114,15 @@ export function preVooDePdf(
 }
 
 /** O pré-voo de um PDF que não abriu. */
-export function preVooDeErroPdf(arquivoId: string, nomeArquivo: string, erro: ErroPdf): PreVoo {
+export function preVooDeErroPdf(arquivoId: string, nomeArquivo: string, erro: ErroPdf | 'prazo'): PreVoo {
   return {
     ...vazio(arquivoId, nomeArquivo),
-    erro: erro === 'senha' ? 'Não consegui abrir este PDF: ele tem senha.' : 'Não consegui abrir este PDF.'
+    erro:
+      erro === 'senha'
+        ? 'Não consegui abrir este PDF: ele tem senha.'
+        : erro === 'prazo'
+          ? ERRO_PRAZO_PDF
+          : 'Não consegui abrir este PDF.'
   }
 }
 
@@ -137,7 +144,7 @@ const GUARDADAS = 64
  * Uma leitura por vez (cada uma é uma janela escondida desenhando um PDF), e a
  * capa e a análise do mesmo arquivo na mesma versão saem de uma leitura só.
  * Resultado com erro também fica guardado: não se tenta de novo até o arquivo
- * mudar no disco.
+ * mudar no disco. O prazo estourado é a exceção: a próxima vez lê de novo.
  */
 export function criarLeitorPdf(opcoes: OpcoesLeitorPdf): LeitorPdf {
   const guardadas = new Map<string, Promise<ResultadoLeituraPdf>>()
@@ -153,6 +160,9 @@ export function criarLeitorPdf(opcoes: OpcoesLeitorPdf): LeitorPdf {
       const nova = fila.then(() => opcoes.ler(caminho)).catch((): ResultadoLeituraPdf => ({ erro: 'falha' }))
       fila = nova
       guardadas.set(chave, nova)
+      void nova.then((r) => {
+        if (r.erro === 'prazo' && guardadas.get(chave) === nova) guardadas.delete(chave)
+      })
       if (guardadas.size > GUARDADAS) guardadas.delete(guardadas.keys().next().value as string)
       return nova
     }

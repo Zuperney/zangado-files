@@ -6,7 +6,8 @@ import {
   preVooDePdf,
   preVooDeErroPdf,
   tamanhoGirado,
-  type LeituraPdf
+  type LeituraPdf,
+  type ResultadoLeituraPdf
 } from '../src/main/analisePdf.ts'
 import { escolherArquivoDoMonitor, ehPdf, proporcaoForaDoPadrao, situacaoDe } from '../src/comum/situacao.ts'
 import type { Apresentador, Arquivo } from '../src/comum/tipos.ts'
@@ -139,4 +140,22 @@ test('monitor: PDF no palco não vira o deck esperado (sem aviso de divergência
   assert.equal(escolherArquivoDoMonitor([]), undefined)
   assert.equal(ehPdf('a.Pdf'), true)
   assert.equal(ehPdf('a.pdf.pptx'), false)
+})
+
+test('leitor: prazo estourado não fica guardado (a próxima vez lê de novo)', async () => {
+  let n = 0
+  const leitor = criarLeitorPdf({
+    assinatura: async () => 'v1',
+    ler: async (): Promise<ResultadoLeituraPdf> => {
+      n++
+      return n === 1 ? { erro: 'prazo' } : { total: 1, largura: 16, altura: 9, capa: null }
+    }
+  })
+  assert.deepEqual(await leitor.ler('C:\\lento.pdf'), { erro: 'prazo' })
+  assert.equal((await leitor.ler('C:\\lento.pdf')).erro, undefined)
+  assert.equal(n, 2)
+})
+
+test('PDF que estourou o prazo: pré-voo com erro que diz isso', () => {
+  assert.match(preVooDeErroPdf('x', 'x.pdf', 'prazo').erro ?? '', /demorou/)
 })

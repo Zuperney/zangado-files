@@ -401,7 +401,11 @@ export interface OpcoesMiniaturas {
   reduzirImagem: (caminho: string, largura: number) => Promise<Buffer | null>
   /** Troca o PowerPoint nos testes. Um resultado por origem, na mesma ordem. */
   exportarLote?: (origens: string[], largura: number) => Promise<ResultadoLote>
-  /** A primeira página do PDF em JPEG (no app, a janela escondida); null se falhou. Sem ele, PDF fica sem capa. */
+  /**
+   * A primeira página do PDF em JPEG (no app, a janela escondida); null se falhou
+   * (não é pedida de novo nesta versão); lança se é para tentar depois. Sem ele,
+   * PDF fica sem capa.
+   */
   capaDePdf?: (caminho: string, largura: number) => Promise<Buffer | null>
   largura?: number
   /** Relógio, trocável nos testes. */
@@ -494,7 +498,9 @@ export function criarMiniaturas(opcoes: OpcoesMiniaturas): Miniaturas {
     if (falhas.has(chave)) return null
     const fonte = await fonteDaVersao(p)
     if (!fonte) return null
-    const capa = await desenhar(fonte, largura).catch(() => null)
+    // Lançar quer dizer "agora não deu" (prazo estourado): não fica anotado.
+    const capa = await desenhar(fonte, largura).catch(() => undefined)
+    if (capa === undefined) return null
     if (!capa || capa.length === 0) {
       falhas.add(chave)
       return null

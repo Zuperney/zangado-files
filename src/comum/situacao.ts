@@ -38,6 +38,9 @@ export function ehDeProporcao(achado: AchadoPreVoo): boolean {
   )
 }
 
+/** O erro do pré-voo de PDF que passou do prazo: tenta-se de novo, e não apaga um pré-voo bom. */
+export const ERRO_PRAZO_PDF = 'O PDF demorou demais para abrir. Tento de novo na próxima vez que o evento abrir.'
+
 /** PDF pelo nome: é o que o visor e o pré-voo de PDF olham. */
 export function ehPdf(nome: string): boolean {
   return /\.pdf$/i.test(nome)
