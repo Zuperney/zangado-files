@@ -1,5 +1,5 @@
 import { achadosDe, piorGravidade } from './fontes.ts'
-import type { Apresentador, Arquivo, PreVoo } from './tipos.js'
+import type { AchadoPreVoo, Apresentador, Arquivo, PreVoo } from './tipos.js'
 import { versaoEmUso } from './versoes.ts'
 
 export type TipoSituacao = 'sem-arquivo' | 'nada-liberado' | 'problema' | 'falta-copiar' | 'pronto'
@@ -27,6 +27,26 @@ function emUso(arquivos: Arquivo[]): Arquivo[] {
 }
 
 /**
+ * Aviso de proporção do slide: é atenção (selo), não problema no arquivo.
+ * Reconhecido pelo título para valer também nos pré-voos já salvos no evento.
+ */
+export function ehDeProporcao(achado: AchadoPreVoo): boolean {
+  return achado.titulo === 'Deck em 4:3' || achado.titulo.startsWith('Proporção fora do comum')
+}
+
+/** A proporção da primeira versão em uso e liberada que não é 16:9; `null` se não houver. */
+export function proporcaoForaDoPadrao(
+  p: Apresentador,
+  preVoos: Record<string, PreVoo>
+): string | null {
+  for (const a of emUso(p.arquivos)) {
+    const proporcao = a.liberado ? preVoos[a.id]?.proporcao : undefined
+    if (proporcao && proporcao !== '16:9' && proporcao !== 'desconhecida') return proporcao
+  }
+  return null
+}
+
+/**
  * Uma única situação por apresentador, na ordem do que mais atrapalha o palco.
  * Sem pré-voo (ainda não analisado) não há problema: não se inventa defeito.
  */
@@ -46,7 +66,7 @@ export function situacaoDe(
     if (!preVoo) continue
     // Sem a lista de fontes instaladas não dá para afirmar que falta fonte: só vale o que o pré-voo já achou.
     const achados = (instaladas === null ? preVoo.achados : achadosDe(preVoo, instaladas)).filter(
-      (x) => x.gravidade === 'erro' || x.gravidade === 'atencao'
+      (x) => (x.gravidade === 'erro' || x.gravidade === 'atencao') && !ehDeProporcao(x)
     )
     const pior = piorGravidade(achados)
     // O achado mais grave do arquivo; em empate, o primeiro.

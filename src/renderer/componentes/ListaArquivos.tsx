@@ -1,6 +1,7 @@
 import { Icone } from './Icone'
 import { PreVooCartao } from './PreVooCartao'
 import { achadosDe, piorGravidade } from '../../comum/fontes'
+import { ehDeProporcao } from '../../comum/situacao'
 import { SeloArquivo, SeloVersao } from './SeloArquivo'
 import {
   CORES_GRUPO,
@@ -145,7 +146,10 @@ export function ListaArquivos({
         <div className="grupo" key={grupo[0].grupo}>
           {grupo.map((a) => {
             const preVoo = preVoos[a.id]
-            const gravidade = piorGravidade(preVoo ? achadosDe(preVoo, instaladas) : [])
+            const gravidade = piorGravidade(
+              // Proporção não marca a linha do arquivo: o selo dela fica na Situação.
+              preVoo ? achadosDe(preVoo, instaladas).filter((x) => !ehDeProporcao(x)) : []
+            )
             const pendente = a.coletadoEm === null
             // "Atual" é a versão em uso (a liberada), não a mais nova: quem voltou à 1ª
             // versão tem o pré-voo e o grupo de apresentadores nela.

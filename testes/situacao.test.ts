@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   contarParaCopiar,
+  proporcaoForaDoPadrao,
   resumoDeSituacoes,
   rotuloDaVersao,
   situacaoDe,
@@ -186,4 +187,59 @@ test('com lista real de fontes, fonte faltando continua sendo problema', () => {
   const pv = preVoo(a.id, { fontesExternas: ['Gotham'] })
   const s = situacaoDe(ap([a]), { [a.id]: pv }, new Set(['calibri']))
   assert.equal(s.tipo, 'problema')
+})
+
+const achado43 = { gravidade: 'atencao' as const, titulo: 'Deck em 4:3', detalhe: '' }
+const achado1610 = { gravidade: 'atencao' as const, titulo: 'Proporção fora do comum (16:10)', detalhe: '' }
+
+test('pré-voo salvo só com aviso de proporção não é problema', () => {
+  for (const x of [achado43, achado1610]) {
+    const a = arq()
+    const pv = preVoo(a.id, { achados: [x] })
+    assert.equal(situacaoDe(ap([a]), { [a.id]: pv }, null).tipo, 'pronto')
+    assert.equal(situacaoDe(ap([a]), { [a.id]: pv }, new Set()).tipo, 'pronto')
+    const b = arq({ coletadoEm: null })
+    const pvB = preVoo(b.id, { achados: [x] })
+    assert.equal(situacaoDe(ap([b]), { [b.id]: pvB }, null).tipo, 'falta-copiar')
+  }
+})
+
+test('proporção com mídia linkada: motivo da mídia, sem (+1)', () => {
+  const a = arq()
+  const pv = preVoo(a.id, {
+    achados: [achado43, { gravidade: 'erro', titulo: 'Uma mídia está linkada, não embutida', detalhe: '' }]
+  })
+  const s = situacaoDe(ap([a]), { [a.id]: pv }, null)
+  assert.equal(s.tipo, 'problema')
+  assert.equal(s.motivo, 'Uma mídia está linkada, não embutida')
+  // Outro arquivo só em 4:3 não entra na contagem.
+  const b = arq()
+  const dois = { [a.id]: pv, [b.id]: preVoo(b.id, { achados: [achado43] }) }
+  assert.equal(situacaoDe(ap([a, b]), dois, null).motivo, 'Uma mídia está linkada, não embutida')
+})
+
+test('proporcaoForaDoPadrao: só a versão em uso, liberada e conhecida', () => {
+  const de = (proporcao: string, o: Partial<Arquivo> = {}): string | null => {
+    const a = arq(o)
+    return proporcaoForaDoPadrao(ap([a]), { [a.id]: preVoo(a.id, { proporcao }) })
+  }
+  assert.equal(de('4:3'), '4:3')
+  assert.equal(de('16:10'), '16:10')
+  assert.equal(de('16:9'), null)
+  assert.equal(de('desconhecida'), null)
+  assert.equal(de('4:3', { liberado: false }), null)
+  assert.equal(proporcaoForaDoPadrao(ap([arq()]), {}), null)
+
+  const nova = arq({ grupo: 'g', liberado: false })
+  const velha = arq({ grupo: 'g' })
+  const pre = { [nova.id]: preVoo(nova.id, { proporcao: '4:3' }), [velha.id]: preVoo(velha.id) }
+  assert.equal(proporcaoForaDoPadrao(ap([nova, velha]), pre), null)
+
+  const x = arq()
+  const y = arq()
+  const varios = {
+    [x.id]: preVoo(x.id),
+    [y.id]: preVoo(y.id, { proporcao: '4:3' })
+  }
+  assert.equal(proporcaoForaDoPadrao(ap([x, y]), varios), '4:3')
 })

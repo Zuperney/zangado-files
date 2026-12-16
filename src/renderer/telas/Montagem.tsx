@@ -7,7 +7,12 @@ import { SeloGrupo } from '../componentes/SeloGrupo'
 import { SituacaoSelo } from '../componentes/SituacaoSelo'
 import { useSoltar } from '../ganchos/useSoltar'
 import { agrupar, hhmm, liberados, usarLoja } from '../loja'
-import { resumoDeSituacoes, situacaoDe, type TipoSituacao } from '../../comum/situacao'
+import {
+  proporcaoForaDoPadrao,
+  resumoDeSituacoes,
+  situacaoDe,
+  type TipoSituacao
+} from '../../comum/situacao'
 import type { Apresentador } from '../../comum/tipos'
 
 const COLUNAS = '3px 40px minmax(150px, 1fr) 76px 84px minmax(220px, 1.7fr) 168px 44px'
@@ -163,7 +168,11 @@ function LinhaMontagem({
           )}
         </div>
 
-        <SituacaoSelo sit={sit} comMotivo />
+        <SituacaoSelo
+          sit={sit}
+          comMotivo
+          proporcao={proporcaoForaDoPadrao(p, preVoos)}
+        />
 
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <button

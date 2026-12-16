@@ -5,7 +5,7 @@ import { CartoesPalco } from '../componentes/CartoesPalco'
 import { BotaoArquivo } from '../componentes/BotaoArquivo'
 import { SituacaoSelo } from '../componentes/SituacaoSelo'
 import { agrupar, hhmm, usarLoja } from '../loja'
-import { situacaoDe } from '../../comum/situacao'
+import { proporcaoForaDoPadrao, situacaoDe } from '../../comum/situacao'
 import { versaoEmUso } from '../../comum/versoes.ts'
 import type { Apresentador, ComandoVisor } from '../../comum/tipos'
 
@@ -98,7 +98,11 @@ function Linha({
           {p.duracaoMin} min
         </span>
 
-        <SituacaoSelo sit={sit} comMotivo />
+        <SituacaoSelo
+          sit={sit}
+          comMotivo
+          proporcao={proporcaoForaDoPadrao(p, preVoos)}
+        />
 
         <div className="acao-linha">
           {noPalco ? (

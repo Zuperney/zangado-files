@@ -1109,6 +1109,12 @@
   min-width: 0;
   padding-right: 8px;
 }
+.sit-topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100%;
+}
 .sit-selo {
   display: inline-flex;
   align-items: center;
