@@ -47,11 +47,40 @@ export function chaveDoProximo(p: Proximo): string {
   return `${p.caminho}\n${p.pdf ? p.pagina : 0}`
 }
 
+/**
+ * Quadro de uma cor só: o leitor ainda não desenhou a página (fundo cinza ou
+ * preto). Amostra uma grade em vez de varrer tudo; `bgra` é o bitmap cru, 4
+ * bytes por pixel. Uma página de verdade em branco também cai aqui — aí ela
+ * aparece no fim do prazo, só não fica guardada.
+ */
+export function quadroUniforme(bgra: Uint8Array, largura: number, altura: number): boolean {
+  if (largura <= 0 || altura <= 0 || bgra.length < largura * altura * 4) return true
+  const COLUNAS = 24
+  const LINHAS = 14
+  const TOLERANCIA = 16
+  const base = [bgra[0], bgra[1], bgra[2]]
+  for (let j = 0; j < LINHAS; j++) {
+    const y = Math.min(altura - 1, Math.floor(((j + 0.5) * altura) / LINHAS))
+    for (let i = 0; i < COLUNAS; i++) {
+      const x = Math.min(largura - 1, Math.floor(((i + 0.5) * largura) / COLUNAS))
+      const k = (y * largura + x) * 4
+      for (let c = 0; c < 3; c++) if (Math.abs(bgra[k + c] - base[c]) > TOLERANCIA) return false
+    }
+  }
+  return true
+}
+
+/** O que a janela escondida devolve. `completo` falso: pode estar pela metade. */
+export interface Desenho {
+  url: string
+  completo: boolean
+}
+
 export interface DependenciasDoProximo {
   /** O próximo de agora, ou `null` (visor fechado, última imagem). */
   proximo(): Proximo | null
   /** Desenha na janela escondida e devolve a data URL, ou `null`. */
-  renderizar(p: Proximo): Promise<string | null>
+  renderizar(p: Proximo): Promise<Desenho | null>
   tempoLimiteMs?: number
 }
 
@@ -72,7 +101,7 @@ export function criarQuadroProximo(dep: DependenciasDoProximo): {
   let emAndamento: { chave: string; promessa: Promise<{ url: string } | null> } | null = null
   let geracao = 0
 
-  const comLimite = (p: Promise<string | null>): Promise<string | null> => {
+  const comLimite = (p: Promise<Desenho | null>): Promise<Desenho | null> => {
     let relogio: ReturnType<typeof setTimeout> | undefined
     const limite = new Promise<null>((r) => {
       relogio = setTimeout(() => r(null), dep.tempoLimiteMs ?? TEMPO_LIMITE_PROXIMO_MS)
@@ -92,10 +121,11 @@ export function criarQuadroProximo(dep: DependenciasDoProximo): {
       // Enquanto esperava a vez, o visor pode ter andado ou fechado.
       const agora = dep.proximo()
       if (minha !== geracao || !agora || chaveDoProximo(agora) !== chave) return null
-      const url = await comLimite(dep.renderizar(p))
-      if (minha !== geracao) return null
-      if (url) guardado = { chave, url }
-      return url ? { url } : null
+      const desenho = await comLimite(dep.renderizar(p))
+      if (minha !== geracao || !desenho) return null
+      // Quadro talvez pela metade aparece, mas o próximo pedido desenha de novo.
+      if (desenho.completo) guardado = { chave, url: desenho.url }
+      return { url: desenho.url }
     })
     const registro = { chave, promessa }
     emAndamento = registro

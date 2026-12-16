@@ -28,7 +28,7 @@ function servico(inicial: Proximo | null) {
     proximo: () => atual,
     renderizar: (p) => {
       desenhos.push(`${p.caminho}#${p.pagina}`)
-      return new Promise((r) => pendentes.push(r))
+      return new Promise((r) => pendentes.push((u) => r(u ? { url: u, completo: true } : null)))
     },
     tempoLimiteMs: 50
   })
@@ -103,4 +103,34 @@ test('criarQuadroProximo: esquecer (visor fechado) descarta o guardado e o que e
   assert.equal(s.desenhos.length, 2)
   s.pendentes[1]('data:novo')
   assert.deepEqual(await de_novo, { url: 'data:novo' })
+})
+
+test('quadroUniforme: uma cor só (página ainda não desenhada) é uniforme; com conteúdo, não', async () => {
+  const { quadroUniforme } = await import('../src/main/proximoVisor.ts')
+  const largura = 48
+  const altura = 27
+  const liso = new Uint8Array(largura * altura * 4).fill(255)
+  assert.equal(quadroUniforme(liso, largura, altura), true)
+  const comTexto = liso.slice()
+  // um bloco escuro no meio, como uma linha de texto
+  for (let y = 10; y < 17; y++) for (let x = 10; x < 38; x++) comTexto.set([0, 0, 0, 255], (y * largura + x) * 4)
+  assert.equal(quadroUniforme(comTexto, largura, altura), false)
+  assert.equal(quadroUniforme(new Uint8Array(0), 0, 0), true)
+})
+
+test('criarQuadroProximo: desenho incompleto aparece, mas não fica guardado', async () => {
+  const desenhos: number[] = []
+  let completo = false
+  const q = criarQuadroProximo({
+    proximo: () => ({ caminho: 'a.pdf', pdf: true, pagina: 2 }),
+    renderizar: async () => {
+      desenhos.push(1)
+      return { url: completo ? 'data:ok' : 'data:talvez', completo }
+    }
+  })
+  assert.deepEqual(await q.pedir(), { url: 'data:talvez' })
+  completo = true
+  assert.deepEqual(await q.pedir(), { url: 'data:ok' })
+  assert.deepEqual(await q.pedir(), { url: 'data:ok' })
+  assert.equal(desenhos.length, 2)
 })

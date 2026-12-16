@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { ComandoVisor, EstadoVisor } from '../comum/tipos.js'
-import { criarQuadroProximo, proximoDoAlvo, type Proximo } from './proximoVisor.js'
+import { criarQuadroProximo, proximoDoAlvo, quadroUniforme, type Desenho, type Proximo } from './proximoVisor.js'
 
 /**
  * O visor: uma janela preta, sem moldura, em tela cheia no segundo monitor.
@@ -89,7 +89,7 @@ async function pintar(): Promise<void> {
   // Preto é uma página em branco sobre o fundo preto da janela: nada de overlay
   // com opacidade, que ainda deixaria passar um fantasma da imagem.
   if (alvo.preto || !caminho) {
-    await visor.loadURL('about:blank')
+    await carregar(visor, visor.loadURL('about:blank'))
     return
   }
 
@@ -98,13 +98,13 @@ async function pintar(): Promise<void> {
     // tela do público, e `page` é o que faz a página virar: o leitor é uma
     // origem interna e fechada, sem script nosso lá dentro. Cada virada é uma
     // navegação — determinística, e o número da página é nosso, não um palpite.
-    await visor.loadURL(urlDoPdf(caminho, alvo.pagina))
+    await carregar(visor, visor.loadURL(urlDoPdf(caminho, alvo.pagina)))
     return
   }
 
-  await visor.loadFile(await garantirPagina(), {
-    query: { arquivo: pathToFileURL(caminho).href }
-  })
+  const pagina = await garantirPagina()
+  if (!visor || visor.isDestroyed()) return
+  await carregar(visor, visor.loadFile(pagina, { query: { arquivo: pathToFileURL(caminho).href } }))
 }
 
 /**
@@ -156,6 +156,7 @@ export async function abrirVisor(lista: string[], indice = 0): Promise<EstadoVis
       }
     })
     visor.setMenuBarVisibility(false)
+    travarNavegacao(visor)
     visor.on('closed', () => {
       visor = null
       alvo = null
@@ -248,6 +249,7 @@ function janelaOculta(): BrowserWindow {
       backgroundThrottling: false
     }
   })
+  travarNavegacao(oculta)
   oculta.on('closed', () => {
     oculta = null
   })
@@ -256,29 +258,81 @@ function janelaOculta(): BrowserWindow {
 
 const espera = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
+/** Antes disto, nem dois quadros iguais provam que o PDF terminou de desenhar. */
+const ESPERA_MINIMA_MS = 700
+/** Dentro do limite do serviço (5 s), com folga para a última foto. */
+const PRAZO_DESENHO_MS = 4000
+
 /**
  * Carrega o próximo na janela escondida e tira a foto. O leitor de PDF não
- * avisa quando terminou de desenhar, então a foto se repete até duas seguidas
- * saírem iguais (ou acabarem as tentativas, e vale a última).
+ * avisa quando terminou de desenhar, então vale como pronto só depois da
+ * espera mínima, com duas fotos seguidas iguais e que não sejam de uma cor só
+ * (página ainda em branco ou fundo do leitor). Sem isso até o prazo, devolve a
+ * última foto marcada como incompleta: aparece, mas não fica guardada.
  */
-async function renderizarProximo(p: Proximo): Promise<string | null> {
+async function renderizarProximo(p: Proximo): Promise<Desenho | null> {
   const janela = janelaOculta()
-  if (p.pdf) await janela.loadURL(urlDoPdf(p.caminho, p.pagina))
-  else await janela.loadFile(await garantirPagina(), { query: { arquivo: pathToFileURL(p.caminho).href } })
+  const inicio = Date.now()
+  const carregou = p.pdf
+    ? await carregar(janela, janela.loadURL(urlDoPdf(p.caminho, p.pagina)))
+    : await carregar(janela, janela.loadFile(await garantirPagina(), { query: { arquivo: pathToFileURL(p.caminho).href } }))
+  // Interrompido: outro pedido assumiu a janela.
+  if (!carregou) return null
 
   let anterior: string | null = null
-  for (let tentativa = 0; tentativa < 8; tentativa++) {
-    await espera(tentativa === 0 ? 300 : 250)
+  let ultima: string | null = null
+  while (Date.now() - inicio < PRAZO_DESENHO_MS) {
+    await espera(250)
     if (janela.isDestroyed()) return null
     const imagem = await janela.webContents.capturePage(undefined, { stayHidden: true })
     if (imagem.isEmpty()) continue
     const reduzida =
       imagem.getSize().width > LARGURA_PROXIMO ? imagem.resize({ width: LARGURA_PROXIMO, quality: 'good' }) : imagem
     const url = `data:image/jpeg;base64,${reduzida.toJPEG(70).toString('base64')}`
-    if (url === anterior) return url
+    ultima = url
+    const { width, height } = reduzida.getSize()
+    if (quadroUniforme(reduzida.toBitmap(), width, height)) {
+      anterior = null
+      continue
+    }
+    if (url === anterior && Date.now() - inicio >= ESPERA_MINIMA_MS) return { url, completo: true }
     anterior = url
   }
-  return anterior
+  return ultima ? { url: ultima, completo: false } : null
+}
+
+let avisouCarga = false
+
+/**
+ * Espera a navegação sem deixar a promessa rejeitada solta. Dois cliques
+ * rápidos em próximo/anterior interrompem a carga anterior (ERR_ABORTED): é o
+ * esperado e devolve `false`. Outra falha vai uma vez para o log e segue — o
+ * leitor de PDF às vezes rejeita a carga e mostra a página mesmo assim.
+ */
+async function carregar(janela: BrowserWindow, carga: Promise<void>): Promise<boolean> {
+  try {
+    await carga
+    return true
+  } catch (e) {
+    const codigo = (e as { code?: string }).code
+    if (codigo === 'ERR_ABORTED' || janela.isDestroyed()) return false
+    if (!avisouCarga) {
+      avisouCarga = true
+      console.warn('Visor: a carga falhou.', codigo ?? e)
+    }
+    return true
+  }
+}
+
+/**
+ * As duas janelas do visor só mostram o que o main manda: nenhuma janela nova
+ * (window.open, link com alvo) e nenhuma navegação pedida pela página (um link
+ * dentro do PDF levaria o telão para um site). `loadURL` do main não passa por
+ * `will-navigate`, então as viradas de página continuam valendo.
+ */
+function travarNavegacao(janela: BrowserWindow): void {
+  janela.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  janela.webContents.on('will-navigate', (evento) => evento.preventDefault())
 }
 
 const servicoProximo = criarQuadroProximo({
