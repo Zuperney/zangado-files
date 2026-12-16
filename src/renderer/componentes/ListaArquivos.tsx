@@ -108,34 +108,27 @@ function Grupo({
 }
 
 /**
- * A lista de arquivos de um apresentador, nos dois modos.
- *
- * Na montagem ela é editável: libera, remove, vê as versões antigas. Na operação
- * ela é só o gatilho — aparece o que foi liberado e clicar abre. O operador no
- * dia do evento não deveria ter que decidir qual dos três PDFs é o certo.
+ * A lista editável de arquivos de um apresentador, na Montagem: libera, remove,
+ * vê as versões antigas. A Operação não a usa: lá só aparece o liberado, em botões.
  */
 export function ListaArquivos({
   apresentadorId,
-  arquivos,
-  modo
+  arquivos
 }: {
   apresentadorId: string
   arquivos: Arquivo[]
-  modo: 'montagem' | 'operacao'
 }): JSX.Element {
   const preVoos = usarLoja((s) => s.preVoos)
   const instaladas = usarLoja((s) => s.fontesInstaladas)
   const apresentadores = usarLoja((s) => s.apresentadores)
-  const grupos = agrupar(modo === 'operacao' ? arquivos.filter((a) => a.liberado) : arquivos)
+  const grupos = agrupar(arquivos)
 
   if (grupos.length === 0) {
     return (
       <div className="sem-liberado">
         <Icone.Info tamanho={14} />
         <span>
-          {modo === 'operacao'
-            ? 'Nenhum arquivo liberado para o palco. Libere na montagem.'
-            : 'Nenhum arquivo ainda.'}
+          Nenhum arquivo ainda.
         </span>
       </div>
     )
@@ -163,19 +156,17 @@ export function ListaArquivos({
             return (
               <div key={a.id}>
                 <div className={`arquivo-linha ${a.liberado ? 'liberado' : 'guardado'}`}>
-                  {modo === 'montagem' && (
-                    <button
-                      className={`trava ${a.liberado ? 'on' : ''}`}
-                      title={
-                        a.liberado
-                          ? 'Liberado para o palco — clique para guardar'
-                          : 'Guardado — clique para liberar para o palco'
-                      }
-                      onClick={() => usarLoja.getState().alternarLiberado(apresentadorId, a.id)}
-                    >
-                      {a.liberado ? <Icone.Check tamanho={12} /> : <span className="vazio-marca" />}
-                    </button>
-                  )}
+                  <button
+                    className={`trava ${a.liberado ? 'on' : ''}`}
+                    title={
+                      a.liberado
+                        ? 'Liberado para o palco — clique para guardar'
+                        : 'Guardado — clique para liberar para o palco'
+                    }
+                    onClick={() => usarLoja.getState().alternarLiberado(apresentadorId, a.id)}
+                  >
+                    {a.liberado ? <Icone.Check tamanho={12} /> : <span className="vazio-marca" />}
+                  </button>
 
                   <button
                     className="arquivo-abrir"
@@ -202,7 +193,7 @@ export function ListaArquivos({
                     </span>
                   </button>
 
-                  {modo === 'montagem' && !atual && (
+                  {!atual && (
                     <button
                       className="usar-versao"
                       aria-label={`Usar ${a.nomeArquivo} (${rotulo}) no palco`}
@@ -212,17 +203,15 @@ export function ListaArquivos({
                     </button>
                   )}
 
-                  {modo === 'montagem' && (
-                    <button
-                      className="acao-arquivo"
-                      title="Tirar este arquivo da linha"
-                      onClick={() => usarLoja.getState().removerArquivo(apresentadorId, a.id)}
-                    >
-                      <Icone.Lixeira tamanho={13} />
-                    </button>
-                  )}
+                  <button
+                    className="acao-arquivo"
+                    title="Tirar este arquivo da linha"
+                    onClick={() => usarLoja.getState().removerArquivo(apresentadorId, a.id)}
+                  >
+                    <Icone.Lixeira tamanho={13} />
+                  </button>
                 </div>
-                {modo === 'montagem' && atual && (() => {
+                {atual && (() => {
                   const membros = grupoDoArquivo(apresentadores, a.origem)
                   return membros.length > 1 ? (
                     <Grupo

@@ -189,7 +189,7 @@ function LinhaMontagem({
 
       {aberto && (
         <div className="detalhe">
-          <ListaArquivos apresentadorId={p.id} arquivos={p.arquivos} modo="montagem" />
+          <ListaArquivos apresentadorId={p.id} arquivos={p.arquivos} />
 
           <button
             className={`zona-drop ${pairando ? 'pairando' : ''}`}

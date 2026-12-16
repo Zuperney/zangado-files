@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { Icone } from '../Icone'
+import { SeloGrupo } from '../SeloGrupo'
 import { usarLoja } from '../../loja'
 import { useAgora } from '../../ganchos/useAgora'
 import { usarSelecionado } from './usarSelecionado'
@@ -36,9 +37,15 @@ function Item({
       <button
         className={`op-item ${escolhido ? 'escolhido' : ''} ${noPalco ? 'palco' : ''}`}
         aria-pressed={escolhido}
-        aria-label={`${String(indice + 1).padStart(2, '0')} ${quem}${noPalco ? ', no palco' : ''}, ${
-          estourou ? `passou ${t.texto.slice(1)}` : tempo
-        }${sit.tipo !== 'pronto' ? `, ${sit.rotulo}` : ''}`}
+        aria-label={[
+          `${String(indice + 1).padStart(2, '0')} ${quem}`,
+          noPalco ? 'no palco' : '',
+          estourou ? `passou ${t.texto.slice(1)}` : tempo,
+          sit.tipo !== 'pronto' ? [sit.rotulo, sit.motivo].filter(Boolean).join(': ') : '',
+          proporcao ? `deck em ${proporcao}` : ''
+        ]
+          .filter(Boolean)
+          .join(', ')}
         title={sit.motivo || p.nome || undefined}
         onClick={() => usarLoja.getState().selecionar(p.id)}
       >
@@ -51,6 +58,7 @@ function Item({
               </span>
             )}
             <span className={`nome ${p.nome ? '' : 'sem'}`}>{quem}</span>
+            <SeloGrupo p={p} />
           </span>
           {(sit.tipo !== 'pronto' || proporcao) && (
             <span className="op-item-selos">

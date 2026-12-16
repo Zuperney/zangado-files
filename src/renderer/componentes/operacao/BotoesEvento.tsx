@@ -34,7 +34,10 @@ function ConfirmarReinicio({ fechar }: { fechar: () => void }): JSX.Element {
         aria-modal="true"
         aria-labelledby="titulo-reiniciar"
         aria-describedby="texto-reiniciar"
-        style={{ width: 460 }}
+        // Focável: clicar no texto da caixa leva o foco para ela, não para o
+        // documento, e Esc e Tab continuam presos aqui.
+        tabIndex={-1}
+        style={{ width: 460, outline: 'none' }}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={aoTeclar}
       >

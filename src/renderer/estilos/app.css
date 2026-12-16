@@ -2160,3 +2160,35 @@
   font-size: 13px;
   color: var(--texto-medio);
 }
+.op-motivo {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--texto-medio);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.op-motivo b {
+  font-weight: 600;
+  color: var(--texto);
+}
+.op-motivo.problema b {
+  color: var(--vermelho-claro);
+}
+.op-item-nome .selo-grupo {
+  flex-shrink: 0;
+  /* Opaco e sobre fundo próprio: no item escolhido (fundo azul) a cor do grupo não passava de 4,3:1. */
+  opacity: 1;
+  background: var(--superficie);
+}
+.op-arquivos-de {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-fora-do-palco {
+  flex-shrink: 0;
+  color: var(--texto);
+}
