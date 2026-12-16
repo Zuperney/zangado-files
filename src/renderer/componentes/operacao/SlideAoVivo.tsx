@@ -58,8 +58,10 @@ export function SlideAoVivo(): JSX.Element {
         r = { motivo: 'falha' }
       }
       if (!vivo) return
-      setSituacao('url' in r ? { tipo: 'quadro', url: r.url } : { tipo: r.motivo })
-      const espera = 'url' in r ? INTERVALO_MS : INTERVALO_SEM_QUADRO_MS
+      // Pausada (janela minimizada): volta a procurar em silêncio, sem texto de erro.
+      if ('url' in r) setSituacao({ tipo: 'quadro', url: r.url })
+      else setSituacao(r.motivo === 'pausada' ? { tipo: 'procurando' } : { tipo: r.motivo })
+      const espera = 'url' in r || r.motivo === 'pausada' ? INTERVALO_MS : INTERVALO_SEM_QUADRO_MS
       relogio = setTimeout(() => void pedir(), Math.max(0, espera - (Date.now() - inicio)))
     }
     void pedir()

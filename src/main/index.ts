@@ -184,7 +184,7 @@ function registrarIpc(): void {
     }
   })
   ipcMain.handle('quadro-ao-vivo', () =>
-    janela && !janela.isDestroyed() && !janela.isMinimized() ? quadroAoVivo() : { motivo: 'falha' }
+    janela && !janela.isDestroyed() && !janela.isMinimized() ? quadroAoVivo() : { motivo: 'pausada' }
   )
 
   ipcMain.handle('pre-voo', (_e, arquivoId: string, caminho: string) => preVoo(arquivoId, caminho))

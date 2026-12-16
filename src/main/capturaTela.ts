@@ -52,7 +52,14 @@ export interface DependenciasDaCaptura {
   /** Data URL da tela pedida, ou `null` se o sistema não a entregou. */
   quadroDaTela(id: number): Promise<string | null>
   agora?: () => number
+  tempoLimiteMs?: number
 }
+
+/**
+ * Captura que não volta nesse tempo vira 'falha'. Sem isto, um capturePage ou
+ * getSources pendurado deixaria o último quadro na tela como se fosse o de agora.
+ */
+export const TEMPO_LIMITE_MS = 3000
 
 /**
  * O serviço de captura. Pedidos que chegam com outro ainda em andamento recebem
@@ -63,6 +70,15 @@ export function criarCapturaAoVivo(dep: DependenciasDaCaptura): () => Promise<Qu
   const agora = dep.agora ?? Date.now
   let emAndamento: Promise<QuadroAoVivo> | null = null
   let ultimo: { em: number; quadro: QuadroAoVivo } | null = null
+  let geracao = 0
+  let avisou = false
+  // Uma linha no log na primeira falha basta: a 2 pedidos por segundo, repetir
+  // só enterraria o resto.
+  const avisar = (motivo: unknown): void => {
+    if (avisou) return
+    avisou = true
+    console.warn('Slide ao vivo: a captura falhou.', motivo)
+  }
 
   async function capturar(): Promise<QuadroAoVivo> {
     try {
@@ -76,7 +92,8 @@ export function criarCapturaAoVivo(dep: DependenciasDaCaptura): () => Promise<Qu
 
       const url = await dep.quadroDaTela(alvo)
       return url ? { url } : { motivo: 'falha' }
-    } catch {
+    } catch (e) {
+      avisar(e)
       return { motivo: 'falha' }
     }
   }
@@ -86,9 +103,22 @@ export function criarCapturaAoVivo(dep: DependenciasDaCaptura): () => Promise<Qu
     if (ultimo && agora() - ultimo.em < INTERVALO_MINIMO_MS) return Promise.resolve(ultimo.quadro)
 
     const em = agora()
-    emAndamento = capturar().then((quadro) => {
-      ultimo = { em, quadro }
-      emAndamento = null
+    const minha = ++geracao
+    let relogio: ReturnType<typeof setTimeout> | undefined
+    const limite = new Promise<QuadroAoVivo>((r) => {
+      relogio = setTimeout(() => {
+        avisar(`sem resposta em ${dep.tempoLimiteMs ?? TEMPO_LIMITE_MS} ms`)
+        r({ motivo: 'falha' })
+      }, dep.tempoLimiteMs ?? TEMPO_LIMITE_MS)
+    })
+    // Quem responde depois do limite não aparece nem destrava ninguém: a
+    // corrida já foi decidida e a geração já é outra.
+    emAndamento = Promise.race([capturar(), limite]).then((quadro) => {
+      clearTimeout(relogio)
+      if (minha === geracao) {
+        ultimo = { em, quadro }
+        emAndamento = null
+      }
       return quadro
     })
     return emAndamento

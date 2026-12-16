@@ -351,8 +351,9 @@ export interface ZangadoApi {
   /**
    * Foto pequena (data URL JPEG) do que está na tela do público: o visor, se
    * aberto, senão a outra tela. Nunca a tela do operador; nada vai para o disco.
+   * 'pausada': a janela do operador está minimizada e nada foi capturado.
    */
-  quadroAoVivo(): Promise<{ url: string } | { motivo: 'uma-tela' | 'falha' }>
+  quadroAoVivo(): Promise<{ url: string } | { motivo: 'uma-tela' | 'falha' | 'pausada' }>
   /** Assina os comandos que chegam pela rede. Devolve a função de cancelar. */
   aoComando(cb: (c: ComandoRemoto) => void): () => void
 }

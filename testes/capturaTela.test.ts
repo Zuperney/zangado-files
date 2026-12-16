@@ -98,6 +98,30 @@ test('captura: pedidos sobrepostos recebem a mesma captura', async () => {
   assert.deepEqual(f.pedidas, [2])
 })
 
+test('captura: captura pendurada vira falha no tempo limite e não trava as seguintes', async () => {
+  const soltar: ((v: string) => void)[] = []
+  const f = falsas({
+    tempoLimiteMs: 30,
+    quadroDaTela: (id) => {
+      f.pedidas.push(id)
+      return new Promise((r) => soltar.push(r))
+    }
+  })
+  const quadro = criarCapturaAoVivo(f.dep)
+  assert.deepEqual(await quadro(), { motivo: 'falha' })
+
+  // A seguinte sai de novo e é a que vale, mesmo que a velha responda depois.
+  f.avancar(500)
+  const nova = quadro()
+  await new Promise((r) => setImmediate(r))
+  assert.equal(f.pedidas.length, 2)
+  soltar[0]('data:velho')
+  soltar[1]('data:novo')
+  assert.deepEqual(await nova, { url: 'data:novo' })
+  await new Promise((r) => setImmediate(r))
+  assert.deepEqual(await quadro(), { url: 'data:novo' })
+})
+
 test('captura: no máximo 2 por segundo', async () => {
   const f = falsas()
   const quadro = criarCapturaAoVivo(f.dep)
