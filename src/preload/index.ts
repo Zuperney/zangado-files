@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { ComandoRemoto, ZangadoApi } from '../comum/tipos.js'
+import type { ComandoRemoto, EstadoPreparo, ZangadoApi } from '../comum/tipos.js'
 
 /**
  * A ponte entre a interface e o sistema de arquivos.
@@ -54,6 +54,15 @@ const api: ZangadoApi = {
   visorEstado: () => ipcRenderer.invoke('visor-estado'),
   quadroAoVivo: () => ipcRenderer.invoke('quadro-ao-vivo'),
   quadroProximo: () => ipcRenderer.invoke('quadro-proximo'),
+
+  prepararPdfs: (estado, arquivoIds, prioridadeId) =>
+    ipcRenderer.invoke('preparar-pdfs', estado, arquivoIds, prioridadeId),
+  preparos: () => ipcRenderer.invoke('preparos'),
+  aoPreparo(cb) {
+    const ouvinte = (_e: unknown, preparos: Record<string, EstadoPreparo>): void => cb(preparos)
+    ipcRenderer.on('preparo-mudou', ouvinte)
+    return () => ipcRenderer.off('preparo-mudou', ouvinte)
+  },
 
   aoComando(cb) {
     const ouvinte = (_e: unknown, comando: ComandoRemoto): void => cb(comando)

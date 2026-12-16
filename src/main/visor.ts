@@ -5,8 +5,11 @@ import { stat, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { ComandoVisor, EstadoVisor } from '../comum/tipos.js'
-import { CSP_PDF, ESQUEMA_PDF, lerAnalisePdf, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf, type AnalisePdf, type RespostaPdf } from './protocoloPdf.js'
+import { CSP_PDF, ESQUEMA_PDF, lerAnalisePdf, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf, urlDePreparo, type AnalisePdf, type RespostaPdf } from './protocoloPdf.js'
 import { criarQuadroProximo, proximoDoAlvo, quadroUniforme, type Desenho, type Proximo } from './proximoVisor.js'
+import { tamanhoDaTela } from './avisoDePreparo.js'
+import { criarDesenhista, type JanelaDePreparo } from './janelaDePreparo.js'
+import type { Preparador } from './preparoPdf.js'
 import { dataDoPdf, tamanhoGirado, type ErroPdf, type ResultadoLeituraPdf } from './analisePdf.js'
 
 /**
@@ -99,14 +102,42 @@ function versaoNoDisco(caminho: string): string {
  */
 function registrarPdf(atual: DocPdf | null, caminho: string, assinatura: string | null): DocPdf {
   if (atual && mesmoDocumento(atual, caminho, assinatura)) return atual
-  if (atual) registrados.delete(atual.id)
+  soltarPdf(atual)
   const doc: DocPdf = { id: randomUUID(), caminho, assinatura, total: 0, erro: null }
   registrados.set(doc.id, caminho)
   return doc
 }
 
+/** id do PDF na URL → pasta das imagens preparadas dele, quando há. */
+const pastasProntas = new Map<string, string>()
+
+/** Quem prepara as imagens (criado em index.ts). */
+let preparador: Preparador | null = null
+
+export function usarPreparador(p: Preparador): void {
+  preparador = p
+}
+
+/** O tamanho das imagens preparadas: o da tela do público. */
+export function tamanhoDoTelao(): { largura: number; altura: number } {
+  return tamanhoDaTela(telaDoPublico())
+}
+
+/**
+ * Liga o documento à pasta das imagens dele, se há. A URL leva o id sempre:
+ * ela não muda quando o preparo começa no meio, e a página não recarrega.
+ */
+function registrarPasta(doc: DocPdf): void {
+  const dir = doc.assinatura && preparador?.pastaPronta(doc.caminho, doc.assinatura, tamanhoDoTelao())
+  if (dir) pastasProntas.set(doc.id, dir)
+  else pastasProntas.delete(doc.id)
+}
+
 function soltarPdf(doc: DocPdf | null): null {
-  if (doc) registrados.delete(doc.id)
+  if (doc) {
+    registrados.delete(doc.id)
+    pastasProntas.delete(doc.id)
+  }
   return null
 }
 
@@ -120,7 +151,7 @@ export function registrarEsquemaPdf(): void {
 /** Depois do `ready`: serve só o que `rotaDoPdf` aceita, sempre com a CSP fechada. */
 export function servirPdf(): void {
   protocol.handle(ESQUEMA_PDF, async (pedido) => {
-    const rota = rotaDoPdf(pedido.url, registrados, PASTA_VISOR_PDF)
+    const rota = rotaDoPdf(pedido.url, registrados, PASTA_VISOR_PDF, pastasProntas)
     if (!rota) return new Response('', { status: 404 })
     try {
       const resposta = await net.fetch(pathToFileURL(rota.arquivo).href)
@@ -145,6 +176,9 @@ let pedidoVisor = 0
 let respondidoVisor = 0
 /** Sem resposta da página nesse tempo (travou, PDF enorme quebrado), vale como 'falha'. */
 const PRAZO_RESPOSTA_MS = 15_000
+
+/** Depois de um comando do telão o preparo espera: o show vem primeiro. */
+const PAUSA_APOS_COMANDO_MS = 3000
 
 interface Alvo {
   lista: string[]
@@ -197,6 +231,7 @@ async function pintar(): Promise<void> {
     // Durante o `stat` o operador pode ter ido para outro arquivo: quem pinta é a ordem dele.
     if (alvo.lista[alvo.indice] !== caminho || alvo.preto) return
     docVisor = registrarPdf(docVisor, caminho, assinatura)
+    registrarPasta(docVisor)
     pedidoVisor += 1
     const meu = pedidoVisor
     const doc = docVisor
@@ -206,7 +241,7 @@ async function pintar(): Promise<void> {
         doc.total = 0
       }
     }, PRAZO_RESPOSTA_MS)
-    await carregar(visor, visor.loadURL(urlDaPaginaPdf(docVisor.id, alvo.pagina, meu)), () => pedidoVisor !== meu)
+    await carregar(visor, visor.loadURL(urlDaPaginaPdf(docVisor.id, alvo.pagina, meu, '', false, docVisor.id)), () => pedidoVisor !== meu)
     return
   }
 
@@ -263,6 +298,7 @@ export function estadoVisor(): EstadoVisor {
 export async function abrirVisor(lista: string[], indice = 0): Promise<EstadoVisor> {
   const arquivos = lista.filter((c) => visorSuporta(c))
   if (arquivos.length === 0) return estadoVisor()
+  preparador?.pausar(PAUSA_APOS_COMANDO_MS)
 
   alvo = { lista: arquivos, indice: Math.min(Math.max(0, indice), arquivos.length - 1), pagina: 1, preto: false }
 
@@ -308,6 +344,7 @@ export async function abrirVisor(lista: string[], indice = 0): Promise<EstadoVis
 
 export async function comandarVisor(comando: ComandoVisor): Promise<EstadoVisor> {
   if (!visor || visor.isDestroyed() || !alvo) return estadoVisor()
+  preparador?.pausar(PAUSA_APOS_COMANDO_MS)
 
   const caminho = alvo.lista[alvo.indice]
   const pdf = caminho ? ehPdf(caminho) : false
@@ -445,6 +482,7 @@ async function renderizarPdf(janela: BrowserWindow, p: Proximo): Promise<Desenho
   // Visor fechado durante o `stat`: registrar agora deixaria o PDF preso.
   if (janela.isDestroyed()) return null
   docOculta = registrarPdf(docOculta, p.caminho, assinatura)
+  registrarPasta(docOculta)
   cargaOculta += 1
   const pedido = cargaOculta
   let ouvir: (evento: unknown, titulo: string) => void = () => {}
@@ -458,7 +496,7 @@ async function renderizarPdf(janela: BrowserWindow, p: Proximo): Promise<Desenho
   })
   janela.webContents.on('page-title-updated', ouvir)
   try {
-    const url = urlDaPaginaPdf(docOculta.id, p.pagina, pedido, String(pedido))
+    const url = urlDaPaginaPdf(docOculta.id, p.pagina, pedido, String(pedido), false, docOculta.id)
     // Interrompido: outro pedido assumiu a janela.
     if (!(await carregar(janela, janela.loadURL(url)))) return null
     const r = await resposta
@@ -602,11 +640,60 @@ let leitora: BrowserWindow | null = null
 let encerrado = false
 
 /**
- * Fecha a leitura em andamento e não abre outra: a janela escondida não pode
- * segurar o app aberto depois que o operador fechou a janela dele.
+ * A janela escondida que desenha as imagens do preparo: uma por documento, com
+ * as mesmas travas das outras. O prazo e a reciclagem são do desenhista.
+ */
+function abrirJanelaDePreparo(caminho: string): JanelaDePreparo {
+  const id = randomUUID()
+  const janela = new BrowserWindow({
+    width: 960,
+    height: 540,
+    show: false,
+    frame: false,
+    skipTaskbar: true,
+    focusable: false,
+    backgroundColor: '#000000',
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false }
+  })
+  registrados.set(id, caminho)
+  travarNavegacao(janela)
+  const morta = new Promise<void>((resolve) => {
+    janela.webContents.on('render-process-gone', () => resolve())
+    janela.on('closed', () => {
+      registrados.delete(id)
+      resolve()
+    })
+  })
+  const carga = janela.loadURL(urlDePreparo(id))
+  // Quem vê a falha da carga é o `executar`; sem isto ela ficaria solta.
+  carga.catch(() => undefined)
+  return {
+    executar: async (pagina, largura, altura) => {
+      await carga
+      return janela.webContents.executeJavaScript(`prepararPagina(${pagina}, ${largura}, ${altura})`)
+    },
+    aoAvisar: (cb) => janela.webContents.on('console-message', (_evento, _nivel, mensagem) => cb(mensagem)),
+    morta,
+    fechar: () => {
+      registrados.delete(id)
+      if (!janela.isDestroyed()) janela.destroy()
+    }
+  }
+}
+
+const desenhista = criarDesenhista(abrirJanelaDePreparo)
+export const desenharPaginaPreparada = desenhista.desenhar
+export const encerrarPaginaPreparada = desenhista.encerrarDocumento
+
+/**
+ * Fecha as janelas escondidas e não abre outra: elas não podem segurar o app
+ * aberto depois que o operador fechou a janela dele.
  */
 export function encerrarLeituras(): void {
   encerrado = true
+  // O preparador primeiro: a janela fechada no meio não pode virar página com falha.
+  preparador?.encerrar()
+  desenhista.encerrar()
   if (leitora && !leitora.isDestroyed()) leitora.destroy()
   leitora = null
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { CSP_PDF, lerAnalisePdf, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf } from '../src/main/protocoloPdf.ts'
+import { CSP_PDF, lerAnalisePdf, lerRespostaPdf, mesmoDocumento, rotaDoPdf, urlDaPaginaPdf, urlDePreparo } from '../src/main/protocoloPdf.ts'
 
 const BASE = join('C:', 'app', 'out', 'visor-pdf')
 const ID = '3f2b8c1e-0d4a-4b7e-9c11-2a6f0e5d9b10'
@@ -158,4 +158,8 @@ test('rotaDoPdf: recusa imagem pronta de id não registrado, número ou nome inv
 
 test('urlDaPaginaPdf: a pasta pronta vai na query como `p`', () => {
   assert.equal(urlDaPaginaPdf(ID, 3, 9, '', false, ID), `visorpdf://pdf/index.html?doc=${ID}&p=${ID}#pagina=3&pedido=9`)
+})
+
+test('urlDePreparo: só o documento e a marca de preparo, sem ordem no `#`', () => {
+  assert.equal(urlDePreparo(ID), `visorpdf://pdf/index.html?doc=${ID}&preparo=1`)
 })

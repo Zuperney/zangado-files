@@ -142,6 +142,11 @@ export function urlDaPaginaPdf(
   return `${ESQUEMA_PDF}://${HOST_PDF}/index.html?${consulta}#pagina=${pagina}&pedido=${pedido}`
 }
 
+/** A página na janela de preparo: só carrega o PDF e espera `prepararPagina`. */
+export function urlDePreparo(id: string): string {
+  return `${ESQUEMA_PDF}://${HOST_PDF}/index.html?${new URLSearchParams({ doc: id, preparo: '1' })}`
+}
+
 /**
  * O documento já aberto na janela serve para este pedido? Só se for o mesmo
  * caminho, o mesmo arquivo no disco (`assinatura`: data de modificação e

@@ -8,12 +8,18 @@ import { caminhoDoEstado, carregar, salvar } from './fs/estado.js'
 import { fontesInstaladas } from './fs/fontes.js'
 import { abreNoPowerPoint, caminhoAceito, criarMiniaturas, LARGURA_DA_MINIATURA } from './fs/miniatura.js'
 import { preVoo } from './fs/previo.js'
+import { criarLimitador, estadosPorArquivo } from './avisoDePreparo.js'
+import { criarPreparador } from './preparoPdf.js'
 import { criarLeitorPdf, preVooDeErroPdf, preVooDePdf } from './analisePdf.js'
 import * as monitor from './monitor/servidor.js'
 import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, criarCapturaAoVivo } from './capturaTela.js'
 import {
   abrirVisor,
   comandarVisor,
+  desenharPaginaPreparada,
+  encerrarPaginaPreparada,
+  tamanhoDoTelao,
+  usarPreparador,
   estadoVisor,
   encerrarLeituras,
   fecharVisor,
@@ -86,15 +92,79 @@ function criarJanela(): void {
   }
 }
 
+/** Data de modificação e tamanho do PDF; caminho relativo ou de rede não é lido. */
+async function assinaturaDoPdf(caminho: string): Promise<string | null> {
+  if (!caminhoAceito(caminho)) return null
+  const info = await stat(caminho)
+  return info.isFile() ? `${info.mtimeMs}:${info.size}` : null
+}
+
+/** O preparo das imagens dos PDFs: a interface pede a lista e ouve o andamento. */
+function registrarPreparo(): void {
+  /** Por caminho, os ids de arquivo do último pedido. */
+  let ids = new Map<string, string[]>()
+  let ultimo: { caminhos: string[]; prioridade: string | null } | null = null
+  let pedidos = 0
+
+  const preparos = () => estadosPorArquivo(preparador.estados(), ids)
+  const preparador = criarPreparador({
+    pasta: join(app.getPath('userData'), 'paginas'),
+    assinatura: assinaturaDoPdf,
+    desenhar: desenharPaginaPreparada,
+    encerrarDocumento: encerrarPaginaPreparada,
+    espera: (ms) => new Promise((r) => setTimeout(r, ms)),
+    agora: Date.now,
+    // No máximo 4 avisos por segundo.
+    aoMudar: criarLimitador(() => {
+      if (janela && !janela.isDestroyed()) janela.webContents.send('preparo-mudou', preparos())
+    }, 250)
+  })
+  usarPreparador(preparador)
+
+  /** A promessa do preparador só termina com a fila vazia: ninguém espera por ela. */
+  const pedir = (): void => {
+    if (ultimo) void preparador.pedir(ultimo.caminhos, ultimo.prioridade, tamanhoDoTelao())
+  }
+
+  ipcMain.handle('preparar-pdfs', async (_e, estado: EstadoEvento, arquivoIds: string[], prioridadeId: string | null) => {
+    const meu = ++pedidos
+    const abertos = await Promise.all(
+      arquivoIds.map(async (id) => {
+        try {
+          const caminho = await caminhoDeAbertura(estado, id)
+          return extname(caminho).toLowerCase() === '.pdf' && caminhoAceito(caminho) ? { id, caminho } : null
+        } catch {
+          return null
+        }
+      })
+    )
+    // Chegou um pedido mais novo enquanto procurava os arquivos: vale o dele.
+    if (meu !== pedidos) return
+    const novos = new Map<string, string[]>()
+    let prioridade: string | null = null
+    for (const a of abertos) {
+      if (!a) continue
+      novos.set(a.caminho, [...(novos.get(a.caminho) ?? []), a.id])
+      if (a.id === prioridadeId) prioridade = a.caminho
+    }
+    ids = novos
+    ultimo = { caminhos: [...novos.keys()], prioridade }
+    pedir()
+  })
+  ipcMain.handle('preparos', () => preparos())
+
+  // Segunda tela ligada, trocada ou com outra escala: o tamanho das imagens é outro.
+  screen.on('display-added', pedir)
+  screen.on('display-removed', pedir)
+  screen.on('display-metrics-changed', pedir)
+}
+
 function registrarIpc(): void {
+  registrarPreparo()
   // PDF: capa e pré-voo saem da mesma leitura, numa janela escondida, uma por vez.
   // Caminho relativo ou de rede não é lido.
   const leitorPdf = criarLeitorPdf({
-    assinatura: async (caminho) => {
-      if (!caminhoAceito(caminho)) return null
-      const info = await stat(caminho)
-      return info.isFile() ? `${info.mtimeMs}:${info.size}` : null
-    },
+    assinatura: assinaturaDoPdf,
     ler: (caminho) => lerPdfEscondido(caminho, LARGURA_DA_MINIATURA)
   })
 

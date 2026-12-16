@@ -366,6 +366,16 @@ export interface ZangadoApi {
    * fechado, na última imagem ou se não deu para desenhar. Nada vai para o disco.
    */
   quadroProximo(): Promise<{ url: string } | null>
+  /**
+   * A lista dos arquivos que devem estar com as imagens prontas, na ordem do
+   * evento; só os PDFs contam, e `prioridadeId` passa na frente. Volta logo,
+   * sem esperar o preparo.
+   */
+  prepararPdfs(estado: EstadoEvento, arquivoIds: string[], prioridadeId: string | null): Promise<void>
+  /** O preparo de cada PDF do último pedido, por id do arquivo. */
+  preparos(): Promise<Record<string, EstadoPreparo>>
+  /** Assina as mudanças do preparo. Devolve a função de cancelar. */
+  aoPreparo(cb: (p: Record<string, EstadoPreparo>) => void): () => void
   /** Assina os comandos que chegam pela rede. Devolve a função de cancelar. */
   aoComando(cb: (c: ComandoRemoto) => void): () => void
 }
