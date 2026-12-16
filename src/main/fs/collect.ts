@@ -317,6 +317,14 @@ export async function coletar(estado: EstadoEvento): Promise<ResultadoCollect> {
   }
 }
 
+/** O arquivo e onde a cópia dele fica no collect (existindo ou não). */
+export function itemDoPlano(
+  estado: EstadoEvento,
+  arquivoId: string
+): { arquivo: Arquivo; destino: string } | undefined {
+  return planejar(estado).itens.find((i) => i.arquivo.id === arquivoId)
+}
+
 /**
  * O caminho por onde o arquivo deve ser aberto no dia do evento.
  *
@@ -330,7 +338,7 @@ export async function caminhoDeAbertura(
   estado: EstadoEvento,
   arquivoId: string
 ): Promise<string> {
-  const item = planejar(estado).itens.find((i) => i.arquivo.id === arquivoId)
+  const item = itemDoPlano(estado, arquivoId)
   if (!item) return ''
   try {
     if ((await stat(item.destino)).isFile()) return item.destino

@@ -2,14 +2,17 @@ import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electro
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { conferirCaminho, inspecionar } from './fs/caminhos.js'
-import { auditar, caminhoDeAbertura, coletar, raizDoEvento } from './fs/collect.js'
+import { auditar, caminhoDeAbertura, coletar, itemDoPlano, raizDoEvento } from './fs/collect.js'
 import { caminhoDoEstado, carregar, salvar } from './fs/estado.js'
 import { fontesInstaladas } from './fs/fontes.js'
-import { caminhoAceito, criarMiniaturas } from './fs/miniatura.js'
+import { abreNoPowerPoint, criarMiniaturas } from './fs/miniatura.js'
 import { preVoo } from './fs/previo.js'
 import * as monitor from './monitor/servidor.js'
 import { abrirVisor, comandarVisor, estadoVisor, fecharVisor } from './visor.js'
 import type { ComandoVisor, Config, ContextoMonitor, EstadoEvento } from '../comum/tipos.js'
+
+/** Quanto tempo sem gerar capas depois que o app abre um deck no PowerPoint. */
+const PAUSA_AO_ABRIR_DECK_MS = 5 * 60_000
 
 const aqui = join(fileURLToPath(import.meta.url), '..')
 
@@ -69,13 +72,29 @@ function criarJanela(): void {
 }
 
 function registrarIpc(): void {
+  // Capa do primeiro slide. O cache fica fora do evento salvo: é só derivado.
+  const miniaturas = criarMiniaturas({
+    pastaCache: join(app.getPath('userData'), 'miniaturas'),
+    reduzirImagem: async (caminho, largura) => {
+      const imagem = nativeImage.createFromPath(caminho)
+      if (imagem.isEmpty()) return null
+      const grande = imagem.getSize().width > largura
+      return (grande ? imagem.resize({ width: largura, quality: 'good' }) : imagem).toJPEG(80)
+    }
+  })
+
   ipcMain.handle('inspecionar', (_e, caminhos: string[]) => inspecionar(caminhos))
 
   ipcMain.handle('conferir-caminho', (_e, caminho: string) => conferirCaminho(caminho))
 
   // shell.openPath devolve string vazia em caso de sucesso e a mensagem de erro
   // caso contrário — repassamos como está para a interface decidir o que dizer.
-  ipcMain.handle('abrir-com-so', (_e, caminho: string) => shell.openPath(caminho))
+  ipcMain.handle('abrir-com-so', (_e, caminho: string) => {
+    // O deck do palco não pode cair na instância que gera capas: o PowerPoint é
+    // um só. Enquanto o operador usa o que o app abriu, nada de exportar.
+    if (abreNoPowerPoint(caminho)) miniaturas.pausar(PAUSA_AO_ABRIR_DECK_MS)
+    return shell.openPath(caminho)
+  })
 
   ipcMain.handle('abrir-pasta', async (_e, caminho: string) => {
     const estado = await conferirCaminho(caminho)
@@ -144,18 +163,25 @@ function registrarIpc(): void {
   ipcMain.handle('pre-voo', (_e, arquivoId: string, caminho: string) => preVoo(arquivoId, caminho))
   ipcMain.handle('fontes-instaladas', () => fontesInstaladas())
 
-  // Capa do primeiro slide. O cache fica fora do evento salvo: é só derivado.
-  const miniatura = criarMiniaturas({
-    pastaCache: join(app.getPath('userData'), 'miniaturas'),
-    reduzirImagem: async (caminho, largura) => {
-      const imagem = nativeImage.createFromPath(caminho)
-      if (imagem.isEmpty()) return null
-      const grande = imagem.getSize().width > largura
-      return (grande ? imagem.resize({ width: largura, quality: 'good' }) : imagem).toJPEG(80)
+  // A capa da versão GRAVADA no evento: a chave vem do que foi registrado na
+  // entrada, e para gerar vale a cópia do collect ou a origem, se ainda baterem.
+  // Caminho relativo ou UNC não é lido (o serviço confere).
+  ipcMain.handle('miniatura', (_e, estado: EstadoEvento, arquivoId: string) => {
+    let item: ReturnType<typeof itemDoPlano>
+    try {
+      item = itemDoPlano(estado, arquivoId)
+    } catch {
+      return null
     }
+    if (!item) return null
+    const { arquivo, destino } = item
+    return miniaturas.miniatura({
+      origem: arquivo.origem,
+      tamanho: arquivo.tamanho,
+      mtime: arquivo.mtime,
+      coletada: destino
+    })
   })
-  // Só caminho local absoluto: relativo ou UNC (\\servidor) nem toca o disco.
-  ipcMain.handle('miniatura', (_e, origem: unknown) => (caminhoAceito(origem) ? miniatura(origem) : null))
 
   ipcMain.handle('coletar', (_e, estado: EstadoEvento) => coletar(estado))
   ipcMain.handle('auditar', (_e, estado: EstadoEvento) => auditar(estado))

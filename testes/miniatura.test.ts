@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import {
+  abreNoPowerPoint,
   caminhoAceito,
   chaveDaMiniatura,
   criarMiniaturas,
   lerResultadosDoLote,
   miniaturaEmbutida,
-  rodarPowerShell
+  rodarPowerShell,
+  type PedidoDeCapa
 } from '../src/main/fs/miniatura.ts'
 import { pptx, pptxComMiniatura } from './fabrica.ts'
 
@@ -72,12 +74,14 @@ async function servico(
   extra: { powerpointAberto?: boolean; agora?: () => number } = {}
 ): Promise<{
   miniatura: (origem: string) => Promise<string | null>
+  pedir: (p: PedidoDeCapa) => Promise<{ url: string; definitiva: boolean } | null>
+  pausar: (ms: number) => void
   cache: string
   chamadas: Chamadas
 }> {
   const cache = await mkdtemp(join(raiz, 'cache-'))
   const chamadas: Chamadas = { exportar: [], reduzir: [], lotes: [] }
-  const miniatura = criarMiniaturas({
+  const servico = criarMiniaturas({
     pastaCache: cache,
     reduzirImagem: async (c) => {
       chamadas.reduzir.push(c)
@@ -90,7 +94,20 @@ async function servico(
     },
     agora: extra.agora
   })
-  return { miniatura, cache, chamadas }
+  const miniatura = async (c: string): Promise<string | null> =>
+    (await servico.miniatura(await registro(c)))?.url ?? null
+  return { miniatura, pedir: servico.miniatura, pausar: servico.pausar, cache, chamadas }
+}
+
+/** O que o evento gravou do arquivo quando ele entrou: origem, tamanho e data. */
+async function registro(origem: string, coletada: string | null = null): Promise<PedidoDeCapa> {
+  const info = caminhoAceito(origem) ? await stat(origem).catch(() => null) : null
+  return {
+    origem,
+    tamanho: info?.size ?? 0,
+    mtime: (info?.mtime ?? new Date(0)).toISOString(),
+    coletada
+  }
 }
 
 test('imagem vira ela mesma reduzida, sem passar pelo PowerPoint nem pelo cache', async () => {
@@ -122,8 +139,8 @@ test('a capa exportada vai para o cache e a segunda vez sai dele', async () => {
   await writeFile(deck, pptxComMiniatura(JPEG))
   const { miniatura, cache, chamadas } = await servico(EXPORTADA)
   assert.equal(await miniatura(deck), dataUrl(EXPORTADA))
-  const info = await stat(deck)
-  assert.deepEqual(await readdir(cache), [`${chaveDaMiniatura(deck, 480, info.mtimeMs)}.jpg`])
+  const r = await registro(deck)
+  assert.deepEqual(await readdir(cache), [`${chaveDaMiniatura(deck, r.tamanho, Date.parse(r.mtime))}.jpg`])
   assert.equal(await miniatura(deck), dataUrl(EXPORTADA))
   assert.deepEqual(chamadas.exportar, [deck])
 })
@@ -150,14 +167,14 @@ test('exportação que lança erro cai na embutida e o app segue', async () => {
   const deck = join(raiz, 'erro.pptx')
   await writeFile(deck, pptxComMiniatura(JPEG))
   const cache = await mkdtemp(join(raiz, 'cache-'))
-  const miniatura = criarMiniaturas({
+  const { miniatura } = criarMiniaturas({
     pastaCache: cache,
     reduzirImagem: async () => null,
     exportarLote: async () => {
       throw new Error('PowerPoint travou')
     }
   })
-  assert.equal(await miniatura(deck), dataUrl(JPEG))
+  assert.equal((await miniatura(await registro(deck)))?.url, dataUrl(JPEG))
 })
 
 test('pedidos juntos viram um lote só, e o mesmo arquivo pedido duas vezes exporta uma vez', async () => {
@@ -255,6 +272,7 @@ test('caminho aceito: só absoluto com letra de unidade', () => {
 
 test('caminho UNC nem chega ao disco nem ao PowerPoint', async () => {
   const { miniatura, chamadas } = await servico(EXPORTADA)
+  // registro() não faz stat em caminho recusado.
   assert.equal(await miniatura('\\\\servidor\\pasta\\Ana.pptx'), null)
   assert.equal(await miniatura('relativo.png'), null)
   assert.deepEqual(chamadas.exportar, [])
@@ -295,4 +313,92 @@ test('script que quebrou: nada exportado vira falha', async () => {
     falhou: join(pasta, 'capa0.falhou')
   }]
   assert.deepEqual(await lerResultadosDoLote(itens, 'erro'), ['falhou'])
+})
+
+test('a chave depende do tamanho do arquivo, não da largura da capa', async () => {
+  const deck = join(raiz, 'chave.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  const { pedir, cache } = await servico(EXPORTADA)
+  const r = await registro(deck)
+  await pedir(r)
+  assert.deepEqual(await readdir(cache), [`${chaveDaMiniatura(deck, r.tamanho, Date.parse(r.mtime))}.jpg`])
+})
+
+test('capa no cache sai mesmo com a origem sumida ou em rede, sem tocar nela', async () => {
+  const { pedir, cache, chamadas } = await servico(EXPORTADA)
+  const pedido: PedidoDeCapa = {
+    origem: '\\\\servidor\\pasta\\Ana.pptx',
+    tamanho: 1234,
+    mtime: '2026-12-01T10:00:00.000Z',
+    coletada: null
+  }
+  await mkdir(cache, { recursive: true })
+  await writeFile(join(cache, `${chaveDaMiniatura(pedido.origem, 1234, Date.parse(pedido.mtime))}.jpg`), EXPORTADA)
+  assert.deepEqual(await pedir(pedido), { url: dataUrl(EXPORTADA), definitiva: true })
+  assert.deepEqual(chamadas.exportar, [])
+})
+
+test('origem trocada por outro arquivo no mesmo caminho: sem capa, sem PowerPoint', async () => {
+  const deck = join(raiz, 'trocado.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  const r = await registro(deck)
+  await writeFile(deck, pptxComMiniatura(Buffer.concat([JPEG, JPEG])))
+  const { pedir, chamadas } = await servico(EXPORTADA)
+  assert.equal(await pedir(r), null)
+  assert.deepEqual(chamadas.exportar, [])
+})
+
+test('origem sumida: gera a partir da cópia do collect, com a chave da origem', async () => {
+  const deck = join(raiz, 'vai-sumir.pptx')
+  const copia = join(raiz, 'collect-vai-sumir.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  await writeFile(copia, pptxComMiniatura(JPEG))
+  const r = { ...(await registro(deck)), coletada: copia }
+  await rm(deck)
+  const { pedir, chamadas, cache } = await servico(EXPORTADA)
+  assert.deepEqual(await pedir(r), { url: dataUrl(EXPORTADA), definitiva: true })
+  assert.deepEqual(chamadas.exportar, [copia])
+  assert.deepEqual(await readdir(cache), [`${chaveDaMiniatura(deck, r.tamanho, Date.parse(r.mtime))}.jpg`])
+})
+
+test('cópia do collect diferente do registrado: usa a origem, se ela ainda bate', async () => {
+  const deck = join(raiz, 'origem-ok.pptx')
+  const copia = join(raiz, 'collect-velha.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  await writeFile(copia, 'outra versão')
+  const { pedir, chamadas } = await servico(EXPORTADA)
+  await pedir({ ...(await registro(deck)), coletada: copia })
+  assert.deepEqual(chamadas.exportar, [deck])
+})
+
+test('a embutida não é definitiva; a exportada e a imagem são', async () => {
+  const deck = join(raiz, 'definitiva.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  const foto = join(raiz, 'definitiva.jpg')
+  await writeFile(foto, 'jpg')
+  const sem = await servico(null)
+  assert.deepEqual(await sem.pedir(await registro(deck)), { url: dataUrl(JPEG), definitiva: false })
+  assert.deepEqual(await sem.pedir(await registro(foto)), { url: dataUrl(JPEG), definitiva: true })
+  const com = await servico(EXPORTADA)
+  assert.equal((await com.pedir(await registro(deck)))?.definitiva, true)
+})
+
+test('pausado (o app abriu uma apresentação): não exporta até a pausa acabar', async () => {
+  const deck = join(raiz, 'pausa.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  let agora = 5_000_000
+  const { miniatura, pausar, chamadas } = await servico(EXPORTADA, { agora: () => agora })
+  pausar(5 * 60_000)
+  assert.equal(await miniatura(deck), dataUrl(JPEG))
+  assert.deepEqual(chamadas.exportar, [])
+  agora += 5 * 60_000 + 1
+  assert.equal(await miniatura(deck), dataUrl(EXPORTADA))
+  assert.deepEqual(chamadas.exportar, [deck])
+})
+
+test('abre no PowerPoint: só as extensões de apresentação', () => {
+  assert.equal(abreNoPowerPoint('C:\\a\\Deck.PPTX'), true)
+  assert.equal(abreNoPowerPoint('C:\\a\\Deck.ppsx'), true)
+  assert.equal(abreNoPowerPoint('C:\\a\\Deck.pdf'), false)
+  assert.equal(abreNoPowerPoint('http://localhost:8080'), false)
 })

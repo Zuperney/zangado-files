@@ -28,9 +28,12 @@ const TEMPO_LIMITE_MS = 60_000
 const EXT_IMAGEM = new Set(['.jpg', '.jpeg', '.png'])
 const EXT_POWERPOINT = new Set(['.pptx', '.pptm', '.ppsx', '.ppt', '.pps'])
 
-/** Nome de arquivo do cache: muda se o arquivo, o tamanho ou a data mudarem. */
+/**
+ * Nome de arquivo do cache, a partir do que o evento GRAVOU da versão (origem,
+ * tamanho em bytes, data): muda se qualquer um mudar, ou a largura da capa.
+ */
 export function chaveDaMiniatura(origem: string, tamanho: number, mtimeMs: number): string {
-  return createHash('sha1').update(`${origem}\n${tamanho}\n${mtimeMs}`).digest('hex')
+  return createHash('sha1').update(`${origem}\n${tamanho}\n${mtimeMs}\n${LARGURA_DA_MINIATURA}`).digest('hex')
 }
 
 /** Os bytes de `docProps/thumbnail.jpeg`, ou null se não houver ou não for zip. */
@@ -367,6 +370,28 @@ export function caminhoAceito(caminho: unknown): caminho is string {
   return typeof caminho === 'string' && /^[a-zA-Z]:[\\/]/.test(caminho) && !caminho.includes('\0')
 }
 
+/** Abrir este caminho põe um deck no PowerPoint (e na instância que usamos). */
+export function abreNoPowerPoint(caminho: string): boolean {
+  return EXT_POWERPOINT.has(extname(caminho).toLowerCase())
+}
+
+/** O que o evento gravou da versão quando ela entrou, mais a cópia do collect. */
+export interface PedidoDeCapa {
+  origem: string
+  /** Bytes, gravados na entrada. */
+  tamanho: number
+  /** ISO, gravado na entrada. */
+  mtime: string
+  /** Onde a cópia do collect estaria (pode não existir ainda). */
+  coletada: string | null
+}
+
+export interface CapaPronta {
+  url: string
+  /** Exportada pelo PowerPoint (ou a própria imagem): não adianta pedir de novo. */
+  definitiva: boolean
+}
+
 export interface OpcoesMiniaturas {
   pastaCache: string
   /** Lê a imagem e devolve um JPEG com essa largura (ou menor). */
@@ -378,19 +403,49 @@ export interface OpcoesMiniaturas {
   agora?: () => number
 }
 
+export interface Miniaturas {
+  miniatura: (pedido: PedidoDeCapa) => Promise<CapaPronta | null>
+  /** Nenhuma exportação começa antes de `ms` passarem (o app abriu um deck). */
+  pausar: (ms: number) => void
+}
+
 const comoDataUrl = (b: Buffer): string => `data:image/jpeg;base64,${b.toString('base64')}`
 
 /**
- * Devolve a função `miniatura(origem)`. As exportações passam por uma fila
- * única: um lote por vez, e o que chegar durante um lote vai no seguinte.
+ * Um arquivo que ainda é a versão gravada: a cópia do collect, se existe e tem
+ * o tamanho gravado; senão a origem, se tamanho e data ainda batem. Caminho
+ * relativo ou de rede não é lido.
  */
-export function criarMiniaturas(opcoes: OpcoesMiniaturas): (origem: string) => Promise<string | null> {
+async function fonteDaVersao(p: PedidoDeCapa): Promise<string | null> {
+  if (p.coletada && caminhoAceito(p.coletada)) {
+    const info = await stat(p.coletada).catch(() => null)
+    if (info?.isFile() && info.size === p.tamanho) return p.coletada
+  }
+  if (caminhoAceito(p.origem)) {
+    const info = await stat(p.origem).catch(() => null)
+    // O ISO gravado guarda milissegundos inteiros; o stat pode ter fração.
+    if (
+      info?.isFile() &&
+      info.size === p.tamanho &&
+      Math.abs(Math.trunc(info.mtimeMs) - Date.parse(p.mtime)) <= 1
+    ) {
+      return p.origem
+    }
+  }
+  return null
+}
+
+/**
+ * O serviço de capas. As exportações passam por uma fila única: um lote por
+ * vez, e o que chegar durante um lote vai no seguinte.
+ */
+export function criarMiniaturas(opcoes: OpcoesMiniaturas): Miniaturas {
   const largura = opcoes.largura ?? LARGURA_DA_MINIATURA
   const exportarLote = opcoes.exportarLote ?? exportarLotePeloPowerPoint
   const agora = opcoes.agora ?? Date.now
-  const emAndamento = new Map<string, Promise<string | null>>()
-  const pendentes: Array<{ origem: string; entregar: (c: CapaDoLote) => void }> = []
-  /** Chaves (arquivo + data) que já falharam nesta sessão. */
+  const emAndamento = new Map<string, Promise<CapaPronta | null>>()
+  const pendentes: Array<{ fonte: string; entregar: (c: CapaDoLote) => void }> = []
+  /** Chaves (versão gravada) que já falharam nesta sessão. */
   const falhas = new Set<string>()
   let pausaAte = 0
   let exportando = false
@@ -404,63 +459,76 @@ export function criarMiniaturas(opcoes: OpcoesMiniaturas): (origem: string) => P
     let capas: CapaDoLote[] = []
     if (!pausado()) {
       const r = await exportarLote(
-        lote.map((p) => p.origem),
+        lote.map((p) => p.fonte),
         largura
       ).catch((): ResultadoLote => ({ capas: [], powerpointAberto: false }))
       capas = r.capas
-      if (r.powerpointAberto) pausaAte = agora() + PAUSA_COM_POWERPOINT_ABERTO_MS
+      if (r.powerpointAberto) pausaAte = Math.max(pausaAte, agora() + PAUSA_COM_POWERPOINT_ABERTO_MS)
     }
     lote.forEach((p, i) => p.entregar(capas[i] ?? null))
     exportando = false
     void bombear()
   }
 
-  const naFila = (origem: string): Promise<CapaDoLote> =>
+  const naFila = (fonte: string): Promise<CapaDoLote> =>
     new Promise((entregar) => {
-      pendentes.push({ origem, entregar })
+      pendentes.push({ fonte, entregar })
       // Deixa o resto do lote chegar (a interface pede várias capas de uma vez).
       setTimeout(() => void bombear(), 0)
     })
 
-  async function gerar(origem: string): Promise<string | null> {
-    const ext = extname(origem).toLowerCase()
-    if (EXT_IMAGEM.has(ext)) {
-      const reduzida = await opcoes.reduzirImagem(origem, largura).catch(() => null)
-      return reduzida ? comoDataUrl(reduzida) : null
-    }
-    if (!EXT_POWERPOINT.has(ext)) return null
+  async function gerar(p: PedidoDeCapa, chave: string): Promise<CapaPronta | null> {
+    const ext = extname(p.origem).toLowerCase()
+    const imagem = EXT_IMAGEM.has(ext)
+    if (!imagem && !EXT_POWERPOINT.has(ext)) return null
 
-    const info = await stat(origem).catch(() => null)
-    if (!info?.isFile()) return null
-
-    const chave = chaveDaMiniatura(origem, largura, info.mtimeMs)
+    // O cache vem antes de qualquer acesso ao arquivo: a origem pode ter sumido
+    // (pen drive, downloads) ou estar na rede, e a capa continua valendo.
     const noCache = join(opcoes.pastaCache, `${chave}.jpg`)
-    const guardada = await readFile(noCache).catch(() => null)
-    if (guardada) return comoDataUrl(guardada)
+    if (!imagem) {
+      const guardada = await readFile(noCache).catch(() => null)
+      if (guardada) return { url: comoDataUrl(guardada), definitiva: true }
+    }
+
+    const fonte = await fonteDaVersao(p)
+    if (!fonte) return null
+
+    if (imagem) {
+      const reduzida = await opcoes.reduzirImagem(fonte, largura).catch(() => null)
+      return reduzida ? { url: comoDataUrl(reduzida), definitiva: true } : null
+    }
 
     if (!falhas.has(chave) && !pausado()) {
-      const exportada = await naFila(origem)
+      const exportada = await naFila(fonte)
       if (exportada instanceof Buffer) {
         await mkdir(opcoes.pastaCache, { recursive: true })
           .then(() => writeFile(noCache, exportada))
           .catch(() => undefined)
-        return comoDataUrl(exportada)
+        return { url: comoDataUrl(exportada), definitiva: true }
       }
       if (exportada === 'falhou') falhas.add(chave)
     }
 
-    const embutida = await miniaturaEmbutida(origem)
-    return embutida ? comoDataUrl(embutida) : null
+    const embutida = await miniaturaEmbutida(fonte)
+    return embutida ? { url: comoDataUrl(embutida), definitiva: false } : null
   }
 
-  return (origem) => {
-    if (!caminhoAceito(origem)) return Promise.resolve(null)
-    const atual = emAndamento.get(origem)
-    if (atual) return atual
-    const nova = gerar(origem)
-      .catch(() => null)
-      .finally(() => emAndamento.delete(origem))
-    emAndamento.set(origem, nova)
-    return nova
+  return {
+    miniatura(p) {
+      if (!p || typeof p.origem !== 'string' || typeof p.tamanho !== 'number' || typeof p.mtime !== 'string') {
+        return Promise.resolve(null)
+      }
+      const chave = chaveDaMiniatura(p.origem, p.tamanho, Date.parse(p.mtime))
+      const atual = emAndamento.get(chave)
+      if (atual) return atual
+      const nova = gerar(p, chave)
+        .catch(() => null)
+        .finally(() => emAndamento.delete(chave))
+      emAndamento.set(chave, nova)
+      return nova
+    },
+    pausar(ms) {
+      pausaAte = Math.max(pausaAte, agora() + ms)
+    }
   }
 }

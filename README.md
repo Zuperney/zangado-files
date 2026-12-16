@@ -130,8 +130,14 @@ a tarja preta é uma escolha de quem montou o slide, não uma falha.
 apresentações, o app pede ao PowerPoint que exporte o primeiro slide de uma cópia
 temporária, com as macros desligadas, e **só quando o PowerPoint está fechado** —
 ele nunca mexe num que já esteja aberto. Com o PowerPoint aberto vale a
-miniatura embutida no `.pptx`, quando existe (pequena, às vezes desatualizada);
-ao voltar ao app depois de fechá-lo, ele tenta de novo. Imagens JPG e PNG são a
+miniatura embutida no `.pptx`, quando existe (pequena, às vezes desatualizada).
+Depois de achar o PowerPoint aberto, o app espera um minuto antes de tentar de
+novo, e cinco minutos depois de ele mesmo abrir uma apresentação para o palco. Ao
+voltar para o app, ele pede a capa de novo (no máximo uma vez por minuto). Uma
+capa que falhou de verdade (deck com senha, arquivo corrompido) só é tentada outra
+vez se o arquivo mudar ou se o app for reaberto. A capa vale para a versão gravada
+no evento: sai do cache mesmo se a origem sumir, e é gerada da cópia do collect
+ou da origem, desde que ainda sejam o mesmo arquivo. Imagens JPG e PNG são a
 própria capa. PDF e vídeo ficam com o selo, assim como qualquer capa que falhe.
 
 **Versão: duas perguntas, um botão.** Mandar o mesmo nome de novo pergunta qual

@@ -303,6 +303,8 @@ interface Loja {
 
   visor: EstadoVisor
   caminhoDe: (arquivoId: string) => Promise<string>
+  /** A capa da versão gravada; o main resolve cache, collect e origem. */
+  capaDe: (arquivoId: string) => Promise<{ url: string; definitiva: boolean } | null>
   abrirNoVisor: (apresentadorId: string, arquivoId: string) => Promise<void>
   dispararArquivo: (arquivoId: string) => Promise<void>
   comandarVisor: (comando: ComandoVisor) => Promise<void>
@@ -959,6 +961,10 @@ export const usarLoja = create<Loja>((set, get) => {
      */
     async caminhoDe(arquivoId) {
       return window.zangado.caminhoDeAbertura(estadoParaDisco(get()), arquivoId)
+    },
+
+    async capaDe(arquivoId) {
+      return window.zangado.miniatura(estadoParaDisco(get()), arquivoId)
     },
 
     async dispararArquivo(arquivoId) {
