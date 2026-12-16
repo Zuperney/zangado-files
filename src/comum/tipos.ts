@@ -53,6 +53,11 @@ export interface Apresentador {
   /** Minutos desde a meia-noite. Guardado como número para a linha do tempo fazer conta. */
   inicioMin: number
   duracaoMin: number
+  /**
+   * Tempo de palco já usado, guardado quando a pessoa sai. Enquanto o relógio
+   * dela corre, quem vale é `palco.entrouEm`: ver comum/palco.ts.
+   */
+  usadoMs?: number
   /** Mais recente primeiro dentro de cada grupo. */
   arquivos: Arquivo[]
 }

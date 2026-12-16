@@ -26,3 +26,41 @@ export function inserirNaPosicao<T>(lista: T[], item: T, indice: number): T[] {
   const i = Math.max(0, Math.min(indice, lista.length))
   return [...lista.slice(0, i), item, ...lista.slice(i)]
 }
+
+/** Quanto a pessoa já usou: o relógio correndo, se é ela no palco, ou o guardado. */
+export function decorridoMs(p: Apresentador, noPalco: boolean, palco: Palco, agoraMs: number): number {
+  const inicio = noPalco && palco.entrouEm ? Date.parse(palco.entrouEm) : NaN
+  return Number.isNaN(inicio) ? (p.usadoMs ?? 0) : Math.max(0, agoraMs - inicio)
+}
+
+/**
+ * Passa o palco: guarda o tempo de quem sai e põe quem entra com o relógio
+ * atrasado pelo que já usou. Assim `entrouEm` continua sendo a única conta, e o
+ * painel do backstage mostra o mesmo que o app sem saber de nada disso.
+ */
+export function trocarPalco(
+  apresentadores: Apresentador[],
+  palco: Palco,
+  novoIndice: number,
+  agoraMs: number
+): { apresentadores: Apresentador[]; palco: Palco } {
+  if (!apresentadores[novoIndice]) return { apresentadores, palco }
+  const guardados = apresentadores.map((p, i) =>
+    i === palco.indice && palco.entrouEm
+      ? { ...p, usadoMs: decorridoMs(p, true, palco, agoraMs) }
+      : p
+  )
+  const entrouEm = new Date(agoraMs - (guardados[novoIndice].usadoMs ?? 0)).toISOString()
+  return { apresentadores: guardados, palco: { indice: novoIndice, entrouEm } }
+}
+
+/** Evento do começo: ninguém usou tempo, palco no primeiro e relógio parado. */
+export function zerarTempos(apresentadores: Apresentador[]): {
+  apresentadores: Apresentador[]
+  palco: { indice: 0; entrouEm: null }
+} {
+  return {
+    apresentadores: apresentadores.map(({ usadoMs: _, ...p }) => p),
+    palco: { indice: 0, entrouEm: null }
+  }
+}

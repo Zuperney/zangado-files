@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { ancorarPalco, inserirNaPosicao } from '../comum/palco'
+import { ancorarPalco, decorridoMs, inserirNaPosicao, trocarPalco, zerarTempos } from '../comum/palco'
 import { ordenarPorInicio } from '../comum/horario'
 import { lerNomeDoArquivo } from '../comum/nomeDoArquivo'
 import { avisoDeRemocao } from '../comum/remocao'
@@ -252,6 +252,8 @@ interface Loja {
   // anunciou: o botão só aparece enquanto esse aviso é o que está na tela.
   desfazer: { rotulo: string; apresentador: Apresentador; indice: number } | null
   aberto: string | null
+  // Quem os cartões da Operação mostram; null = quem está no palco. Não vai para o disco.
+  selecionado: string | null
 
   evento: { nome: string }
   config: Config
@@ -281,6 +283,10 @@ interface Loja {
   chamarProximo: () => void
   voltarApresentador: () => void
   definirPalco: (apresentadorId: string) => void
+  /** Só mostra a pessoa: não mexe no palco nem em relógio. */
+  selecionar: (id: string) => void
+  /** Zera todos os tempos e volta ao primeiro. Quem pede confirmação é a tela. */
+  reiniciarEvento: () => void
 
   receberArquivos: (apresentadorId: string, inspecionados: ArquivoInspecionado[]) => void
   // Passo interno de receberArquivos: coloca na linha os que não têm conflito.
@@ -420,8 +426,25 @@ function agendarSalvamento(obter: () => Loja): void {
 
 export const usarLoja = create<Loja>((set, get) => {
   const mudar = (parcial: Partial<Loja>): void => {
+    const antes = get()
     set(parcial as never)
+    const depois = get()
+    // O palco mudou (outra pessoa, ou o relógio disparou/parou): os cartões voltam a segui-lo.
+    if (
+      antes.apresentadores[antes.palco.indice]?.id !== depois.apresentadores[depois.palco.indice]?.id ||
+      antes.palco.entrouEm !== depois.palco.entrouEm
+    ) {
+      set({ selecionado: null })
+    }
     agendarSalvamento(get)
+  }
+
+  const passarPalco = (indice: number): void => {
+    const s = get()
+    mudar({
+      ...trocarPalco(s.apresentadores, s.palco, indice, Date.now()),
+      aberto: s.apresentadores[indice].id
+    })
   }
 
   return {
@@ -434,6 +457,7 @@ export const usarLoja = create<Loja>((set, get) => {
     aviso: null,
     desfazer: null,
     aberto: null,
+    selecionado: null,
 
     evento: { nome: '' },
     config: CONFIG_PADRAO,
@@ -599,13 +623,19 @@ export const usarLoja = create<Loja>((set, get) => {
       const anteriores = get().apresentadores
       const indice = anteriores.findIndex((p) => p.id === apresentadorId)
       if (indice < 0) return
-      const apresentador = anteriores[indice]
+      const palco = get().palco
+      // Sai falando: o tempo vai junto com a pessoa, para o "Desfazer" devolver.
+      const apresentador =
+        indice === palco.indice && palco.entrouEm
+          ? { ...anteriores[indice], usadoMs: decorridoMs(anteriores[indice], true, palco, Date.now()) }
+          : anteriores[indice]
       const restantes = anteriores.filter((p) => p.id !== apresentadorId)
       const rotulo = avisoDeRemocao(apresentador.nome)
       mudar({
         apresentadores: restantes,
-        palco: ancorarPalco(anteriores, restantes, get().palco),
+        palco: ancorarPalco(anteriores, restantes, palco),
         aberto: get().aberto === apresentadorId ? null : get().aberto,
+        selecionado: get().selecionado === apresentadorId ? null : get().selecionado,
         // Substitui o anterior: só a última remoção volta.
         desfazer: { rotulo, apresentador, indice },
         aviso: rotulo
@@ -632,10 +662,7 @@ export const usarLoja = create<Loja>((set, get) => {
         return
       }
       const indice = s.palco.indice - 1
-      mudar({
-        palco: { indice, entrouEm: new Date().toISOString() },
-        aberto: s.apresentadores[indice].id
-      })
+      passarPalco(indice)
       set({ aviso: `Voltou para ${s.apresentadores[indice].nome || 'o apresentador anterior'}.` })
     },
 
@@ -650,10 +677,7 @@ export const usarLoja = create<Loja>((set, get) => {
       // primeiro do dia nasce no índice 0 sem nunca ter passado por um comando,
       // e antes disso ele era o único que nunca ganhava cronômetro.
       if (indice === s.palco.indice && s.palco.entrouEm) return
-      mudar({
-        palco: { indice, entrouEm: new Date().toISOString() },
-        aberto: apresentadorId
-      })
+      passarPalco(indice)
       set({ aviso: `${s.apresentadores[indice].nome || 'Apresentador'} está no palco.` })
     },
 
@@ -664,11 +688,26 @@ export const usarLoja = create<Loja>((set, get) => {
         return
       }
       const indice = s.palco.indice + 1
-      mudar({
-        palco: { indice, entrouEm: new Date().toISOString() },
-        aberto: s.apresentadores[indice].id
-      })
+      passarPalco(indice)
       set({ aviso: `${s.apresentadores[indice].nome || 'Apresentador'} entrou no palco.` })
+    },
+
+    selecionar: (id) => set({ selecionado: id }),
+
+    reiniciarEvento() {
+      const { apresentadores, desfazer } = get()
+      const zerado = zerarTempos(apresentadores)
+      mudar({
+        ...zerado,
+        aberto: zerado.apresentadores[0]?.id ?? null,
+        selecionado: null,
+        // Quem foi removido e ainda pode voltar também volta zerado.
+        desfazer: desfazer && {
+          ...desfazer,
+          apresentador: zerarTempos([desfazer.apresentador]).apresentadores[0]
+        }
+      })
+      set({ aviso: 'Evento reiniciado: os tempos foram zerados.' })
     },
 
     receberArquivos(apresentadorId, inspecionados) {
