@@ -4,6 +4,7 @@ import { achadosDe, piorGravidade } from '../../comum/fontes'
 import { ehDeProporcao } from '../../comum/situacao'
 import { SeloVersao } from './SeloArquivo'
 import { Capa } from './Capa'
+import { LinhaDePreparo } from './LinhaDePreparo'
 import {
   CORES_GRUPO,
   agrupar,
@@ -211,6 +212,7 @@ export function ListaArquivos({
                     <Icone.Lixeira tamanho={13} />
                   </button>
                 </div>
+                {a.liberado && <LinhaDePreparo arquivoId={a.id} />}
                 {atual && (() => {
                   const membros = grupoDoArquivo(apresentadores, a.origem)
                   return membros.length > 1 ? (

@@ -16,7 +16,7 @@ export interface Situacao {
  * ficam guardadas. Dentro de `arquivos` a mais nova vem primeiro do grupo; aqui
  * não há `agrupar` (ele mora na loja do renderer), então agrupa-se por `grupo`.
  */
-function emUso(arquivos: Arquivo[]): Arquivo[] {
+export function emUso(arquivos: Arquivo[]): Arquivo[] {
   const grupos = new Map<string, Arquivo[]>()
   for (const a of arquivos) {
     const g = grupos.get(a.grupo)

@@ -1105,6 +1105,26 @@
   white-space: nowrap;
 }
 
+/* Preparo das imagens do PDF: uma linha discreta; o aviso de página é atenção, nunca erro. */
+.preparo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--texto-medio);
+}
+.preparo svg {
+  flex-shrink: 0;
+}
+.preparo.atencao {
+  color: var(--ambar);
+}
+/* Na lista da Montagem, alinhada com o cartão do arquivo (depois da trava). */
+.grupos .arquivo-linha + .preparo {
+  margin: 3px 0 0 46px;
+}
+
 /* Situação: um selo e, só no problema, o motivo logo abaixo. */
 .situacao {
   display: flex;
@@ -1768,6 +1788,17 @@
   min-width: 72px;
   padding: 0 8px 0 2px;
 }
+/* Página com defeito: o aviso aparece inteiro, em até duas linhas. */
+.botao-arquivo.com-aviso {
+  height: auto;
+  min-height: 40px;
+  max-width: min(320px, 100%);
+  flex-shrink: 0;
+}
+.botao-arquivo.com-aviso .cartao-arquivo-texto,
+.botao-arquivo.com-aviso .preparo {
+  line-height: 1.15;
+}
 .botao-arquivo:hover {
   border-color: var(--azul);
 }
@@ -2392,7 +2423,8 @@
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
-  max-height: 86px;
+  /* Cabem um botão com aviso de página e outro abaixo. */
+  max-height: 92px;
   overflow-y: auto;
 }
 

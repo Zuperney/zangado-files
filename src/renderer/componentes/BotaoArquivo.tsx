@@ -1,4 +1,5 @@
 import { Capa } from './Capa'
+import { LinhaDePreparo, usarPreparo } from './LinhaDePreparo'
 import { usarLoja } from '../loja'
 import { rotuloDaVersao } from '../../comum/situacao'
 import { posicaoDaVersao, versaoEmUso } from '../../comum/versoes.ts'
@@ -32,11 +33,13 @@ export function BotaoArquivo({
   const novo = versaoEmUso(grupo)
   const noVisor = novo.tipo === 'imagem' || novo.tipo === 'documento'
   const acao = noVisor ? `Exibir ${novo.nomeArquivo} no monitor da plateia` : `Abrir ${novo.nomeArquivo}`
+  const preparo = usarPreparo(novo.id)
+  const dica = preparo.texto ? `${acao}. ${preparo.texto}` : acao
   return (
     <button
-      className="botao-arquivo"
-      title={acao}
-      aria-label={acao}
+      className={`botao-arquivo ${preparo.atencao ? 'com-aviso' : ''}`}
+      title={dica}
+      aria-label={dica}
       onClick={() => dispararArquivo(apresentador, novo)}
     >
       <Capa arquivo={novo} ativo />
@@ -47,6 +50,7 @@ export function BotaoArquivo({
             {rotuloDaVersao(posicaoDaVersao(grupo, novo), novo.trazidoEm, new Date(), grupo.length > 1)}
           </span>
         )}
+        <LinhaDePreparo arquivoId={novo.id} />
       </span>
     </button>
   )

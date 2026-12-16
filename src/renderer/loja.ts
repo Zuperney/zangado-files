@@ -5,6 +5,7 @@ import { lerNomeDoArquivo } from '../comum/nomeDoArquivo'
 import { avisoDeRemocao } from '../comum/remocao'
 import { arquivoRepetido, avisoDeCancelamento, resolverRepetido, separarConflitos } from '../comum/conflitos'
 import { alternarVersao, candidatosDeVersao, comoNovaVersao, usarVersao as aplicarUsarVersao } from '../comum/versoes'
+import { pedidoDePreparo } from '../comum/preparo'
 import { ERRO_PRAZO_PDF, ehPdf, escolherArquivoDoMonitor, temPreVoo } from '../comum/situacao'
 import type {
   Apresentador,
@@ -12,6 +13,7 @@ import type {
   ArquivoInspecionado,
   Config,
   EstadoEvento,
+  EstadoPreparo,
   ContextoMonitor,
   ComandoVisor,
   EstadoVisor,
@@ -305,6 +307,8 @@ interface Loja {
   usarVersao: (apresentadorId: string, arquivoId: string) => void
   novoEvento: () => void
 
+  /** Preparo das imagens de cada PDF, por id do arquivo. Vem do main; não é salvo no evento. */
+  preparos: Record<string, EstadoPreparo>
   preVoos: Record<string, PreVoo>
   analisar: (arquivoId: string, caminho: string) => Promise<void>
   /** Deste computador, agora. Nunca vai para o disco: ver comum/fontes.ts. */
@@ -468,6 +472,7 @@ export const usarLoja = create<Loja>((set, get) => {
     palco: { indice: 0, entrouEm: null },
     apresentadores: [],
     preVoos: {},
+    preparos: {},
     fontesInstaladas: null,
     statusMonitor: STATUS_PARADO,
     visor: VISOR_FECHADO,
@@ -1184,3 +1189,34 @@ export const usarLoja = create<Loja>((set, get) => {
     }
   }
 })
+
+window.zangado.aoPreparo((preparos) => usarLoja.setState({ preparos }))
+
+/**
+ * Os PDFs são preparados a cada mudança que importa: evento aberto, arquivo que
+ * entra, versão trocada, Collect, palco ou seleção. Um só lugar olha o estado,
+ * em vez de um pedido em cada ação; repetir é barato, o que está pronto fica.
+ */
+let ultimoPreparo = ''
+function pedirPreparo(forcar = false): void {
+  const s = usarLoja.getState()
+  if (!s.carregado) return
+  const { ids, prioridadeId } = pedidoDePreparo(s.apresentadores, s.palco.indice, s.selecionado, s.preparos)
+  // O que muda o caminho que o main vai abrir entra na chave.
+  const arquivos = s.apresentadores.flatMap((p) => p.arquivos)
+  const chave = JSON.stringify([
+    ids.map((id) => {
+      const a = arquivos.find((x) => x.id === id)!
+      return [id, a.origem, a.nomeNoCollect, a.coletadoEm]
+    }),
+    prioridadeId,
+    s.config.dirCollect,
+    s.coletando
+  ])
+  if (chave === ultimoPreparo && !forcar) return
+  ultimoPreparo = chave
+  void window.zangado.prepararPdfs(estadoParaDisco(s), ids, prioridadeId)
+}
+usarLoja.subscribe(() => pedirPreparo())
+// Arquivo regravado por fora: ao voltar para a janela, o main confere data e tamanho.
+window.addEventListener('focus', () => pedirPreparo(true))
