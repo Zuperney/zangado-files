@@ -98,9 +98,15 @@ test('reabrir com a mesma versão não desenha de novo', async (t) => {
 test('cache apagado ou estado.json estragado: prepara de novo', async (t) => {
   const m = montar(t)
   await m.preparador.pedir(['a.pdf'], null, TELA)
-  rmSync(join(m.dir('a.pdf'), '2.jpg'))
+  rmSync(m.dir('a.pdf'), { recursive: true })
   m.desenhos.length = 0
   await m.preparador.pedir(['a.pdf'], null, TELA)
+  assert.equal(m.desenhos.length, 3)
+
+  // Imagem apagada e estado.json estragado: conferidos ao abrir o app.
+  rmSync(join(m.dir('a.pdf'), '2.jpg'))
+  m.desenhos.length = 0
+  await m.novo().pedir(['a.pdf'], null, TELA)
   assert.equal(m.desenhos.length, 3)
 
   writeFileSync(join(m.dir('a.pdf'), 'estado.json'), '{"total":3,"avi')
@@ -125,13 +131,35 @@ test('arquivo trocado no meio descarta o que fez e recomeça', async (t) => {
   assert.ok(m.encerramentos >= 2, 'o documento velho é fechado antes de abrir o novo')
 })
 
-test('arquivo que sumiu no meio termina \'sem-preparo\' e não deixa imagens', async (t) => {
+test('arquivo que sumiu no meio termina \'sem-preparo\' sem apagar o que já fez', async (t) => {
   const m = montar(t)
   m.aoDesenhar = (_c, pagina) => {
     if (pagina === 2) m.assinaturas.delete('a.pdf')
   }
   await m.preparador.pedir(['a.pdf'], null, TELA)
   assert.equal(m.preparador.estados().get('a.pdf')?.situacao, 'sem-preparo')
+  assert.equal(existsSync(join(m.dir('a.pdf', 'v1'), '1.jpg')), true)
+})
+
+test('assinatura que falha por um momento não apaga o preparo pronto', async (t) => {
+  const m = montar(t)
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+  m.desenhos.length = 0
+
+  m.assinaturas.delete('a.pdf')
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+  assert.equal(existsSync(join(m.dir('a.pdf', 'v1'), 'estado.json')), true)
+
+  m.assinaturas.set('a.pdf', 'v1')
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+  assert.deepEqual(m.desenhos, [])
+  assert.equal(m.preparador.estados().get('a.pdf')?.situacao, 'pronto')
+
+  // Sumiu e voltou diferente: aí sim o velho sai.
+  m.assinaturas.delete('a.pdf')
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+  m.assinaturas.set('a.pdf', 'v2')
+  await m.preparador.pedir(['a.pdf'], null, TELA)
   assert.equal(existsSync(m.dir('a.pdf', 'v1')), false)
 })
 
@@ -227,14 +255,107 @@ test('senha ou estragado termina \'sem-preparo\' e não tenta de novo na mesma v
   }
 })
 
-test('prazo na primeira página tenta de novo no próximo pedido', async (t) => {
+test('prazo ou janela caída na primeira página só tenta de novo depois de 5 minutos', async (t) => {
+  for (const falhar of [
+    (): Resultado => ({ erro: 'prazo' }),
+    (): Resultado => {
+      throw new Error('a janela caiu')
+    }
+  ]) {
+    const m = montar(t)
+    m.aoDesenhar = falhar
+    await m.preparador.pedir(['a.pdf'], null, TELA)
+    assert.equal(m.preparador.estados().get('a.pdf')?.situacao, 'sem-preparo')
+
+    m.aoDesenhar = () => {}
+    m.desenhos.length = 0
+    await m.preparador.pedir(['a.pdf'], null, TELA)
+    // Sair do pedido e voltar não zera a espera.
+    await m.preparador.pedir([], null, TELA)
+    await m.preparador.pedir(['a.pdf'], null, TELA)
+    assert.deepEqual(m.desenhos, [])
+
+    m.relogio += 5 * 60_000
+    await m.preparador.pedir(['a.pdf'], null, TELA)
+    assert.equal(m.preparador.estados().get('a.pdf')?.situacao, 'pronto')
+  }
+})
+
+test('páginas que falharam são refeitas só ao abrir o app, e os avisos de imagem ficam', async (t) => {
   const m = montar(t)
-  m.aoDesenhar = () => ({ erro: 'prazo' })
+  m.totais.set('a.pdf', 4)
+  m.aoDesenhar = (_c, pagina) => {
+    if (pagina === 2) return { erro: 'prazo' }
+    if (pagina === 3) return { jpeg: Buffer.from('x'), total: 4, imagemFalhou: true }
+    if (pagina === 4) return { erro: 'falha' }
+  }
   await m.preparador.pedir(['a.pdf'], null, TELA)
-  assert.equal(m.preparador.estados().get('a.pdf')?.situacao, 'sem-preparo')
-  m.aoDesenhar = () => {}
+  m.desenhos.length = 0
+  m.relogio += 60 * 60_000
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+  assert.deepEqual(m.desenhos, [])
+
+  m.aoDesenhar = (_c, pagina) => (pagina === 4 ? { erro: 'falha' } : undefined)
+  const outro = m.novo()
+  await outro.pedir(['a.pdf'], null, TELA)
+  await outro.pedir(['a.pdf'], null, TELA)
+
+  assert.deepEqual(m.desenhos, ['a.pdf:2', 'a.pdf:4'])
+  const esperado = {
+    situacao: 'pronto', feitas: 4, total: 4,
+    avisos: [{ pagina: 3, motivo: 'imagem' }, { pagina: 4, motivo: 'falha' }]
+  }
+  assert.deepEqual(outro.estados().get('a.pdf'), esperado)
+  const gravado = JSON.parse(readFileSync(join(m.dir('a.pdf'), 'estado.json'), 'utf8'))
+  assert.deepEqual(gravado, { total: 4, avisos: esperado.avisos })
+})
+
+test('erro ao gravar não é tentado a cada pedido', async (t) => {
+  const m = montar(t)
+  writeFileSync(m.pasta, 'ocupado')
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+  m.desenhos.length = 0
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+  assert.deepEqual(m.desenhos, [])
+})
+
+test('espera que falha não trava a fila nem faz o pedido rejeitar', async (t) => {
+  let quebrar = true
+  const m = montar(t, {
+    espera: async () => {
+      if (quebrar) throw new Error('sem relógio')
+    }
+  })
+  await assert.doesNotReject(m.preparador.pedir(['a.pdf'], null, TELA))
+  quebrar = false
   await m.preparador.pedir(['a.pdf'], null, TELA)
   assert.equal(m.preparador.estados().get('a.pdf')?.situacao, 'pronto')
+})
+
+test('assinatura que estoura na hora não faz o pedido rejeitar', async (t) => {
+  const m = montar(t, {
+    assinatura: () => {
+      throw new Error('disco fora')
+    }
+  })
+  await assert.doesNotReject(m.preparador.pedir(['a.pdf'], null, TELA))
+  assert.equal(m.preparador.estados().get('a.pdf')?.situacao, 'sem-preparo')
+})
+
+test('pedido sem novidade não relê as imagens nem varre o cache', async (t) => {
+  const m = montar(t, { limiteBytes: 1500 })
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+  const alheia = join(m.pasta, 'a'.repeat(40))
+  mkdirSync(alheia)
+  writeFileSync(join(alheia, '1.jpg'), Buffer.alloc(5000))
+  rmSync(join(m.dir('a.pdf'), '2.jpg'))
+  m.desenhos.length = 0
+
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+
+  assert.deepEqual(m.desenhos, [])
+  assert.equal(existsSync(alheia), true)
 })
 
 test('erro ao gravar termina \'sem-preparo\' sem rejeitar', async (t) => {

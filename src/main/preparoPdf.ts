@@ -9,6 +9,10 @@
  * No disco, `<pasta>/<chave>/<n>.jpg` e, só quando o PDF inteiro terminou,
  * `estado.json` com o total e os avisos. As imagens aparecem por renomeação:
  * quem existe está inteira.
+ *
+ * Falha não é repetida à toa (`pedir` vem a cada clique): o PDF que não deu
+ * espera 5 minutos, e as páginas que falharam num PDF terminado só são tentadas
+ * de novo quando o app abre outra vez.
  */
 
 import { createHash } from 'node:crypto'
@@ -21,6 +25,8 @@ import type { EstadoPreparo } from '../comum/tipos.js'
 export const LIMITE_CACHE_BYTES = 2 * 1024 ** 3
 /** Respiro entre uma página e outra, para não competir com o show. */
 export const PAUSA_ENTRE_PAGINAS_MS = 100
+/** PDF que não deu por prazo, janela ou disco só é tentado de novo depois disto. */
+export const ESPERA_APOS_FALHA_MS = 5 * 60_000
 
 /** Só pastas com cara de chave são apagadas na limpeza. */
 const NOME_DE_CHAVE = /^[0-9a-f]{40}$/
@@ -70,12 +76,12 @@ interface Entrada {
   tela: Tela
   chave: string
   situacao: EstadoPreparo['situacao']
-  /** Próxima página a desenhar. */
+  /** Próxima página ainda não passada. */
   proxima: number
+  /** Páginas que falharam numa sessão anterior e vão ser tentadas de novo. */
+  refazer: number[]
   total: number
   avisos: Aviso[]
-  /** 'sem-preparo' que só muda se o arquivo mudar (senha, estragado). */
-  definitivo: boolean
 }
 
 /** O `estado.json` de um preparo terminado e com as imagens no lugar, ou `null`. */
@@ -103,6 +109,14 @@ export function criarPreparador(op: OpcoesPreparador): Preparador {
   let rodando: Promise<void> | null = null
   /** Chave do documento que a janela tem aberto. */
   let aberto: string | null = null
+  /** Há o que conferir no limite de disco: ao abrir o app e depois de gravar. */
+  let porLimpar = true
+  /** Por chave, o que não deu nesta sessão. `definitivo`: só muda se o arquivo mudar. */
+  const falhas = new Map<string, { quando: number; definitivo: boolean }>()
+  /** Chaves cujo `estado.json` foi gravado nesta sessão: as falhas dele já foram tentadas. */
+  const gravadas = new Set<string>()
+  /** Por caminho, a última assinatura lida e a chave dela. */
+  const vistos = new Map<string, { assinatura: string; chave: string }>()
 
   const avisar = (): void => {
     try {
@@ -125,20 +139,50 @@ export function criarPreparador(op: OpcoesPreparador): Preparador {
   const apagar = (chave: string): Promise<void> =>
     rm(join(op.pasta, chave), { recursive: true, force: true }).catch(() => undefined)
 
-  const assinaturaDe = (caminho: string): Promise<string | null> => op.assinatura(caminho).catch(() => null)
+  const assinaturaDe = async (caminho: string): Promise<string | null> => {
+    try {
+      return await op.assinatura(caminho)
+    } catch {
+      return null
+    }
+  }
 
   /** A entrada ainda está no pedido atual? */
   const vale = (e: Entrada): boolean => !encerrado && entradas.get(e.caminho) === e
 
   const falta = (e: Entrada): boolean => e.situacao === 'na-fila' || e.situacao === 'preparando'
 
+  /**
+   * A pasta da versão anterior, se o arquivo agora é outro. Sem assinatura (o
+   * arquivo sumiu por um momento, um antivírus segurando) nada se apaga.
+   */
+  function versaoVelha(caminho: string, assinatura: string | null): string | null {
+    const antes = vistos.get(caminho)
+    return assinatura !== null && antes && antes.assinatura !== assinatura ? antes.chave : null
+  }
+
   function novaEntrada(caminho: string, assinatura: string | null, tela: Tela): Entrada {
-    const base = { caminho, assinatura, tela, proxima: 1, total: 0, avisos: [], definitivo: false }
-    if (assinatura === null) return { ...base, chave: '', situacao: 'sem-preparo' }
+    const base = { caminho, assinatura, tela, proxima: 1, refazer: [], total: 0, avisos: [] }
+    if (assinatura === null) return { ...base, chave: vistos.get(caminho)?.chave ?? '', situacao: 'sem-preparo' }
     const chave = chaveDoPreparo(caminho, assinatura, tela.largura, tela.altura)
+    vistos.set(caminho, { assinatura, chave })
+    const falha = falhas.get(chave)
+    if (falha && (falha.definitivo || op.agora() - falha.quando < ESPERA_APOS_FALHA_MS)) {
+      return { ...base, chave, situacao: 'sem-preparo' }
+    }
     const pronto = lerPronto(join(op.pasta, chave))
     if (!pronto) return { ...base, chave, situacao: 'na-fila' }
-    return { ...base, chave, situacao: 'pronto', proxima: pronto.total + 1, total: pronto.total, avisos: pronto.avisos }
+    const { total, avisos } = pronto
+    const refazer = gravadas.has(chave) ? [] : avisos.filter((a) => a.motivo === 'falha').map((a) => a.pagina)
+    return {
+      ...base,
+      chave,
+      situacao: refazer.length ? 'na-fila' : 'pronto',
+      proxima: total + 1,
+      refazer,
+      total,
+      avisos
+    }
   }
 
   function escolher(): Entrada | undefined {
@@ -149,7 +193,7 @@ export function criarPreparador(op: OpcoesPreparador): Preparador {
 
   function desistir(e: Entrada, definitivo: boolean): void {
     e.situacao = 'sem-preparo'
-    e.definitivo = definitivo
+    falhas.set(e.chave, { quando: op.agora(), definitivo })
     avisar()
   }
 
@@ -161,7 +205,8 @@ export function criarPreparador(op: OpcoesPreparador): Preparador {
     const atual = await assinaturaDe(e.caminho)
     if (!vale(e)) return false
     if (atual === e.assinatura) return true
-    await apagar(e.chave)
+    const velha = versaoVelha(e.caminho, atual)
+    if (velha) await apagar(velha)
     if (!vale(e)) return false
     Object.assign(e, novaEntrada(e.caminho, atual, e.tela))
     avisar()
@@ -173,34 +218,45 @@ export function criarPreparador(op: OpcoesPreparador): Preparador {
     if (aberto !== e.chave) soltar()
     aberto = e.chave
 
-    const n = e.proxima
-    const r = await op
-      .desenhar(e.caminho, n, e.tela.largura, e.tela.altura)
-      .catch((): Desenhada => ({ erro: 'falha' }))
+    const n = e.refazer[0] ?? e.proxima
+    // Janela que caiu não é defeito do PDF: conta como prazo.
+    let r: Desenhada
+    try {
+      r = await op.desenhar(e.caminho, n, e.tela.largura, e.tela.altura)
+    } catch {
+      r = { erro: 'prazo' }
+    }
     // Também depois: o arquivo pode ter mudado enquanto a página era desenhada.
     if (!vale(e) || !(await confere(e))) return
 
     const dir = join(op.pasta, e.chave)
     try {
+      let aviso: Aviso['motivo'] | null = null
       if ('erro' in r) {
         // Sem a primeira página não há total: não há o que preparar.
-        if (r.erro === 'senha' || n === 1) return desistir(e, r.erro !== 'prazo')
-        e.avisos.push({ pagina: n, motivo: 'falha' })
+        if (r.erro === 'senha' || e.total === 0 && n === 1) return desistir(e, r.erro !== 'prazo')
+        aviso = 'falha'
       } else {
-        if (n === 1) e.total = r.total
+        if (e.total === 0) e.total = r.total
+        porLimpar = true
         await mkdir(dir, { recursive: true })
         const temporario = join(dir, `${n}.tmp`)
         await writeFile(temporario, r.jpeg)
         await rename(temporario, join(dir, `${n}.jpg`))
         if (!vale(e)) return
-        if (r.imagemFalhou) e.avisos.push({ pagina: n, motivo: 'imagem' })
+        if (r.imagemFalhou) aviso = 'imagem'
       }
-      e.proxima = n + 1
-      if (e.proxima > e.total) {
+      e.avisos = e.avisos.filter((a) => a.pagina !== n)
+      if (aviso) e.avisos.push({ pagina: n, motivo: aviso })
+      e.avisos.sort((a, b) => a.pagina - b.pagina)
+      if (e.refazer.length) e.refazer.shift()
+      else e.proxima = n + 1
+      if (!e.refazer.length && e.proxima > e.total) {
         // Síncrono: não há como `encerrar` entrar no meio.
         const temporario = join(dir, 'estado.tmp')
         writeFileSync(temporario, JSON.stringify({ total: e.total, avisos: e.avisos }))
         renameSync(temporario, join(dir, 'estado.json'))
+        gravadas.add(e.chave)
         e.situacao = 'pronto'
       }
       avisar()
@@ -236,31 +292,35 @@ export function criarPreparador(op: OpcoesPreparador): Preparador {
   }
 
   async function trabalhar(): Promise<void> {
-    let porArrumar = true
-    while (!encerrado) {
-      if (op.agora() < pausaAte) {
-        await op.espera(pausaAte - op.agora())
-        continue
+    try {
+      while (!encerrado) {
+        if (op.agora() < pausaAte) {
+          await op.espera(pausaAte - op.agora())
+          continue
+        }
+        const e = escolher()
+        if (!e) {
+          soltar()
+          if (!porLimpar) break
+          porLimpar = false
+          await limpar()
+          continue
+        }
+        if (e.situacao !== 'preparando') {
+          for (const outra of entradas.values()) if (outra.situacao === 'preparando') outra.situacao = 'na-fila'
+          e.situacao = 'preparando'
+          avisar()
+        }
+        await prepararPagina(e)
+        if (!encerrado && escolher()) await op.espera(PAUSA_ENTRE_PAGINAS_MS)
       }
-      const e = escolher()
-      if (!e) {
-        if (!porArrumar) break
-        porArrumar = false
-        soltar()
-        await limpar()
-        continue
-      }
-      porArrumar = true
-      if (e.situacao !== 'preparando') {
-        for (const outra of entradas.values()) if (outra.situacao === 'preparando') outra.situacao = 'na-fila'
-        e.situacao = 'preparando'
-        avisar()
-      }
-      await prepararPagina(e)
-      if (!encerrado && escolher()) await op.espera(PAUSA_ENTRE_PAGINAS_MS)
+    } catch {
+      // Imprevisto: larga a janela; o próximo pedido retoma a fila.
+      soltar()
+    } finally {
+      // Sem `await` depois da última olhada na fila: um pedido novo não se perde.
+      rodando = null
     }
-    // Sem `await` depois da última olhada na fila: um pedido novo não se perde.
-    rodando = null
   }
 
   return {
@@ -280,15 +340,17 @@ export function criarPreparador(op: OpcoesPreparador): Preparador {
         const antes = entradas.get(caminho)
         const mesma =
           antes &&
+          assinatura !== null &&
           antes.assinatura === assinatura &&
           antes.tela.largura === tela.largura &&
           antes.tela.altura === tela.altura
-        // O que está pronto é relido do disco: o cache pode ter sido apagado.
-        if (mesma && (falta(antes) || antes.definitivo)) {
+        // Do pronto só se confere o estado.json (cache apagado); as imagens, ao abrir o app.
+        if (mesma && (falta(antes) || (antes.situacao === 'pronto' && existsSync(join(op.pasta, antes.chave, 'estado.json'))))) {
           novas.set(caminho, antes)
           return
         }
-        if (antes && antes.chave && antes.assinatura !== assinatura) velhas.push(antes.chave)
+        const velha = versaoVelha(caminho, assinatura)
+        if (velha) velhas.push(velha)
         novas.set(caminho, novaEntrada(caminho, assinatura, { ...tela }))
       })
       entradas = novas
