@@ -31,9 +31,13 @@ gratuito **OSCPoint**:
 2. Em **2 - PowerPoint (OSCPoint)\oscpoint-2.2.1.0**, rode **setup.exe**.
 3. Abra o PowerPoint e confira se apareceu a aba **OSCPoint**.
 
-O OSCPoint precisa do **.NET Framework 4.7.2** (já vem no Windows 10 e 11 atualizados) e do
-**Visual Studio 2010 Tools for Office Runtime** (costuma vir com o Office). Se faltar algum,
-o `setup.exe` baixa da Microsoft, e para isso precisa de internet e de permissão de administrador.
+O OSCPoint precisa do **.NET Framework 4.7.2 ou mais novo** (já vem no Windows 10 e 11 atualizados) e do
+**Visual Studio 2010 Tools for Office Runtime** (costuma vir com o Office). Se o `setup.exe` reclamar de
+algum deles, instale o que está em **Componentes da Microsoft (so se faltar)**, sem precisar de internet,
+e rode o `setup.exe` de novo. Os dois pedem permissão de administrador:
+
+- `ndp48-x86-x64-allos-enu.exe`: .NET Framework 4.8.
+- `vstor_redist.exe`: Tools for Office Runtime.
 
 As portas de fábrica do OSCPoint e do Zangado já combinam: o OSCPoint escuta na **35551**
 e envia para **127.0.0.1:35550**. Se o monitor ficar mudo, confira esses números na aba OSCPoint
