@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatarContagem, tempoDePalco } from '../src/comum/tempo.ts'
+import { formatarContagem, tempoDaPessoa, tempoDePalco, tempoPorDecorrido } from '../src/comum/tempo.ts'
 
 const ENTROU = '2026-12-15T10:00:00.000Z'
 const t0 = Date.parse(ENTROU)
@@ -64,4 +64,49 @@ test('formatarContagem', () => {
   assert.equal(formatarContagem(600), '10:00')
   assert.equal(formatarContagem(3725), '1:02:05')
   assert.equal(formatarContagem(-5), '00:00')
+})
+
+// --- tempo de cada pessoa, para a lista e o cronômetro da Operação ---
+
+const pessoa = (usadoMs?: number) =>
+  ({ id: 'a', nome: 'Ana', inicioMin: 600, duracaoMin: 20, arquivos: [], usadoMs }) as const
+
+test('tempoPorDecorrido: null é quem nunca falou e mostra a duração inteira', () => {
+  assert.deepEqual(tempoPorDecorrido(null, 20), tempoDePalco(null, 20, 0))
+  assert.equal(tempoPorDecorrido(300_000, 20).texto, '15:00')
+  assert.equal(tempoPorDecorrido(1_330_000, 20).texto, '+02:10')
+})
+
+test('tempoDaPessoa: no palco com relógio andando conta a partir de entrouEm', () => {
+  const t = tempoDaPessoa({ ...pessoa() }, true, { indice: 0, entrouEm: ENTROU }, seg(300))
+  assert.equal(t.correndo, true)
+  assert.equal(t.estado, 'correndo')
+  assert.equal(t.texto, '15:00')
+})
+
+test('tempoDaPessoa: fora do palco com tempo guardado mostra o restante, parado', () => {
+  const t = tempoDaPessoa({ ...pessoa(300_000) }, false, { indice: 1, entrouEm: ENTROU }, seg(9999))
+  assert.equal(t.correndo, false)
+  assert.equal(t.estado, 'correndo')
+  assert.equal(t.texto, '15:00')
+})
+
+test('tempoDaPessoa: no palco com relógio parado e tempo guardado não volta a "não começou"', () => {
+  const t = tempoDaPessoa({ ...pessoa(300_000) }, true, { indice: 0, entrouEm: null }, seg(0))
+  assert.equal(t.correndo, false)
+  assert.equal(t.estado, 'correndo')
+  assert.equal(t.texto, '15:00')
+})
+
+test('tempoDaPessoa: quem estourou e saiu continua com +MM:SS', () => {
+  const t = tempoDaPessoa({ ...pessoa(1_330_000) }, false, { indice: 3, entrouEm: ENTROU }, seg(0))
+  assert.equal(t.estado, 'estourou')
+  assert.equal(t.texto, '+02:10')
+})
+
+test('tempoDaPessoa: quem nunca falou não começou, mesmo com o relógio de outro andando', () => {
+  const t = tempoDaPessoa({ ...pessoa() }, false, { indice: 0, entrouEm: ENTROU }, seg(300))
+  assert.equal(t.estado, 'nao-comecou')
+  assert.equal(t.correndo, false)
+  assert.equal(t.texto, '20:00')
 })

@@ -152,3 +152,11 @@ export function pptxComMiniatura(miniatura: Buffer): Buffer {
     'docProps/thumbnail.jpeg': miniatura
   })
 }
+
+/** Um deck com `docProps/core.xml`, onde o Office grava quando o arquivo foi criado. */
+export function pptxComCore(core: string): Buffer {
+  return zip({
+    'ppt/presentation.xml': '<p:presentation><p:sldSz cx="12192000" cy="6858000"/></p:presentation>',
+    'docProps/core.xml': core
+  })
+}

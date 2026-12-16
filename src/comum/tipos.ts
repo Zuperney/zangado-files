@@ -172,6 +172,8 @@ export interface PreVoo {
   arquivoId: string
   nomeArquivo: string
   analisadoEm: string
+  /** ISO, de `docProps/core.xml`. Ausente quando o arquivo não diz (ou foi analisado antes da Fase 6). */
+  criadoEm?: string
   /** Nenhum achado de gravidade 'erro'. */
   ok: boolean
   totalSlides: number

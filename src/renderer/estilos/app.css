@@ -320,18 +320,6 @@
   color: var(--ambar);
 }
 
-.hora {
-  font-family: var(--fonte-mono);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.nome-linha {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
 .nome {
   font-size: 15.5px;
   font-weight: 600;
@@ -1502,54 +1490,6 @@
   flex-shrink: 0;
 }
 
-/* Ação da linha na Operação: "Pôr no palco" (texto, 40 px) ou "No palco" em âmbar,
-   mais a seta que abre o detalhe. */
-.acao-linha {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-  min-width: 0;
-}
-.por-no-palco {
-  flex-shrink: 0;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--linha-forte);
-  border-radius: var(--raio);
-  background: transparent;
-  color: var(--texto-medio);
-  font-size: 12.5px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.por-no-palco:hover {
-  border-color: var(--ambar);
-  color: var(--ambar);
-  background: var(--ambar-fundo);
-}
-.por-no-palco:focus-visible {
-  outline: 2px solid var(--azul-texto);
-  outline-offset: 2px;
-}
-.no-palco-texto {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding-right: 12px;
-  color: var(--ambar);
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.palco-min {
-  font-family: var(--fonte-mono);
-  font-size: 12px;
-  color: var(--texto-fraco);
-  white-space: nowrap;
-}
-
 /* ============ log OSC ao vivo ============ */
 
 .log-topo {
@@ -1844,31 +1784,74 @@
   outline-offset: 2px;
 }
 
-/* ============ cartões No palco / A seguir ============ */
+/* ============ operação em painel ============ */
 
-.cartoes-palco {
+.linha-do-tempo-bloco {
   display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.painel.op {
+  gap: 10px;
+  min-width: 0;
+}
+.op-topo {
+  display: flex;
+  align-items: flex-end;
   gap: 12px;
   flex-shrink: 0;
   min-width: 0;
 }
-.cartao-palco {
-  flex: 1 1 0;
+.op-linha-do-tempo {
+  flex: 1 1 auto;
+}
+.op-linha-do-tempo .linha-do-tempo {
+  height: 44px;
+}
+.op-botoes {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.op-botoes .btn {
+  height: 44px;
+}
+/* A faixa do visor já ganha o espaço do gap do painel. */
+.painel.op .barra-visor {
+  margin-top: 0;
+}
+
+/* Lista à esquerda; slide e monitor em cima; cronômetro e arquivos embaixo;
+   a faixa de informações no pé. O slide é quem cede altura. */
+.op-grade {
+  flex: 1 1 auto;
+  min-height: 0;
   min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(210px, 250px) minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'lista preview monitor'
+    'lista crono arquivos'
+    'lista info info';
+  gap: 10px;
+}
+
+.cartao-op {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: 8px;
-  padding: 14px 16px;
-  border-radius: var(--raio-g);
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 14px;
   background: var(--superficie);
-  border: 1px solid var(--linha-forte);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-g);
 }
-.cartao-palco.no-palco {
-  background: var(--ambar-fundo);
-  border-color: var(--ambar-borda);
-}
-.rotulo-palco {
+.rotulo-op {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1877,16 +1860,180 @@
   text-transform: uppercase;
   font-weight: 600;
   color: var(--texto-medio);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.no-palco .rotulo-palco {
-  color: var(--ambar);
-}
-.no-palco.nao-comecou .rotulo-palco {
+.op-vazio {
+  margin: 0;
+  font-size: 13px;
   color: var(--texto-medio);
 }
-.palco-nome {
-  max-width: 100%;
-  font-size: 24px;
+
+/* Áreas reservadas: o slide (Tasks 4 e 5) e o monitor (Task 3). */
+.op-preview {
+  grid-area: preview;
+  background: #0f1117;
+}
+.op-monitor {
+  grid-area: monitor;
+}
+.op-reservado {
+  flex: 1 1 auto;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 13px;
+  color: var(--texto-fraco);
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio);
+  padding: 12px;
+}
+
+/* ---- lista ---- */
+.op-lista {
+  grid-area: lista;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+  padding: 12px 8px 8px;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-g);
+}
+.op-lista-titulo {
+  padding: 0 6px;
+}
+.op-lista-itens {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 2px 0 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.op-item {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-left: 3px solid transparent;
+  border-radius: var(--raio);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.op-item:hover {
+  background: var(--superficie-2);
+}
+.op-item:focus-visible {
+  outline: 2px solid var(--azul-texto);
+  outline-offset: -2px;
+}
+.op-item.escolhido {
+  background: var(--azul-fundo);
+  border-color: var(--azul-borda);
+}
+.op-item.palco {
+  border-left-color: var(--ambar);
+}
+.op-item-n {
+  font-family: var(--fonte-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-fraco);
+}
+.op-item.palco .op-item-n {
+  color: var(--ambar);
+}
+.op-item-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.op-item-nome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.op-item-nome .nome {
+  font-size: 14px;
+}
+.op-item-ponto {
+  display: flex;
+  color: var(--ambar);
+  flex-shrink: 0;
+}
+.op-item-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.op-item-selos .sit-selo {
+  padding: 1px 6px;
+}
+.op-item-tempo {
+  font-family: var(--fonte-mono);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--texto);
+}
+.op-item-tempo.previsto {
+  font-weight: 500;
+  color: var(--texto-fraco);
+}
+.op-item-tempo.estourou {
+  color: var(--laranja);
+}
+
+/* ---- cronômetro ---- */
+.op-crono {
+  grid-area: crono;
+  gap: 10px;
+}
+.op-crono.no-palco {
+  background: var(--ambar-fundo);
+  border-color: var(--ambar-borda);
+}
+.op-crono.no-palco .rotulo-op {
+  color: var(--ambar);
+}
+.op-crono.no-palco.nao-comecou .rotulo-op {
+  color: var(--texto-medio);
+}
+.op-crono-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.op-crono-quem {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.op-crono-nome {
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
@@ -1894,16 +2041,36 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.palco-horario {
+.op-crono-horario {
   font-family: var(--fonte-mono);
   font-size: 12px;
   color: var(--texto-medio);
+  white-space: nowrap;
 }
-.palco-tempo-linha {
+.op-crono-tempo {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.op-crono .palco-tempo {
+  font-size: 40px;
+}
+.op-crono-base {
+  display: flex;
+  align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
+  min-width: 0;
+}
+.op-crono-base .palco-barra {
+  flex: 1 1 auto;
+  width: auto;
+}
+.op-crono-base .btn {
+  height: 40px;
+  max-width: 60%;
+  flex-shrink: 0;
 }
 .palco-tempo {
   font-size: 44px;
@@ -1915,6 +2082,7 @@
 .palco-tempo-legenda {
   font-size: 13px;
   color: var(--texto-medio);
+  white-space: nowrap;
 }
 .nao-comecou .palco-tempo {
   color: var(--texto-medio);
@@ -1937,29 +2105,6 @@
 .estourou .palco-barra-cheia {
   background: var(--laranja);
 }
-.palco-arquivos {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  max-width: 100%;
-  min-width: 0;
-}
-.palco-vazio {
-  margin: 0;
-  font-size: 13px;
-  color: var(--texto-medio);
-}
-.palco-acoes {
-  display: flex;
-  gap: 8px;
-  margin-top: auto;
-  max-width: 100%;
-  min-width: 0;
-}
-.palco-acoes .btn {
-  height: 40px;
-}
 .btn-chamar {
   min-width: 0;
 }
@@ -1968,9 +2113,50 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Abaixo de 900 px os dois cartões não cabem lado a lado. */
-@media (max-width: 899px) {
-  .cartoes-palco {
-    flex-direction: column;
-  }
+
+/* ---- arquivos ---- */
+.op-arquivos {
+  grid-area: arquivos;
+}
+.op-arquivos-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-height: 86px;
+  overflow-y: auto;
+}
+
+/* ---- informações ---- */
+.op-info {
+  grid-area: info;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 2px 4px;
+  min-width: 0;
+}
+.op-info-item {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.op-info dt {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--texto-fraco);
+}
+.op-info dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto);
+}
+.op-info-vazio {
+  font-size: 13px;
+  color: var(--texto-medio);
 }

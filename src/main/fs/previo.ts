@@ -326,10 +326,17 @@ export async function preVoo(arquivoId: string, caminho: string): Promise<PreVoo
       })
     }
 
+    // Data de criação de dentro do arquivo, não do disco: copiar ou baixar muda
+    // o mtime, mas o core.xml continua dizendo quando o deck nasceu.
+    const core = (await zip.ler('docProps/core.xml')) ?? ''
+    const criado = /<dcterms:created\b[^>]*>([^<]+)<\/dcterms:created>/.exec(core)?.[1]?.trim()
+    const criadoEm = criado && !Number.isNaN(Date.parse(criado)) ? criado : undefined
+
     return {
       arquivoId,
       nomeArquivo,
       analisadoEm: new Date().toISOString(),
+      ...(criadoEm ? { criadoEm } : {}),
       ok: achados.every((a) => a.gravidade !== 'erro'),
       totalSlides: ordem.length,
       slidesOcultos,

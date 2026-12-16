@@ -1,3 +1,6 @@
+import { decorridoMs, type Palco } from './palco.ts'
+import type { Apresentador } from './tipos.js'
+
 export type TempoDePalco = {
   estado: 'nao-comecou' | 'correndo' | 'estourou'
   /** Duração inteira (não começou), restante (correndo) ou excesso (estourou). */
@@ -27,16 +30,21 @@ export function tempoDePalco(
   duracaoMin: number,
   agoraMs: number
 ): TempoDePalco {
+  const inicio = entrouEm === null ? NaN : Date.parse(entrouEm)
+  // Relógio do computador mudou (entrada no futuro): conta como se tivesse acabado de entrar.
+  return tempoPorDecorrido(Number.isNaN(inicio) ? null : Math.max(0, agoraMs - inicio), duracaoMin)
+}
+
+/** A mesma conta a partir do tempo já usado; `null` = o relógio dessa pessoa nunca andou. */
+export function tempoPorDecorrido(decorridoMs: number | null, duracaoMin: number): TempoDePalco {
   // Menos de 1 min (ou valor inválido) não é uma apresentação: evita dividir por zero.
   const total = Math.max(1, Number.isFinite(duracaoMin) ? duracaoMin : 1) * 60
-  const inicio = entrouEm === null ? NaN : Date.parse(entrouEm)
 
-  if (Number.isNaN(inicio)) {
+  if (decorridoMs === null) {
     return { estado: 'nao-comecou', segundos: total, fracao: 0, texto: formatarContagem(total) }
   }
 
-  // Relógio do computador mudou (entrada no futuro): conta como se tivesse acabado de entrar.
-  const decorrido = Math.max(0, (agoraMs - inicio) / 1000)
+  const decorrido = Math.max(0, decorridoMs / 1000)
 
   if (decorrido >= total) {
     const excesso = Math.floor(decorrido - total)
@@ -50,4 +58,20 @@ export function tempoDePalco(
     fracao: Math.min(1, Math.max(0, decorrido / total)),
     texto: formatarContagem(restante)
   }
+}
+
+/**
+ * O tempo de qualquer pessoa da lista, falando ou não. `correndo` diz se o relógio
+ * dela anda agora; estado 'correndo' com `correndo: false` é quem já falou e parou
+ * (saiu do palco, ou voltou e não recomeçou): mostra o restante, não a duração cheia.
+ */
+export function tempoDaPessoa(
+  p: Apresentador,
+  noPalco: boolean,
+  palco: Palco,
+  agoraMs: number
+): TempoDePalco & { correndo: boolean } {
+  const correndo = noPalco && palco.entrouEm !== null && !Number.isNaN(Date.parse(palco.entrouEm))
+  const usado = decorridoMs(p, noPalco, palco, agoraMs)
+  return { ...tempoPorDecorrido(correndo || usado > 0 ? usado : null, p.duracaoMin), correndo }
 }
