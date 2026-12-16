@@ -9,7 +9,7 @@ import { fontesInstaladas } from './fs/fontes.js'
 import { abreNoPowerPoint, caminhoAceito, criarMiniaturas, LARGURA_DA_MINIATURA } from './fs/miniatura.js'
 import { preVoo } from './fs/previo.js'
 import { criarLimitador, estadosPorArquivo } from './avisoDePreparo.js'
-import { criarPreparador } from './preparoPdf.js'
+import { criarPreparador, type Preparador } from './preparoPdf.js'
 import { criarLeitorPdf, preVooDeErroPdf, preVooDePdf } from './analisePdf.js'
 import * as monitor from './monitor/servidor.js'
 import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, criarCapturaAoVivo } from './capturaTela.js'
@@ -31,8 +31,10 @@ import {
 } from './visor.js'
 import type { ComandoVisor, Config, ContextoMonitor, EstadoEvento, PreVoo } from '../comum/tipos.js'
 
-/** Quanto tempo sem gerar capas depois que o app abre um deck no PowerPoint. */
+/** Quanto tempo sem gerar capas nem preparar PDFs depois que o app abre um deck no PowerPoint. */
 const PAUSA_AO_ABRIR_DECK_MS = 5 * 60_000
+/** Respiro do preparo depois de uma troca de slide no PowerPoint. */
+const PAUSA_APOS_SLIDE_MS = 3000
 
 const aqui = join(fileURLToPath(import.meta.url), '..')
 
@@ -100,7 +102,7 @@ async function assinaturaDoPdf(caminho: string): Promise<string | null> {
 }
 
 /** O preparo das imagens dos PDFs: a interface pede a lista e ouve o andamento. */
-function registrarPreparo(): void {
+function registrarPreparo(): Preparador {
   /** Por caminho, os ids de arquivo do último pedido. */
   let ids = new Map<string, string[]>()
   let ultimo: { caminhos: string[]; prioridade: string | null } | null = null
@@ -157,10 +159,14 @@ function registrarPreparo(): void {
   screen.on('display-added', pedir)
   screen.on('display-removed', pedir)
   screen.on('display-metrics-changed', pedir)
+
+  // Com o PowerPoint no telão, cada troca de slide também segura o preparo.
+  monitor.definirAoTrocarSlide(() => preparador.pausar(PAUSA_APOS_SLIDE_MS))
+  return preparador
 }
 
 function registrarIpc(): void {
-  registrarPreparo()
+  const preparador = registrarPreparo()
   // PDF: capa e pré-voo saem da mesma leitura, numa janela escondida, uma por vez.
   // Caminho relativo ou de rede não é lido.
   const leitorPdf = criarLeitorPdf({
@@ -200,7 +206,11 @@ function registrarIpc(): void {
   ipcMain.handle('abrir-com-so', (_e, caminho: string) => {
     // O deck do palco não pode cair na instância que gera capas: o PowerPoint é
     // um só. Enquanto o operador usa o que o app abriu, nada de exportar.
-    if (abreNoPowerPoint(caminho)) miniaturas.pausar(PAUSA_AO_ABRIR_DECK_MS)
+    // O preparo dos PDFs também espera: o PowerPoint passa a ser o telão.
+    if (abreNoPowerPoint(caminho)) {
+      miniaturas.pausar(PAUSA_AO_ABRIR_DECK_MS)
+      preparador.pausar(PAUSA_AO_ABRIR_DECK_MS)
+    }
     return shell.openPath(caminho)
   })
 

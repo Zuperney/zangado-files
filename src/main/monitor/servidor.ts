@@ -181,6 +181,13 @@ export function definirTratadorDeComando(fn: (c: ComandoRemoto) => void): void {
   tratador = fn
 }
 
+let aoTrocarSlide: (() => void) | null = null
+
+/** Avisa quando o PowerPoint informa outro slide no ar. */
+export function definirAoTrocarSlide(fn: () => void): void {
+  aoTrocarSlide = fn
+}
+
 /**
  * Rotas de controle, para o Companion (ou qualquer coisa que faca HTTP) mexer
  * no palco sem ninguem tocar no notebook.
@@ -411,10 +418,12 @@ export async function iniciar(novaConf: Conf): Promise<StatusMonitor> {
         if (mensagens.length === 0) {
           registrar('recebido', `(pacote nao reconhecido de ${origem.address})`, `${dados.length} bytes`)
         }
+        const slideAntes = aoVivo.slideAtual
         for (const msg of mensagens) {
           registrar('recebido', msg.endereco, resumirArgs(msg.args))
           aoVivo = aplicar(aoVivo, msg)
         }
+        if (aoVivo.slideAtual !== slideAntes) aoTrocarSlide?.()
         emitir()
       })
       socket.bind(novaConf.oscPortaEscuta, () => {

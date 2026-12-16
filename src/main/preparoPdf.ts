@@ -11,7 +11,7 @@
  * quem existe está inteira.
  *
  * Falha não é repetida à toa (`pedir` vem a cada clique): o PDF que não deu
- * espera 5 minutos, e as páginas que falharam num PDF terminado só são tentadas
+ * espera 5 minutos (e é repetido no máximo 2 vezes), e as páginas que falharam num PDF terminado só são tentadas
  * de novo quando o app abre outra vez.
  */
 
@@ -27,6 +27,8 @@ export const LIMITE_CACHE_BYTES = 2 * 1024 ** 3
 export const PAUSA_ENTRE_PAGINAS_MS = 100
 /** PDF que não deu por prazo, janela ou disco só é tentado de novo depois disto. */
 export const ESPERA_APOS_FALHA_MS = 5 * 60_000
+/** Depois de tantas repetições sem dar certo, só com o arquivo trocado ou o app reaberto. */
+const REPETICOES_APOS_FALHA = 2
 
 /** Só pastas com cara de chave são apagadas na limpeza. */
 const NOME_DE_CHAVE = /^[0-9a-f]{40}$/
@@ -112,7 +114,7 @@ export function criarPreparador(op: OpcoesPreparador): Preparador {
   /** Há o que conferir no limite de disco: ao abrir o app e depois de gravar. */
   let porLimpar = true
   /** Por chave, o que não deu nesta sessão. `definitivo`: só muda se o arquivo mudar. */
-  const falhas = new Map<string, { quando: number; definitivo: boolean }>()
+  const falhas = new Map<string, { quando: number; vezes: number; definitivo: boolean }>()
   /** Chaves cujo `estado.json` foi gravado nesta sessão: as falhas dele já foram tentadas. */
   const gravadas = new Set<string>()
   /** Por caminho, a última assinatura lida e a chave dela. */
@@ -193,7 +195,8 @@ export function criarPreparador(op: OpcoesPreparador): Preparador {
 
   function desistir(e: Entrada, definitivo: boolean): void {
     e.situacao = 'sem-preparo'
-    falhas.set(e.chave, { quando: op.agora(), definitivo })
+    const vezes = (falhas.get(e.chave)?.vezes ?? 0) + 1
+    falhas.set(e.chave, { quando: op.agora(), vezes, definitivo: definitivo || vezes > REPETICOES_APOS_FALHA })
     avisar()
   }
 

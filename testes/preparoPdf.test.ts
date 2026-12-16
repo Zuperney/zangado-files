@@ -444,3 +444,19 @@ test('textoDoPreparo devolve os quatro textos das Global Constraints', () => {
   assert.deepEqual(textoDoPreparo(e({ situacao: 'preparando', feitas: 0, total: 0 })), { texto: '', atencao: false })
   assert.deepEqual(textoDoPreparo(e({ situacao: 'sem-preparo', feitas: 0, total: 0 })), { texto: '', atencao: false })
 })
+
+test('falha que não é definitiva só é repetida 2 vezes por sessão; arquivo trocado zera a conta', async (t) => {
+  const m = montar(t)
+  m.aoDesenhar = () => ({ erro: 'prazo' })
+  for (let i = 0; i < 6; i++) {
+    await m.preparador.pedir(['a.pdf'], null, TELA)
+    m.relogio += 5 * 60_000
+  }
+  assert.deepEqual(m.desenhos, ['a.pdf:1', 'a.pdf:1', 'a.pdf:1'])
+  assert.equal(m.preparador.estados().get('a.pdf')?.situacao, 'sem-preparo')
+
+  m.assinaturas.set('a.pdf', 'v2')
+  m.aoDesenhar = () => {}
+  await m.preparador.pedir(['a.pdf'], null, TELA)
+  assert.equal(m.preparador.estados().get('a.pdf')?.situacao, 'pronto')
+})
