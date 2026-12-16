@@ -5,8 +5,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import {
+  caminhoAceito,
   chaveDaMiniatura,
   criarMiniaturas,
+  lerResultadosDoLote,
   miniaturaEmbutida,
   rodarPowerShell
 } from '../src/main/fs/miniatura.ts'
@@ -65,7 +67,10 @@ interface Chamadas {
   reduzir: string[]
 }
 
-async function servico(exportar: Buffer | null): Promise<{
+async function servico(
+  exportar: Buffer | 'falhou' | null,
+  extra: { powerpointAberto?: boolean; agora?: () => number } = {}
+): Promise<{
   miniatura: (origem: string) => Promise<string | null>
   cache: string
   chamadas: Chamadas
@@ -81,8 +86,9 @@ async function servico(exportar: Buffer | null): Promise<{
     exportarLote: async (origens) => {
       chamadas.exportar.push(...origens)
       chamadas.lotes.push(origens.length)
-      return origens.map(() => exportar)
-    }
+      return { capas: origens.map(() => exportar), powerpointAberto: extra.powerpointAberto ?? false }
+    },
+    agora: extra.agora
   })
   return { miniatura, cache, chamadas }
 }
@@ -122,12 +128,13 @@ test('a capa exportada vai para o cache e a segunda vez sai dele', async () => {
   assert.deepEqual(chamadas.exportar, [deck])
 })
 
-test('sem exportação usa a embutida, mas não guarda no cache para tentar de novo', async () => {
+test('PowerPoint ocupado: usa a embutida, não guarda no cache e tenta de novo depois', async () => {
   const deck = join(raiz, 'embutida.pptx')
   await writeFile(deck, pptxComMiniatura(JPEG))
   const { miniatura, cache, chamadas } = await servico(null)
   assert.equal(await miniatura(deck), dataUrl(JPEG))
   assert.deepEqual(await readdir(cache), [])
+  // O segundo pedido é outro lote: não tentado não entra no cache negativo.
   assert.equal(await miniatura(deck), dataUrl(JPEG))
   assert.equal(chamadas.exportar.length, 2)
 })
@@ -196,4 +203,96 @@ test('PowerShell que trava é encerrado pelo tempo limite e não sobra processo'
   assert.ok(Date.now() - inicio < 15_000)
   assert.ok(r.pid && r.pid > 0)
   assert.equal(pidsDoPowerShell().has(r.pid), false)
+})
+
+test('deck que falhou não é exportado de novo nesta sessão (cache negativo)', async () => {
+  const deck = join(raiz, 'falha.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  const { miniatura, cache, chamadas } = await servico('falhou')
+  assert.equal(await miniatura(deck), dataUrl(JPEG))
+  assert.equal(await miniatura(deck), dataUrl(JPEG))
+  assert.deepEqual(chamadas.exportar, [deck])
+  assert.deepEqual(await readdir(cache), [])
+})
+
+test('deck que falhou e depois mudou é tentado de novo', async () => {
+  const deck = join(raiz, 'falha-muda.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  const { miniatura, chamadas } = await servico('falhou')
+  await miniatura(deck)
+  const { utimes } = await import('node:fs/promises')
+  await utimes(deck, new Date(), new Date(Date.now() + 60_000))
+  await miniatura(deck)
+  assert.equal(chamadas.exportar.length, 2)
+})
+
+test('com o PowerPoint aberto, não tenta de novo por 60 s', async () => {
+  const deck = join(raiz, 'aberto.pptx')
+  await writeFile(deck, pptxComMiniatura(JPEG))
+  let agora = 1_000_000
+  const { miniatura, chamadas } = await servico(null, { powerpointAberto: true, agora: () => agora })
+  assert.equal(await miniatura(deck), dataUrl(JPEG))
+  agora += 59_000
+  assert.equal(await miniatura(deck), dataUrl(JPEG))
+  assert.equal(chamadas.exportar.length, 1)
+  agora += 2_000
+  await miniatura(deck)
+  assert.equal(chamadas.exportar.length, 2)
+})
+
+test('caminho aceito: só absoluto com letra de unidade', () => {
+  assert.equal(caminhoAceito('C:\\Eventos\\Ana.pptx'), true)
+  assert.equal(caminhoAceito('d:/Eventos/Ana.pptx'), true)
+  assert.equal(caminhoAceito('Ana.pptx'), false)
+  assert.equal(caminhoAceito('..\\Ana.pptx'), false)
+  assert.equal(caminhoAceito('\\\\servidor\\pasta\\Ana.pptx'), false)
+  assert.equal(caminhoAceito('//servidor/pasta/Ana.pptx'), false)
+  assert.equal(caminhoAceito('\\\\?\\C:\\Ana.pptx'), false)
+  assert.equal(caminhoAceito('\\Eventos\\Ana.pptx'), false)
+  assert.equal(caminhoAceito('C:Ana.pptx'), false)
+  assert.equal(caminhoAceito(42 as unknown as string), false)
+})
+
+test('caminho UNC nem chega ao disco nem ao PowerPoint', async () => {
+  const { miniatura, chamadas } = await servico(EXPORTADA)
+  assert.equal(await miniatura('\\\\servidor\\pasta\\Ana.pptx'), null)
+  assert.equal(await miniatura('relativo.png'), null)
+  assert.deepEqual(chamadas.exportar, [])
+  assert.deepEqual(chamadas.reduzir, [])
+})
+
+test('tempo estourado: guarda as capas prontas, o deck travado falha e o resto fica para depois', async () => {
+  const pasta = await mkdtemp(join(raiz, 'lote-'))
+  const itens = [0, 1, 2].map((i) => ({
+    destino: join(pasta, `capa${i}.jpg`),
+    iniciado: join(pasta, `capa${i}.iniciado`),
+    falhou: join(pasta, `capa${i}.falhou`)
+  }))
+  await writeFile(itens[0].iniciado, '')
+  await writeFile(itens[0].destino, EXPORTADA)
+  await writeFile(itens[1].iniciado, '')
+  const r = await lerResultadosDoLote(itens, 'estourou')
+  assert.deepEqual(r, [EXPORTADA, 'falhou', null])
+})
+
+test('PowerPoint aberto no meio do lote: o que não foi feito fica para depois', async () => {
+  const pasta = await mkdtemp(join(raiz, 'lote-'))
+  const itens = [0, 1].map((i) => ({
+    destino: join(pasta, `capa${i}.jpg`),
+    iniciado: join(pasta, `capa${i}.iniciado`),
+    falhou: join(pasta, `capa${i}.falhou`)
+  }))
+  await writeFile(itens[0].iniciado, '')
+  await writeFile(itens[0].falhou, '')
+  assert.deepEqual(await lerResultadosDoLote(itens, 'ocupado'), ['falhou', null])
+})
+
+test('script que quebrou: nada exportado vira falha', async () => {
+  const pasta = await mkdtemp(join(raiz, 'lote-'))
+  const itens = [{
+    destino: join(pasta, 'capa0.jpg'),
+    iniciado: join(pasta, 'capa0.iniciado'),
+    falhou: join(pasta, 'capa0.falhou')
+  }]
+  assert.deepEqual(await lerResultadosDoLote(itens, 'erro'), ['falhou'])
 })

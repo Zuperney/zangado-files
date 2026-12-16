@@ -5,7 +5,7 @@ import { conferirCaminho, inspecionar } from './fs/caminhos.js'
 import { auditar, caminhoDeAbertura, coletar, raizDoEvento } from './fs/collect.js'
 import { caminhoDoEstado, carregar, salvar } from './fs/estado.js'
 import { fontesInstaladas } from './fs/fontes.js'
-import { criarMiniaturas } from './fs/miniatura.js'
+import { caminhoAceito, criarMiniaturas } from './fs/miniatura.js'
 import { preVoo } from './fs/previo.js'
 import * as monitor from './monitor/servidor.js'
 import { abrirVisor, comandarVisor, estadoVisor, fecharVisor } from './visor.js'
@@ -154,7 +154,8 @@ function registrarIpc(): void {
       return (grande ? imagem.resize({ width: largura, quality: 'good' }) : imagem).toJPEG(80)
     }
   })
-  ipcMain.handle('miniatura', (_e, origem: string) => miniatura(origem))
+  // Só caminho local absoluto: relativo ou UNC (\\servidor) nem toca o disco.
+  ipcMain.handle('miniatura', (_e, origem: unknown) => (caminhoAceito(origem) ? miniatura(origem) : null))
 
   ipcMain.handle('coletar', (_e, estado: EstadoEvento) => coletar(estado))
   ipcMain.handle('auditar', (_e, estado: EstadoEvento) => auditar(estado))
