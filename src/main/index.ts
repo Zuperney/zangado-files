@@ -9,7 +9,16 @@ import { abreNoPowerPoint, criarMiniaturas } from './fs/miniatura.js'
 import { preVoo } from './fs/previo.js'
 import * as monitor from './monitor/servidor.js'
 import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, criarCapturaAoVivo } from './capturaTela.js'
-import { abrirVisor, comandarVisor, estadoVisor, fecharVisor, quadroDoVisor, quadroProximo } from './visor.js'
+import {
+  abrirVisor,
+  comandarVisor,
+  estadoVisor,
+  fecharVisor,
+  quadroDoVisor,
+  quadroProximo,
+  registrarEsquemaPdf,
+  servirPdf
+} from './visor.js'
 import type { ComandoVisor, Config, ContextoMonitor, EstadoEvento } from '../comum/tipos.js'
 
 /** Quanto tempo sem gerar capas depois que o app abre um deck no PowerPoint. */
@@ -231,6 +240,9 @@ function registrarIpc(): void {
  * e o operador so descobriria no meio do evento, com metade das versoes sumindo
  * do estado. Abrir de novo passa a significar "traga a janela para a frente".
  */
+// O protocolo da página do PDF no visor tem que existir antes do `ready`.
+registrarEsquemaPdf()
+
 const travaDeInstancia = app.requestSingleInstanceLock()
 
 if (!travaDeInstancia) {
@@ -244,6 +256,7 @@ if (!travaDeInstancia) {
   })
 
   app.whenReady().then(() => {
+    servirPdf()
     registrarIpc()
     criarJanela()
 

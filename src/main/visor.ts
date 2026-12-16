@@ -1,8 +1,10 @@
-import { app, BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, net, protocol, screen } from 'electron'
+import { randomUUID } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { ComandoVisor, EstadoVisor } from '../comum/tipos.js'
+import { ESQUEMA_PDF, lerRespostaPdf, rotaDoPdf, urlDaPaginaPdf } from './protocoloPdf.js'
 import { criarQuadroProximo, proximoDoAlvo, quadroUniforme, type Desenho, type Proximo } from './proximoVisor.js'
 
 /**
@@ -47,8 +49,73 @@ const PAGINA_IMAGEM = `<!doctype html>
   if (arquivo) document.getElementById('foto').src = arquivo
 </script>`
 
+/**
+ * PDF: uma página nossa desenha com o pdf.js num `<canvas>` (o leitor do
+ * Chromium punha barra de rolagem, borda cinza e um pedaço da página seguinte
+ * na tela do público, e não dizia quantas páginas o arquivo tem). Ela e o PDF
+ * chegam pelo protocolo `visorpdf://`, que só entrega a lista fixa de
+ * `out/visor-pdf/` e o PDF registrado aqui, por um id que muda a cada arquivo.
+ */
+const PASTA_VISOR_PDF = join(fileURLToPath(import.meta.url), '..', '..', 'visor-pdf')
+const CSP_PDF =
+  "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:"
+
+/** id da URL → caminho do PDF. Só o que alguma janela do visor está usando. */
+const registrados = new Map<string, string>()
+
+interface DocPdf {
+  id: string
+  caminho: string
+  /** Páginas, contadas pela página do visor; 0 enquanto não respondeu. */
+  total: number
+  erro: 'senha' | 'falha' | null
+}
+
+/** O PDF registrado para a janela; outro caminho ganha outro id (e recarrega). */
+function registrarPdf(atual: DocPdf | null, caminho: string): DocPdf {
+  if (atual && atual.caminho === caminho) return atual
+  if (atual) registrados.delete(atual.id)
+  const doc: DocPdf = { id: randomUUID(), caminho, total: 0, erro: null }
+  registrados.set(doc.id, caminho)
+  return doc
+}
+
+function soltarPdf(doc: DocPdf | null): null {
+  if (doc) registrados.delete(doc.id)
+  return null
+}
+
+/** Antes do `ready`: o esquema precisa ser padrão e seguro para o worker e o fetch do pdf.js. */
+export function registrarEsquemaPdf(): void {
+  protocol.registerSchemesAsPrivileged([
+    { scheme: ESQUEMA_PDF, privileges: { standard: true, secure: true, supportFetchAPI: true } }
+  ])
+}
+
+/** Depois do `ready`: serve só o que `rotaDoPdf` aceita, sempre com a CSP fechada. */
+export function servirPdf(): void {
+  protocol.handle(ESQUEMA_PDF, async (pedido) => {
+    const rota = rotaDoPdf(pedido.url, registrados, PASTA_VISOR_PDF)
+    if (!rota) return new Response('', { status: 404 })
+    try {
+      const resposta = await net.fetch(pathToFileURL(rota.arquivo).href)
+      if (!resposta.ok) return new Response('', { status: 404 })
+      return new Response(resposta.body, {
+        headers: { 'content-type': rota.tipo, 'content-security-policy': CSP_PDF, 'cache-control': 'no-store' }
+      })
+    } catch {
+      // Apagado ou sem acesso: a página fica preta e conta 'falha'.
+      return new Response('', { status: 404 })
+    }
+  })
+}
+
 let visor: BrowserWindow | null = null
 let paginaImagem = ''
+/** O PDF do telão. */
+let docVisor: DocPdf | null = null
+/** Número da última ordem dada à página do telão; respostas de ordens velhas não contam. */
+let pedidoVisor = 0
 
 interface Alvo {
   lista: string[]
@@ -94,30 +161,48 @@ async function pintar(): Promise<void> {
   }
 
   if (ehPdf(caminho)) {
-    // A barra de ferramentas do leitor de PDF do Chromium não pode aparecer na
-    // tela do público, e `page` é o que faz a página virar: o leitor é uma
-    // origem interna e fechada, sem script nosso lá dentro. Cada virada é uma
-    // navegação — determinística, e o número da página é nosso, não um palpite.
-    await carregar(visor, visor.loadURL(urlDoPdf(caminho, alvo.pagina)))
+    // O mesmo arquivo já no ar: muda só o `#`, sem recarregar — a página
+    // cancela o desenho anterior e desenha a última ordem.
+    docVisor = registrarPdf(docVisor, caminho)
+    pedidoVisor += 1
+    const meu = pedidoVisor
+    await carregar(visor, visor.loadURL(urlDaPaginaPdf(docVisor.id, alvo.pagina, meu)), () => pedidoVisor !== meu)
     return
   }
 
+  docVisor = soltarPdf(docVisor)
   const pagina = await garantirPagina()
   if (!visor || visor.isDestroyed()) return
   await carregar(visor, visor.loadFile(pagina, { query: { arquivo: pathToFileURL(caminho).href } }))
 }
 
 /**
- * O `?pagina=` não chega ao leitor; está ali para cada página ser outra URL.
- * Se só o `#page=` mudasse, a navegação ficaria no mesmo documento e o leitor
- * do Chromium continuaria parado na página antiga.
+ * A página do telão respondeu pelo título. Só vale a resposta da última ordem:
+ * com cliques rápidos, as do meio foram canceladas e a página que fica é a do
+ * contador. Pedida além da última, a página fica na última e diz qual.
  */
-function urlDoPdf(caminho: string, pagina: number): string {
-  return `${pathToFileURL(caminho).href}?pagina=${pagina}#toolbar=0&navpanes=0&view=Fit&page=${pagina}`
+function receberTitulo(titulo: string): void {
+  const resposta = lerRespostaPdf(titulo)
+  if (!resposta || !alvo || !docVisor || resposta.pedido !== pedidoVisor) return
+  if (resposta.erro) {
+    docVisor.erro = resposta.erro
+    docVisor.total = 0
+    return
+  }
+  docVisor.erro = null
+  docVisor.total = resposta.total
+  if (resposta.pagina >= 1) alvo.pagina = resposta.pagina
+}
+
+/** O documento do telão, se é ele que está no ar. */
+function docNoAr(): DocPdf | null {
+  const caminho = alvo?.lista[alvo.indice]
+  return docVisor && caminho === docVisor.caminho ? docVisor : null
 }
 
 export function estadoVisor(): EstadoVisor {
   const caminho = alvo?.lista[alvo.indice] ?? ''
+  const doc = docNoAr()
   return {
     aberto: visor !== null && !visor.isDestroyed(),
     caminho,
@@ -126,6 +211,8 @@ export function estadoVisor(): EstadoVisor {
     indice: alvo?.indice ?? 0,
     total: alvo?.lista.length ?? 0,
     pagina: alvo?.pagina ?? 1,
+    totalPaginas: doc?.total ?? 0,
+    erroPdf: doc?.erro ?? null,
     preto: alvo?.preto ?? false,
     noSegundoMonitor: telaDoPublico() !== null
   }
@@ -149,17 +236,16 @@ export async function abrirVisor(lista: string[], indice = 0): Promise<EstadoVis
       webPreferences: {
         sandbox: true,
         contextIsolation: true,
-        nodeIntegration: false,
-        // O leitor de PDF do Chromium é um plugin interno; sem isto o arquivo
-        // seria oferecido para download em vez de exibido.
-        plugins: true
+        nodeIntegration: false
       }
     })
     visor.setMenuBarVisibility(false)
     travarNavegacao(visor)
+    visor.webContents.on('page-title-updated', (_evento, titulo) => receberTitulo(titulo))
     visor.on('closed', () => {
       visor = null
       alvo = null
+      docVisor = soltarPdf(docVisor)
       fecharOculta()
     })
     visor.once('ready-to-show', () => visor?.showInactive())
@@ -180,8 +266,13 @@ export async function comandarVisor(comando: ComandoVisor): Promise<EstadoVisor>
     case 'proximo':
       // No PDF o "próximo" é a próxima página; numa sequência de imagens é a
       // próxima imagem. É o mesmo botão porque para o operador é o mesmo gesto.
-      if (pdf) alvo.pagina += 1
-      else if (alvo.indice < alvo.lista.length - 1) alvo.indice += 1
+      if (pdf) {
+        // Na última página o próximo não anda. Sem o total ainda (o PDF
+        // acabou de abrir), anda; a página do visor segura na última.
+        const total = docNoAr()?.total ?? 0
+        if (total > 0 && alvo.pagina >= total) return estadoVisor()
+        alvo.pagina += 1
+      } else if (alvo.indice < alvo.lista.length - 1) alvo.indice += 1
       else return estadoVisor()
       break
     case 'anterior':
@@ -225,6 +316,9 @@ export async function quadroDoVisor(largura: number): Promise<string | null> {
  * preload, sem IPC, só carrega a URL que o main manda.
  */
 let oculta: BrowserWindow | null = null
+/** O PDF registrado para a janela escondida (independente do telão). */
+let docOculta: DocPdf | null = null
+let cargaOculta = 0
 const LARGURA_PROXIMO = 480
 
 function janelaOculta(): BrowserWindow {
@@ -244,7 +338,6 @@ function janelaOculta(): BrowserWindow {
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
-      plugins: true,
       // Escondida, o Chromium pararia de desenhar; aqui desenhar é o trabalho.
       backgroundThrottling: false
     }
@@ -264,17 +357,22 @@ const ESPERA_MINIMA_MS = 700
 const PRAZO_DESENHO_MS = 4000
 
 /**
- * Carrega o próximo na janela escondida e tira a foto. O leitor de PDF não
- * avisa quando terminou de desenhar, então vale como pronto só depois da
+ * Carrega o próximo na janela escondida e tira a foto. A página não avisa esta
+ * janela quando terminou de desenhar, então vale como pronto só depois da
  * espera mínima, com duas fotos seguidas iguais e que não sejam de uma cor só
- * (página ainda em branco ou fundo do leitor). Sem isso até o prazo, devolve a
+ * (página ainda em branco ou só o preto). Sem isso até o prazo, devolve a
  * última foto marcada como incompleta: aparece, mas não fica guardada.
  */
 async function renderizarProximo(p: Proximo): Promise<Desenho | null> {
   const janela = janelaOculta()
   const inicio = Date.now()
-  const carregou = p.pdf
-    ? await carregar(janela, janela.loadURL(urlDoPdf(p.caminho, p.pagina)))
+  // PDF: sempre uma carga nova (o `n` muda a URL), para a foto começar do
+  // preto e a conferência abaixo não pegar a página anterior parada.
+  if (p.pdf) docOculta = registrarPdf(docOculta, p.caminho)
+  else docOculta = soltarPdf(docOculta)
+  cargaOculta += 1
+  const carregou = docOculta
+    ? await carregar(janela, janela.loadURL(urlDaPaginaPdf(docOculta.id, p.pagina, cargaOculta, String(cargaOculta))))
     : await carregar(janela, janela.loadFile(await garantirPagina(), { query: { arquivo: pathToFileURL(p.caminho).href } }))
   // Interrompido: outro pedido assumiu a janela.
   if (!carregou) return null
@@ -306,16 +404,19 @@ let avisouCarga = false
 /**
  * Espera a navegação sem deixar a promessa rejeitada solta. Dois cliques
  * rápidos em próximo/anterior interrompem a carga anterior (ERR_ABORTED): é o
- * esperado e devolve `false`. Outra falha vai uma vez para o log e segue — o
- * leitor de PDF às vezes rejeita a carga e mostra a página mesmo assim.
+ * esperado e devolve `false`. No PDF, quando só o `#` muda, a ordem atropelada
+ * vem como ERR_FAILED: se `atropelada()` diz que já há ordem mais nova, também
+ * conta como interrompida. Outra falha vai uma vez para o log e segue — a
+ * janela ainda pode mostrar alguma coisa, e o operador não fica travado.
  */
-async function carregar(janela: BrowserWindow, carga: Promise<void>): Promise<boolean> {
+async function carregar(janela: BrowserWindow, carga: Promise<void>, atropelada?: () => boolean): Promise<boolean> {
   try {
     await carga
     return true
   } catch (e) {
     const codigo = (e as { code?: string }).code
     if (codigo === 'ERR_ABORTED' || janela.isDestroyed()) return false
+    if (atropelada?.()) return false
     if (!avisouCarga) {
       avisouCarga = true
       console.warn('Visor: a carga falhou.', codigo ?? e)
@@ -336,7 +437,14 @@ function travarNavegacao(janela: BrowserWindow): void {
 }
 
 const servicoProximo = criarQuadroProximo({
-  proximo: () => (visor && !visor.isDestroyed() ? proximoDoAlvo(alvo, ehPdf) : null),
+  proximo: () => {
+    if (!visor || visor.isDestroyed()) return null
+    const p = proximoDoAlvo(alvo, ehPdf)
+    // Na última página do PDF não há próximo.
+    const total = docNoAr()?.total ?? 0
+    if (p?.pdf && total > 0 && p.pagina > total) return null
+    return p
+  },
   renderizar: renderizarProximo
 })
 
@@ -350,6 +458,7 @@ export function quadroProximo(): Promise<{ url: string } | null> {
 
 function fecharOculta(): void {
   servicoProximo.esquecer()
+  docOculta = soltarPdf(docOculta)
   if (oculta && !oculta.isDestroyed()) oculta.destroy()
   oculta = null
 }
@@ -358,5 +467,6 @@ export function fecharVisor(): void {
   if (visor && !visor.isDestroyed()) visor.destroy()
   visor = null
   alvo = null
+  docVisor = soltarPdf(docVisor)
   fecharOculta()
 }

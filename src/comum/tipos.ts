@@ -302,8 +302,12 @@ export interface EstadoVisor {
   /** Posição na lista de arquivos daquele apresentador. */
   indice: number
   total: number
-  /** Página atual quando é PDF. Contada por nós: o leitor não nos conta. */
+  /** Página atual quando é PDF. */
   pagina: number
+  /** Páginas do PDF no ar; 0 enquanto a página do visor ainda não contou. */
+  totalPaginas: number
+  /** O PDF não abriu: 'senha' (protegido) ou 'falha' (estragado, vazio, sumiu). */
+  erroPdf: 'senha' | 'falha' | null
   preto: boolean
   /** Falso quando só existe um monitor — aí a janela abre sem tela cheia. */
   noSegundoMonitor: boolean

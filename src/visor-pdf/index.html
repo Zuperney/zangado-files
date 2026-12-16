@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:">
+<title>{}</title>
+<style>
+  /* Só a página, inteira, centralizada, preto em volta: é a tela do público. */
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; flex: none; }
+</style>
+</head>
+<body>
+<script type="module" src="pagina.js"></script>
+</body>
+</html>

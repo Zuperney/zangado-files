@@ -1,0 +1,109 @@
+import { join } from 'node:path'
+
+/**
+ * O que o protocolo `visorpdf://` entrega à página que desenha o PDF.
+ *
+ * A página roda numa janela sem preload e sem IPC, e tudo o que ela pode ler
+ * passa por aqui: os arquivos da lista fixa (a página, o pdf.js, as tabelas de
+ * caracteres e as fontes padrão) e o PDF que o main registrou. Nada de caminho
+ * montado a partir da URL: o nome pedido é comparado com a lista, e o PDF é
+ * procurado pelo id, nunca pelo caminho.
+ *
+ * Não importa `electron`: os testes rodam no Node puro.
+ */
+
+export const ESQUEMA_PDF = 'visorpdf'
+/** O "host" das URLs do protocolo: `visorpdf://pdf/index.html`. */
+export const HOST_PDF = 'pdf'
+
+const FIXOS: Record<string, string> = {
+  'index.html': 'text/html; charset=utf-8',
+  'pagina.js': 'text/javascript; charset=utf-8',
+  'pdf.min.mjs': 'text/javascript; charset=utf-8',
+  'pdf.worker.min.mjs': 'text/javascript; charset=utf-8'
+}
+
+/** Pastas do pdf.js com muitos arquivos: só nomes simples, sem barra e sem começar com ponto. */
+const PASTAS = new Set(['cmaps', 'standard_fonts'])
+const NOME_SIMPLES = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/
+
+/** Id do PDF registrado: o que o main gera (UUID), nada mais. */
+const ID_DOC = /^[A-Za-z0-9-]{1,64}$/
+
+/**
+ * Arquivo e tipo para uma URL do protocolo, ou `null` se ela não pode ser
+ * entregue. `registrados` liga o id da URL (`doc/<id>.pdf`) ao caminho do PDF;
+ * `base` é a pasta copiada no build (`out/visor-pdf`).
+ */
+export function rotaDoPdf(
+  url: string,
+  registrados: ReadonlyMap<string, string>,
+  base: string
+): { arquivo: string; tipo: string } | null {
+  let endereco: URL
+  try {
+    endereco = new URL(url)
+  } catch {
+    return null
+  }
+  if (endereco.protocol !== `${ESQUEMA_PDF}:` || endereco.hostname !== HOST_PDF) return null
+
+  // O caminho cru, sem decodificar: um `%` (como em `%2e%2e` ou `%2f`) já é
+  // motivo para recusar — nenhum nome da lista precisa dele.
+  const caminho = endereco.pathname
+  if (caminho.includes('%') || caminho.includes('\\')) return null
+  const partes = caminho.split('/').slice(1)
+
+  if (partes.length === 1) {
+    const nome = partes[0]
+    const tipo = Object.hasOwn(FIXOS, nome) ? FIXOS[nome] : undefined
+    return tipo ? { arquivo: join(base, nome), tipo } : null
+  }
+
+  if (partes.length !== 2) return null
+  const [pasta, nome] = partes
+  if (!NOME_SIMPLES.test(nome) || nome.includes('..')) return null
+
+  if (pasta === 'doc') {
+    if (!nome.endsWith('.pdf')) return null
+    const id = nome.slice(0, -'.pdf'.length)
+    if (!ID_DOC.test(id)) return null
+    const arquivo = registrados.get(id)
+    return arquivo ? { arquivo, tipo: 'application/pdf' } : null
+  }
+
+  if (PASTAS.has(pasta)) return { arquivo: join(base, pasta, nome), tipo: 'application/octet-stream' }
+  return null
+}
+
+/** O que a página responde pelo título da janela depois de cada ordem. */
+export interface RespostaPdf {
+  pedido: number
+  /** Página que ficou na tela; 0 quando deu erro. */
+  pagina: number
+  total: number
+  erro?: 'senha' | 'falha'
+}
+
+/** Lê o título da página do PDF; `null` se não é uma resposta dela. */
+export function lerRespostaPdf(titulo: string): RespostaPdf | null {
+  let r: unknown
+  try {
+    r = JSON.parse(titulo)
+  } catch {
+    return null
+  }
+  if (!r || typeof r !== 'object') return null
+  const { pedido, pagina, total, erro } = r as Record<string, unknown>
+  const inteiro = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0
+  if (!inteiro(pedido) || !inteiro(pagina) || !inteiro(total)) return null
+  if (erro !== undefined && erro !== 'senha' && erro !== 'falha') return null
+  return erro ? { pedido, pagina, total, erro } : { pedido, pagina, total }
+}
+
+/** URL da página do PDF: o documento na query, a página e o pedido no `#`. */
+export function urlDaPaginaPdf(id: string, pagina: number, pedido: number, extra = ''): string {
+  const consulta = new URLSearchParams({ doc: id })
+  if (extra) consulta.set('n', extra)
+  return `${ESQUEMA_PDF}://${HOST_PDF}/index.html?${consulta}#pagina=${pagina}&pedido=${pedido}`
+}

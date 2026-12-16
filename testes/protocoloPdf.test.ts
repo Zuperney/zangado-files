@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { lerRespostaPdf, rotaDoPdf, urlDaPaginaPdf } from '../src/main/protocoloPdf.ts'
+
+const BASE = join('C:', 'app', 'out', 'visor-pdf')
+const ID = '3f2b8c1e-0d4a-4b7e-9c11-2a6f0e5d9b10'
+const PDF = 'D:\\MEDIA DESK\\Evento\\Ana - 14h10.pdf'
+const registrados = new Map([[ID, PDF]])
+
+const rota = (url: string) => rotaDoPdf(url, registrados, BASE)
+
+test('rotaDoPdf: entrega a página e o pdf.js da lista fixa', () => {
+  assert.deepEqual(rota('visorpdf://pdf/index.html'), { arquivo: join(BASE, 'index.html'), tipo: 'text/html; charset=utf-8' })
+  assert.deepEqual(rota('visorpdf://pdf/pagina.js#pagina=2&pedido=7'), {
+    arquivo: join(BASE, 'pagina.js'),
+    tipo: 'text/javascript; charset=utf-8'
+  })
+  assert.equal(rota('visorpdf://pdf/pdf.min.mjs')?.arquivo, join(BASE, 'pdf.min.mjs'))
+  assert.equal(rota('visorpdf://pdf/pdf.worker.min.mjs')?.arquivo, join(BASE, 'pdf.worker.min.mjs'))
+})
+
+test('rotaDoPdf: entrega cmaps e fontes padrão pelo nome simples', () => {
+  assert.equal(rota('visorpdf://pdf/cmaps/UniJIS-UCS2-H.bcmap')?.arquivo, join(BASE, 'cmaps', 'UniJIS-UCS2-H.bcmap'))
+  assert.equal(rota('visorpdf://pdf/standard_fonts/FoxitSerif.pfb')?.arquivo, join(BASE, 'standard_fonts', 'FoxitSerif.pfb'))
+})
+
+test('rotaDoPdf: entrega o PDF registrado pelo id, nunca pelo caminho', () => {
+  assert.deepEqual(rota(`visorpdf://pdf/doc/${ID}.pdf?x=1`), { arquivo: PDF, tipo: 'application/pdf' })
+})
+
+test('rotaDoPdf: recusa id não registrado', () => {
+  assert.equal(rota('visorpdf://pdf/doc/0000-nao-existe.pdf'), null)
+  assert.equal(rota(`visorpdf://pdf/doc/${ID}`), null)
+  assert.equal(rotaDoPdf(`visorpdf://pdf/doc/${ID}.pdf`, new Map(), BASE), null)
+})
+
+test('rotaDoPdf: recusa `..` e `%2e%2e` em qualquer lugar', () => {
+  for (const url of [
+    'visorpdf://pdf/../main/index.js',
+    'visorpdf://pdf/cmaps/../../main/index.js',
+    'visorpdf://pdf/cmaps/..',
+    'visorpdf://pdf/%2e%2e/main/index.js',
+    'visorpdf://pdf/cmaps/%2e%2e/%2e%2e/main/index.js',
+    'visorpdf://pdf/cmaps/%2E%2E%2F%2E%2E%2Fmain%2Findex.js',
+    'visorpdf://pdf/cmaps/..%2f..%2fmain%2findex.js',
+    'visorpdf://pdf/cmaps/..%5c..%5cmain%5cindex.js',
+    'visorpdf://pdf/doc/..%2f..%2fsegredo.pdf',
+    'visorpdf://pdf/standard_fonts/.oculto'
+  ]) {
+    assert.equal(rota(url), null, url)
+  }
+})
+
+test('rotaDoPdf: recusa nome fora da lista, outra pasta, outro host e outro esquema', () => {
+  for (const url of [
+    'visorpdf://pdf/',
+    'visorpdf://pdf/package.json',
+    'visorpdf://pdf/pdf.mjs',
+    'visorpdf://pdf/pdf.sandbox.min.mjs',
+    'visorpdf://pdf/web/viewer.html',
+    'visorpdf://pdf/cmaps/sub/arquivo.bcmap',
+    'visorpdf://pdf/cmaps/',
+    'visorpdf://pdf/toString',
+    'visorpdf://pdf/__proto__',
+    'visorpdf://outro/index.html',
+    'file:///C:/app/out/visor-pdf/index.html',
+    'nao é url'
+  ]) {
+    assert.equal(rota(url), null, url)
+  }
+})
+
+test('lerRespostaPdf: lê a resposta da página e ignora outros títulos', () => {
+  assert.deepEqual(lerRespostaPdf('{"pedido":3,"pagina":2,"total":8}'), { pedido: 3, pagina: 2, total: 8 })
+  assert.deepEqual(lerRespostaPdf('{"pedido":4,"pagina":0,"total":0,"erro":"senha"}'), {
+    pedido: 4,
+    pagina: 0,
+    total: 0,
+    erro: 'senha'
+  })
+  for (const t of ['{}', 'Visor', '', '{"pedido":1,"pagina":"2","total":3}', '{"pedido":1,"pagina":1,"total":3,"erro":"x"}']) {
+    assert.equal(lerRespostaPdf(t), null, t)
+  }
+})
+
+test('urlDaPaginaPdf: documento na query, página e pedido no hash', () => {
+  assert.equal(urlDaPaginaPdf(ID, 3, 9), `visorpdf://pdf/index.html?doc=${ID}#pagina=3&pedido=9`)
+  assert.equal(rota(urlDaPaginaPdf(ID, 3, 9, '2'))?.arquivo, join(BASE, 'index.html'))
+})
