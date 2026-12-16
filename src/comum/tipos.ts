@@ -348,6 +348,11 @@ export interface ZangadoApi {
   visorAbrir(caminhos: string[], indice: number): Promise<EstadoVisor>
   visorComando(comando: ComandoVisor): Promise<EstadoVisor>
   visorEstado(): Promise<EstadoVisor>
+  /**
+   * Foto pequena (data URL JPEG) do que está na tela do público: o visor, se
+   * aberto, senão a outra tela. Nunca a tela do operador; nada vai para o disco.
+   */
+  quadroAoVivo(): Promise<{ url: string } | { motivo: 'uma-tela' | 'falha' }>
   /** Assina os comandos que chegam pela rede. Devolve a função de cancelar. */
   aoComando(cb: (c: ComandoRemoto) => void): () => void
 }

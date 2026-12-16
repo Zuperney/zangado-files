@@ -52,6 +52,7 @@ const api: ZangadoApi = {
   visorAbrir: (caminhos, indice) => ipcRenderer.invoke('visor-abrir', caminhos, indice),
   visorComando: (comando) => ipcRenderer.invoke('visor-comando', comando),
   visorEstado: () => ipcRenderer.invoke('visor-estado'),
+  quadroAoVivo: () => ipcRenderer.invoke('quadro-ao-vivo'),
 
   aoComando(cb) {
     const ouvinte = (_e: unknown, comando: ComandoRemoto): void => cb(comando)

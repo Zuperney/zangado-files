@@ -1870,7 +1870,7 @@
   color: var(--texto-medio);
 }
 
-/* Área reservada: o slide (Tasks 4 e 5). */
+/* O slide atual, ao vivo (Task 4). */
 .op-preview {
   grid-area: preview;
   background: #0f1117;
@@ -2066,7 +2066,7 @@
 .mon-no-slide {
   font-family: var(--fonte-mono);
 }
-.op-reservado {
+.op-slide-aviso {
   flex: 1 1 auto;
   margin: 0;
   display: flex;
@@ -2074,10 +2074,29 @@
   justify-content: center;
   text-align: center;
   font-size: 13px;
-  color: var(--texto-fraco);
+  color: var(--texto-medio);
   border: 1px dashed var(--linha-forte);
   border-radius: var(--raio);
   padding: 12px;
+}
+/* O quadro cabe inteiro no cartão, com tarja preta onde sobrar. */
+.op-slide-quadro {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  border-radius: var(--raio);
+  overflow: hidden;
+}
+.op-slide-quadro img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* ---- lista ---- */

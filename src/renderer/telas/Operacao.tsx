@@ -4,7 +4,8 @@ import { ListaPalco } from '../componentes/operacao/ListaPalco'
 import { Cronometro } from '../componentes/operacao/Cronometro'
 import { ArquivosSelecionado } from '../componentes/operacao/ArquivosSelecionado'
 import { MonitorSlides } from '../componentes/operacao/MonitorSlides'
-import { Informacoes } from '../componentes/operacao/Informacoes'
+import { SlideAoVivo } from '../componentes/operacao/SlideAoVivo'
+import { Informacoes } from'../componentes/operacao/Informacoes'
 import { BotoesEvento } from '../componentes/operacao/BotoesEvento'
 import { usarLoja } from '../loja'
 import type { ComandoVisor } from '../../comum/tipos'
@@ -85,10 +86,7 @@ export function Operacao(): JSX.Element {
       <div className="op-grade">
         <ListaPalco />
 
-        <section className="op-preview cartao-op" aria-label="Slide atual">
-          <span className="rotulo-op">Slide atual</span>
-          <p className="op-reservado">A imagem da segunda tela vai aparecer aqui.</p>
-        </section>
+        <SlideAoVivo />
 
         <MonitorSlides />
 

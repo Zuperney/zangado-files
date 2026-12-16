@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell } from 'electron'
+import { app, BrowserWindow, desktopCapturer, dialog, ipcMain, nativeImage, screen, shell } from 'electron'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { conferirCaminho, inspecionar } from './fs/caminhos.js'
@@ -8,7 +8,8 @@ import { fontesInstaladas } from './fs/fontes.js'
 import { abreNoPowerPoint, criarMiniaturas } from './fs/miniatura.js'
 import { preVoo } from './fs/previo.js'
 import * as monitor from './monitor/servidor.js'
-import { abrirVisor, comandarVisor, estadoVisor, fecharVisor } from './visor.js'
+import { ALTURA_DO_QUADRO, LARGURA_DO_QUADRO, criarCapturaAoVivo } from './capturaTela.js'
+import { abrirVisor, comandarVisor, estadoVisor, fecharVisor, quadroDoVisor } from './visor.js'
 import type { ComandoVisor, Config, ContextoMonitor, EstadoEvento } from '../comum/tipos.js'
 
 /** Quanto tempo sem gerar capas depois que o app abre um deck no PowerPoint. */
@@ -159,6 +160,32 @@ function registrarIpc(): void {
   )
   ipcMain.handle('visor-comando', (_e, comando: ComandoVisor) => comandarVisor(comando))
   ipcMain.handle('visor-estado', () => estadoVisor())
+
+  // O slide ao vivo da Operação. Uma captura por vez e no máximo 2 por segundo
+  // (o serviço garante); com a janela minimizada não captura nada.
+  const quadroAoVivo = criarCapturaAoVivo({
+    quadroDoVisor: () => quadroDoVisor(LARGURA_DO_QUADRO),
+    telas: () => {
+      const principal = screen.getPrimaryDisplay().id
+      return screen.getAllDisplays().map((d) => ({ id: d.id, principal: d.id === principal }))
+    },
+    telaDoOperador: () =>
+      janela && !janela.isDestroyed() ? screen.getDisplayMatching(janela.getBounds()).id : null,
+    quadroDaTela: async (id) => {
+      const fontes = await desktopCapturer.getSources({
+        types: ['screen'],
+        thumbnailSize: { width: LARGURA_DO_QUADRO, height: ALTURA_DO_QUADRO }
+      })
+      // Só pela identificação da tela: sem ela não há como saber qual é a do
+      // operador, e adivinhar pela ordem poderia mostrar justamente a dele.
+      const fonte = fontes.find((f) => f.display_id === String(id))
+      if (!fonte || fonte.thumbnail.isEmpty()) return null
+      return `data:image/jpeg;base64,${fonte.thumbnail.toJPEG(70).toString('base64')}`
+    }
+  })
+  ipcMain.handle('quadro-ao-vivo', () =>
+    janela && !janela.isDestroyed() && !janela.isMinimized() ? quadroAoVivo() : { motivo: 'falha' }
+  )
 
   ipcMain.handle('pre-voo', (_e, arquivoId: string, caminho: string) => preVoo(arquivoId, caminho))
   ipcMain.handle('fontes-instaladas', () => fontesInstaladas())

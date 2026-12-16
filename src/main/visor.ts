@@ -194,6 +194,19 @@ export async function comandarVisor(comando: ComandoVisor): Promise<EstadoVisor>
   return estadoVisor()
 }
 
+/**
+ * Foto do visor para o slide ao vivo da Operação, em ~480 px e JPEG, ou `null`
+ * se ele não está aberto. É a própria janela: sai o que o público vê, inclusive
+ * o preto, e nada de outras janelas que estejam na mesma tela.
+ */
+export async function quadroDoVisor(largura: number): Promise<string | null> {
+  if (!visor || visor.isDestroyed() || !visor.isVisible()) return null
+  const imagem = await visor.webContents.capturePage()
+  if (imagem.isEmpty()) return null
+  const reduzida = imagem.getSize().width > largura ? imagem.resize({ width: largura, quality: 'good' }) : imagem
+  return `data:image/jpeg;base64,${reduzida.toJPEG(70).toString('base64')}`
+}
+
 export function fecharVisor(): void {
   if (visor && !visor.isDestroyed()) visor.destroy()
   visor = null

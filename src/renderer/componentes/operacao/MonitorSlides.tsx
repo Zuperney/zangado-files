@@ -4,7 +4,7 @@ import { lerMonitor } from '../../../comum/monitor.ts'
 import type { DadosPainel } from '../../../comum/tipos'
 
 /** O mesmo pacote da TV, pedido 1×/s — só com a Operação aberta e o monitor ligado. */
-function useDadosDoMonitor(ligado: boolean): DadosPainel | null {
+export function useDadosDoMonitor(ligado: boolean): DadosPainel | null {
   const [dados, setDados] = useState<DadosPainel | null>(null)
   useEffect(() => {
     if (!ligado) return
