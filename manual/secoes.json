@@ -1,0 +1,8 @@
+[
+  { "titulo": "Bem-vindo", "paginas": ["bem-vindo"] },
+  { "titulo": "Primeiros passos", "paginas": ["instalacao", "primeiro-evento", "a-tela"] },
+  { "titulo": "Montagem", "paginas": ["apresentadores", "arquivos-e-versoes", "situacao-e-avisos", "collect"] },
+  { "titulo": "Operação", "paginas": ["operacao", "palco-e-cronometro", "telao", "powerpoint", "passador-e-cue"] },
+  { "titulo": "Backstage e controle remoto", "paginas": ["monitor-e-painel", "enderecos-osc", "api-http", "companion"] },
+  { "titulo": "Referência", "paginas": ["configuracoes", "atalhos", "dados-e-pastas", "solucao-de-problemas", "perguntas-frequentes", "glossario", "novidades"] }
+]

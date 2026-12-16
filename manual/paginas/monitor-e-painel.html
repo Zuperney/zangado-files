@@ -1,0 +1,112 @@
+<h1>Monitor de slides e painel do backstage</h1>
+<p>O monitor acompanha o PowerPoint e mostra o número do slide, o total, o próximo slide com vídeo e quem está no palco. Você vê isso no cartão <span class="ui">Monitor de slides</span> da tela de Operação e, se quiser, numa TV ou tablet do backstage, pelo navegador.</p>
+
+<h2 id="antes-de-ligar">Antes de ligar</h2>
+<ul>
+<li>O PowerPoint precisa ter o suplemento gratuito <b>OSCPoint</b> instalado (veja <a href="#/instalacao">Instalação</a>). É ele que conta ao Zangado em que slide a apresentação está.</li>
+<li>As portas do OSCPoint e do Zangado precisam combinar. Os valores de fábrica já combinam. Veja <a href="#/enderecos-osc/portas">Portas</a>.</li>
+<li>PDF e imagens não passam pelo PowerPoint: o monitor não conta as páginas deles. Para eles use os controles do <a href="#/telao">telão</a>.</li>
+</ul>
+
+<h2 id="ligar">Ligar e desligar</h2>
+<div class="atencao"><p>O monitor começa <b>desligado</b> toda vez que o app abre. Ligue no começo do dia.</p></div>
+<ol>
+<li>Na tela de Operação, no cartão <span class="ui">Monitor de slides</span>, clique em <span class="ui">Ligar monitor</span>. Você também pode ligar pelas Configurações (engrenagem), na seção <span class="ui">Monitor OSC</span>.</li>
+<li>Aparece o aviso “Monitor no ar em http://…:7070 — abra esse endereço na TV do backstage.”</li>
+<li>Abra uma apresentação no PowerPoint, entre em apresentação e passe um slide.</li>
+<li>Confira se o número do slide aparece no cartão.</li>
+</ol>
+<p>Para desligar, abra as Configurações e clique em <span class="ui">Desligar monitor</span>. Aparece “Monitor desligado.” e o painel da TV deixa de responder.</p>
+
+<figure><img src="img/configuracoes-monitor.png" alt="Seção Monitor OSC nas Configurações, com as portas, o endereço do painel e as opções de rede"><figcaption>A seção Monitor OSC nas Configurações, com o monitor ligado.</figcaption></figure>
+
+<h3 id="campos">O que há na seção Monitor OSC</h3>
+<table>
+<tr><th>Controle</th><th>Para que serve</th></tr>
+<tr><td><span class="ui">Escuto na porta</span></td><td>Porta em que o Zangado recebe os dados do OSCPoint. Fábrica: 35550. É o <b>Remote port</b> da faixa do OSCPoint.</td></tr>
+<tr><td><span class="ui">Porta do painel</span></td><td>Porta do endereço que você abre na TV. Fábrica: 7070.</td></tr>
+<tr><td><span class="ui">PowerPoint em</span></td><td>Endereço do computador que roda o PowerPoint. Fábrica: 127.0.0.1 (este mesmo computador).</td></tr>
+<tr><td><span class="ui">Escutando na porta</span></td><td>Porta em que o OSCPoint recebe comandos. Fábrica: 35551. É o <b>Local port</b> da faixa do OSCPoint.</td></tr>
+<tr><td>Linha de estado</td><td>Mostra <b>Desligado</b>, o endereço do painel (ligado) ou a mensagem de erro. Verde quando o OSCPoint está mandando dados.</td></tr>
+<tr><td>Texto abaixo</td><td>“Recebendo dados do OSCPoint.” ou “Sem dados do OSCPoint ainda — confira as portas na faixa do PowerPoint.” Se houver painéis abertos em outros aparelhos, mostra quantos.</td></tr>
+<tr><td><span class="ui">Aceitar comandos pela rede</span></td><td>Liga ou desliga o controle remoto. Veja <a href="#/api-http/seguranca">Segurança</a>.</td></tr>
+<tr><td><span class="ui">Companion (nomes dinâmicos nos botões)</span></td><td>Endereço do Companion. Veja <a href="#/companion">Companion</a>.</td></tr>
+<tr><td><span class="ui">Ligar monitor</span> / <span class="ui">Desligar monitor</span></td><td>Liga ou desliga tudo: monitor, painel e controle remoto.</td></tr>
+<tr><td><span class="ui">Abrir painel</span></td><td>Só aparece com o monitor ligado. Abre o painel neste computador.</td></tr>
+<tr><td><span class="ui">Ver endereços OSC</span></td><td>Abre a <a href="#/enderecos-osc/janela">janela de endereços</a>.</td></tr>
+</table>
+<p>Os quatro campos de porta e endereço ficam travados enquanto o monitor está ligado. Use apenas números de 1 a 65535 nas portas.</p>
+<div class="atencao"><p>Se você mudar <span class="ui">Aceitar comandos pela rede</span> ou o endereço do <span class="ui">Companion</span> com o monitor ligado, a mudança só vale depois de <b>desligar e ligar o monitor</b>.</p></div>
+
+<h2 id="cartao">O cartão Monitor de slides</h2>
+<figure><img src="img/monitor.png" alt="Tela de Operação com o cartão Monitor de slides mostrando o slide atual, o total e a barra de slides"><figcaption>O monitor acompanhando uma apresentação.</figcaption></figure>
+<p>Desligado, o cartão diz “Monitor desligado. Ligue para acompanhar os slides do PowerPoint aqui e na TV do backstage.” Se a última tentativa falhou, a mensagem de erro aparece logo abaixo.</p>
+<table>
+<tr><th>Parte</th><th>O que mostra</th></tr>
+<tr><td><span class="ui">Voltar</span> / <span class="ui">Avançar</span></td><td>As luzes do cue light e botões para passar slides. Veja <a href="#/passador-e-cue">Passador e cue light</a>.</td></tr>
+<tr><td>Slide atual</td><td>O número do slide. Fica em “—” fora da apresentação ou sem sinal.</td></tr>
+<tr><td>Total</td><td>Total de slides, sem os ocultos quando o OSCPoint informa esse número.</td></tr>
+<tr><td>Próximo com vídeo</td><td>O próximo slide que tem vídeo, com “é o próximo” ou “daqui a N”. Se não houver mais, “nenhum até o fim”.</td></tr>
+<tr><td>Vídeo tocando · falta</td><td>Substitui o campo anterior enquanto o vídeo toca, com a contagem regressiva.</td></tr>
+<tr><td>Trecho</td><td>Só em apresentação dividida entre várias pessoas: “trecho 1–5”, “ainda antes do trecho (começa no N)” ou “passou do trecho de … — chame …”.</td></tr>
+<tr><td>Barra</td><td>Um quadradinho por slide: o atual, os com vídeo e, na apresentação dividida, a cor de cada pessoa.</td></tr>
+<tr><td>Rodapé</td><td>Nome do arquivo aberto. Depois de mais de 20 segundos, “no mesmo slide há MM:SS”.</td></tr>
+</table>
+<p>O monitor segue <b>quem está no palco</b>, não quem está apenas selecionado na lista.</p>
+
+<h2 id="estados">Estados do sinal</h2>
+<table>
+<tr><th>No cartão</th><th>Na TV</th><th>O que quer dizer</th></tr>
+<tr><td>Apresentando</td><td>APRESENTANDO</td><td>A apresentação está rodando.</td></tr>
+<tr><td>Pausado</td><td>PAUSADO</td><td>A apresentação está pausada.</td></tr>
+<tr><td>PowerPoint aberto</td><td>POWERPOINT ABERTO</td><td>Há sinal, mas fora do modo de apresentação.</td></tr>
+<tr><td>Sem sinal · N s</td><td>SEM SINAL · N s</td><td>Nada chega do OSCPoint há mais de 16 segundos (ou nunca chegou).</td></tr>
+<tr><td>Suplemento não carregou</td><td>SUPLEMENTO NÃO CARREGOU</td><td>Ninguém está atendendo na porta do OSCPoint.</td></tr>
+<tr><td>Exibição protegida</td><td>EXIBIÇÃO PROTEGIDA</td><td>Há sinal, mas o PowerPoint não informa o nome de nenhuma apresentação.</td></tr>
+<tr><td>(não aparece)</td><td>LIGANDO…</td><td>O painel acabou de abrir e ainda não recebeu dados.</td></tr>
+<tr><td>(não aparece)</td><td>ZANGADO OFFLINE</td><td>A TV perdeu o contato com o app (app fechado, monitor desligado ou rede caída). Ela volta sozinha quando o app responder.</td></tr>
+</table>
+
+<h2 id="monitor-mudo">Monitor mudo: o que conferir</h2>
+<ol>
+<li>Confirme que o monitor está ligado e que há uma apresentação aberta no PowerPoint.</li>
+<li>Confira se a aba <b>OSCPoint</b> aparece na faixa do PowerPoint. Se não aparecer, o suplemento não carregou.</li>
+<li>Compare as portas: <b>Remote port</b> do OSCPoint = <span class="ui">Escuto na porta</span>; <b>Local port</b> = <span class="ui">Escutando na porta</span>.</li>
+<li>Abra <span class="ui">Ver endereços OSC</span>, aba <span class="ui">Ao vivo</span>, clique em <span class="ui">Religar OSCPoint</span> e passe um slide. Linhas com a seta ◀ mostram que os dados estão chegando.</li>
+<li>Se aparecer “Suplemento não carregou”: feche <b>todas</b> as janelas do PowerPoint, confira no Gerenciador de Tarefas se não sobrou <code>POWERPNT</code> e abra de novo.</li>
+<li>Se aparecer “Exibição protegida”: clique em <span class="ui">Habilitar Edição</span> no PowerPoint e reabra a apresentação. Para evitar, rode o <a href="#/collect">Collect</a> e abra o arquivo pelo Zangado.</li>
+</ol>
+<p>Enquanto o monitor está ligado, o Zangado pergunta o estado ao OSCPoint a cada 5 segundos, por isso uma pessoa parada no mesmo slide não derruba o sinal. Trocar quem está no palco para uma pessoa com outro arquivo também pede os dados de novo.</p>
+<div class="nota"><p>Se o PowerPoint roda em <b>outro computador</b> e o sinal cair, o aviso “Suplemento não carregou” não é confiável, porque a verificação é feita neste computador. Confira o suplemento e a rede no computador do PowerPoint.</p></div>
+
+<h3 id="arquivo-errado">Aviso de arquivo trocado</h3>
+<p>Se o PowerPoint estiver com um arquivo diferente do esperado para quem está no palco, aparece “O PowerPoint está com o arquivo de … — no palco está …” ou “No PowerPoint está "…", que não é de ninguém da lista”. Passe o palco para a pessoa certa ou abra o arquivo certo.</p>
+<figure><img src="img/monitor-aviso.png" alt="Cartão do monitor avisando que o PowerPoint está com o arquivo de outra pessoa"><figcaption>Aviso de divergência entre o PowerPoint e o palco.</figcaption></figure>
+
+<h2 id="painel-na-tv">Painel na TV do backstage</h2>
+<ol>
+<li>Ligue o computador de operação e a TV (ou tablet) na <b>mesma rede</b>.</li>
+<li>Ligue o monitor e anote o endereço mostrado, por exemplo <code>http://192.168.0.10:7070</code>.</li>
+<li>No navegador da TV, digite esse endereço. Não precisa de internet nem instalar nada.</li>
+<li>Se quiser, coloque o navegador em tela cheia.</li>
+</ol>
+<figure><img src="img/painel.png" alt="Painel do backstage com o nome de quem está no palco, o tempo, o slide atual e o total"><figcaption>O painel como aparece na TV.</figcaption></figure>
+<p>O painel só mostra informações: não há botões. Ele traz:</p>
+<ul>
+<li>No alto, o nome do evento e o estado do sinal.</li>
+<li><b>No palco</b>: o nome de quem está no palco, ou “sem apresentador”.</li>
+<li><b>Tempo de palco</b>: aqui o relógio conta o tempo <b>já usado</b> (no app aparece o que resta). Fica âmbar depois de 85% do previsto e vermelho quando estoura, com “+MM:SS além dos N min”. Antes de começar mostra “--:--” e “cronômetro não iniciado”.</li>
+<li><b>Slide atual</b>, <b>Total de slides</b> e <b>Próximo com vídeo</b> (ou a contagem do vídeo).</li>
+<li>A barra de slides e, na apresentação dividida, a legenda com o trecho de cada pessoa.</li>
+<li>No rodapé, o arquivo aberto (ou o aviso de problema em vermelho), o tempo no mesmo slide e o próximo apresentador com horário.</li>
+</ul>
+
+<h2 id="rede-e-firewall">Rede e firewall</h2>
+<ul>
+<li>Na primeira vez que você liga o monitor, o Windows pode perguntar sobre o firewall. Permita em <b>redes privadas</b> se for usar a TV ou o controle pela rede.</li>
+<li>Para usar tudo só neste computador, não é preciso liberar nada para outros aparelhos.</li>
+<li>Se o PowerPoint está em outro computador, libere também a porta UDP <code>35550</code> (a de <span class="ui">Escuto na porta</span>) neste computador, e aponte o OSCPoint para o IP dele.</li>
+<li>O endereço mostrado usa o primeiro endereço de rede que o Windows informa. Com VPN, máquina virtual ou duas redes, ele pode não ser o certo: veja o IP da rede do evento com <code>ipconfig</code> e use-o no lugar.</li>
+<li>Redes de visitantes (Wi-Fi de hotel ou do local) costumam impedir que um aparelho enxergue o outro. Use um roteador próprio.</li>
+</ul>
+<div class="perigo"><p>O painel não pede senha. Qualquer aparelho na mesma rede pode abri-lo e, com <span class="ui">Aceitar comandos pela rede</span> ligado, comandar o palco. Use uma rede só da equipe.</p></div>

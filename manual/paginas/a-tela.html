@@ -1,0 +1,71 @@
+<h1>A tela</h1>
+<p>A janela tem a barra de cima, a área de trabalho no meio e o rodapé. A barra e o rodapé aparecem em todas as telas.</p>
+<figure><img src="img/montagem.png" alt="Janela do Zangado Files com a barra de cima, a Montagem e o rodapé"><figcaption>Barra de cima, área de trabalho e rodapé</figcaption></figure>
+<h2 id="areas-de-trabalho">As telas</h2>
+<table>
+<tr><th>Tela</th><th>Quando aparece</th></tr>
+<tr><td>Tela inicial</td><td>Não há nenhum apresentador. Veja <a href="#/primeiro-evento">Primeiro evento</a>.</td></tr>
+<tr><td><span class="ui">Montagem</span></td><td>É a que abre quando há apresentadores.</td></tr>
+<tr><td><span class="ui">Operação</span></td><td>Para o dia do evento. Veja <a href="#/operacao">Operação</a>.</td></tr>
+<tr><td><span class="ui">Configurações</span></td><td>Pelo botão de engrenagem. Veja <a href="#/configuracoes">Configurações</a>.</td></tr>
+</table>
+<h2 id="barra-de-cima">Barra de cima</h2>
+<h3 id="nome-do-evento">Campo Evento</h3>
+<p>O nome do evento, com o texto de ajuda "Dê um nome ao evento". Ele nomeia a pasta do Collect. É salvo enquanto você digita.</p>
+<h3 id="montagem-operacao">Montagem e Operação</h3>
+<p>Trocam de tela. Não aparecem enquanto não há apresentadores. Trocar de tela não mexe no palco nem no relógio.</p>
+<h3 id="novo-evento">Novo evento</h3>
+<p>Abre a pergunta <b>"Começar um evento novo?"</b>. <span class="ui">Começar do zero</span> tira da tela o nome, os apresentadores e o palco, e mostra o aviso "Evento zerado. O estado salvo foi apagado." <span class="ui">Cancelar</span>, ou um clique fora da caixa, não muda nada. As configurações continuam, e os arquivos já coletados ficam na pasta.</p>
+<p>Fica desativado quando não há apresentadores.</p>
+<div class="perigo"><p>Não há como desfazer. Para guardar o evento antes, veja <a href="#/dados-e-pastas/backup">como fazer backup</a>. Feche também o arquivo do telão antes: sem apresentadores, os controles do telão somem da tela.</p></div>
+<h3 id="media-desk">Media Desk</h3>
+<p>Abre no Explorador a pasta compartilhada definida nas Configurações. O app não lê nem escreve nada nela. O botão fica sempre ativo.</p>
+<table>
+<tr><th>Situação</th><th>O que acontece</th></tr>
+<tr><td>Nenhum caminho definido</td><td>O app vai para as Configurações e avisa "Defina o caminho do Media Desk primeiro."</td></tr>
+<tr><td>Pasta encontrada</td><td>A pasta abre, com o aviso "Abrindo (caminho) no explorador." (quando aberta pelo <span class="ui">Tentar de novo</span> da caixa: "Respondeu agora. Abrindo a pasta.")</td></tr>
+<tr><td>Erro ao abrir</td><td>Aviso "Não foi possível abrir:" seguido do motivo.</td></tr>
+<tr><td>Caminho não encontrado ou sem resposta em 1,5 s</td><td>Caixa <b>"Media Desk não encontrado"</b>.</td></tr>
+</table>
+<p>Na caixa, <span class="ui">Tentar de novo</span> confere o caminho outra vez. Se responder, a pasta abre. Se não, o aviso é "Continua sem resposta. Confira a rede ou ajuste o caminho." <span class="ui">Abrir configurações</span> leva você ao campo para corrigir. Um clique fora fecha a caixa.</p>
+<h3 id="collect-files">Collect Files</h3>
+<p>Copia os arquivos para a pasta do evento. Quando há arquivos por copiar, o botão mostra a quantidade, como <span class="ui">Collect Files (7)</span>. Enquanto copia, mostra "Copiando…". Passe o mouse para ler o motivo quando ele estiver desativado.</p>
+<table>
+<tr><th>Desativado quando</th><th>Texto ao passar o mouse</th><th>O que fazer</th></tr>
+<tr><td>O evento não tem nome</td><td>Dê um nome ao evento: é ele que nomeia a pasta</td><td>Preencha o campo Evento.</td></tr>
+<tr><td>Não há diretório de collect</td><td>Defina o diretório de collect em Configurações</td><td>Escolha a pasta nas Configurações.</td></tr>
+<tr><td>Não há nada por copiar</td><td>Nada pendente para copiar</td><td>Nada: está tudo em dia.</td></tr>
+<tr><td>Não há apresentadores, ou já está copiando</td><td>Varia conforme os casos acima</td><td>Adicione apresentadores ou espere.</td></tr>
+</table>
+<p>O detalhe da cópia está em <a href="#/collect">Collect</a>.</p>
+<h3 id="engrenagem">Engrenagem (Configurações)</h3>
+<p>Abre as Configurações. Clicar de novo volta para a tela em que você estava.</p>
+<h2 id="faixa-de-alerta">Faixa de alerta: evento sem nome</h2>
+<p>Quando há apresentadores e o campo Evento está vazio, aparece uma faixa âmbar: <b>"Este evento ainda não tem nome."</b> O botão <span class="ui">Nomear agora</span> leva o cursor para o campo. A faixa some quando você escreve o nome.</p>
+<p>A contagem colorida no alto da Montagem (como "7 Falta copiar" ou "Tudo pronto") é explicada em <a href="#/situacao-e-avisos">Situação e avisos</a>.</p>
+<h2 id="rodape">Rodapé</h2>
+<table>
+<tr><th>Item</th><th>O que mostra</th></tr>
+<tr><td><b>COLLECT</b></td><td>O diretório de collect, ou "não definido". Clique no caminho sublinhado para abrir a pasta do evento. Se ela ainda não existe, o aviso é "A pasta do evento ainda não foi criada — rode o Collect primeiro".</td></tr>
+<tr><td><b>MEDIA DESK</b></td><td>O caminho do Media Desk, ou "não definido".</td></tr>
+<tr><td>Canto direito</td><td>Quantos apresentadores há e quantos arquivos faltam copiar, ou "nada a copiar". Sem ninguém: "nenhum apresentador".</td></tr>
+</table>
+<h2 id="avisos-flutuantes">Avisos flutuantes</h2>
+<p>São as mensagens que aparecem por cima da tela para confirmar uma ação ou explicar um erro. Somem sozinhos em <b>5 segundos</b>, ou pelo botão <span class="ui">×</span> (Fechar). Aparece um de cada vez: o mais novo substitui o anterior.</p>
+<p>Ao remover um apresentador, o aviso "(nome) saiu da programação." traz o botão <span class="ui">Desfazer</span> e dura <b>10 segundos</b>. Se outro aviso aparecer antes, o botão some junto. Só feche esse aviso se não quiser desfazer.</p>
+<table>
+<tr><th>Aviso</th><th>Significado</th></tr>
+<tr><td>1 arquivo entrou em (nome) — ainda fora do collect.</td><td>Arquivo aceito. Falta rodar o Collect.</td></tr>
+<tr><td>Abrindo (arquivo)</td><td>O Windows recebeu o pedido para abrir.</td></tr>
+<tr><td>Não deu para abrir (arquivo): …</td><td>O Windows recusou. Confira se o arquivo existe e se há um programa para ele.</td></tr>
+<tr><td>Não deu para trazer o arquivo: …</td><td>O arquivo não pôde ser lido, ou você soltou uma pasta.</td></tr>
+<tr><td>(nome) está no palco. / (nome) entrou no palco.</td><td>O palco mudou.</td></tr>
+<tr><td>Era o último apresentador do dia.</td><td>Não há próximo para chamar.</td></tr>
+<tr><td>Já está no primeiro apresentador.</td><td>Não há anterior para voltar.</td></tr>
+<tr><td>Evento reiniciado: os tempos foram zerados.</td><td>Resultado do Reiniciar.</td></tr>
+<tr><td>Collect concluído — …</td><td>Fim da cópia, com o que foi copiado.</td></tr>
+<tr><td>Monitor no ar em … / Monitor desligado.</td><td>O monitor de slides foi ligado ou desligado.</td></tr>
+</table>
+<h2 id="janela">A janela</h2>
+<p>A janela não fica menor que 1100 × 700. Fechar a janela encerra o app e fecha também a janela do telão. Abrir o app de novo com ele já aberto só traz a janela para a frente.</p>
+<div class="nota"><p>Fora de campos de texto e das caixas <span class="ui">Reiniciar o evento?</span> e <span class="ui">É uma nova versão ou outro arquivo?</span>, as setas, <kbd>PageUp</kbd>, <kbd>PageDown</kbd>, <kbd>B</kbd> e ponto são tratados como passador de slides. Veja <a href="#/passador-e-cue">Passador e cue light</a>.</p></div>

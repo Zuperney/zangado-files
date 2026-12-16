@@ -1,0 +1,163 @@
+<h1>Endereços OSC</h1>
+<p>OSC é a forma como o Zangado conversa com o OSCPoint, o suplemento do PowerPoint. Cada mensagem tem um endereço (parecido com <code>/oscpoint/next</code>) e, às vezes, um valor. Você não precisa decorar nada disto para operar: esta página serve para diagnóstico e para montar botões.</p>
+
+<h2 id="portas">Portas</h2>
+<table>
+<tr><th>Caminho</th><th>Porta de fábrica</th><th>No Zangado</th><th>No OSCPoint</th></tr>
+<tr><td>OSCPoint envia os dados para o Zangado</td><td>35550 (UDP)</td><td><span class="ui">Escuto na porta</span></td><td><b>Remote port</b></td></tr>
+<tr><td>Zangado envia comandos ao OSCPoint</td><td>35551 (UDP)</td><td><span class="ui">PowerPoint em</span> e <span class="ui">Escutando na porta</span></td><td><b>Local port</b></td></tr>
+<tr><td>Navegador, Companion e outros falam com o Zangado</td><td>7070 (HTTP)</td><td><span class="ui">Porta do painel</span></td><td>Não usa</td></tr>
+</table>
+<div class="dica"><p>Inverter 35550 e 35551 é o erro mais comum. Para mudar as portas no Zangado, desligue o monitor antes.</p></div>
+
+<h2 id="zangado-recebe">O que o Zangado recebe e usa</h2>
+<table>
+<tr><th>Endereço</th><th>Valor</th><th>Para que o Zangado usa</th></tr>
+<tr><td><code>/oscpoint/presentation/name</code></td><td>texto</td><td>Nome do arquivo aberto; compara com o esperado para quem está no palco.</td></tr>
+<tr><td><code>/oscpoint/presentation/slides/count</code></td><td>número</td><td>Total de slides, com os ocultos.</td></tr>
+<tr><td><code>/oscpoint/presentation/slides/count/visible</code></td><td>número</td><td>Total sem os ocultos; é o que aparece na tela. Exige OSCPoint 2.1 ou mais novo.</td></tr>
+<tr><td><code>/oscpoint/slideshow/state</code></td><td><code>edit</code>, <code>running</code>, <code>paused</code></td><td>Estado da apresentação. Em <code>edit</code>, o número do slide é apagado.</td></tr>
+<tr><td><code>/oscpoint/slideshow/currentslide</code></td><td>número</td><td>Slide atual.</td></tr>
+<tr><td><code>/oscpoint/slideshow/media/state</code></td><td><code>playing</code>, <code>paused</code>, <code>stopped</code>, <code>notready</code></td><td>Sabe se há vídeo tocando.</td></tr>
+<tr><td><code>/oscpoint/slideshow/media/remaining</code></td><td>milissegundos</td><td>Contagem regressiva do vídeo.</td></tr>
+</table>
+<p>O Zangado também recebe e guarda, sem mostrar na tela: <code>/oscpoint/slideshow/slidesremaining</code>, <code>/oscpoint/slideshow/section/name</code>, <code>/oscpoint/slideshow/notes</code>, <code>/oscpoint/slideshow/notes-utf8</code> e <code>/oscpoint/slideshow/media/duration</code>. Qualquer mensagem que chegue conta como sinal de vida.</p>
+
+<h2 id="zangado-envia">O que o Zangado envia</h2>
+<table>
+<tr><th>Endereço</th><th>Quando é enviado</th></tr>
+<tr><td><code>/oscpoint/feedbacks/enable</code></td><td>Ao ligar o monitor, a cada 30 segundos, ao trocar de arquivo no palco e no botão <span class="ui">Religar OSCPoint</span>.</td></tr>
+<tr><td><code>/oscpoint/feedbacks/refresh</code></td><td>Ao ligar, a cada 5 segundos, ao trocar de arquivo no palco e no botão <span class="ui">Religar OSCPoint</span>.</td></tr>
+<tr><td><code>/oscpoint/next</code></td><td>Passador, botão <span class="ui">Avançar</span> ou <code>/api/slide/proximo</code>.</td></tr>
+<tr><td><code>/oscpoint/previous</code></td><td>Passador, botão <span class="ui">Voltar</span> ou <code>/api/slide/anterior</code>.</td></tr>
+<tr><td><code>/oscpoint/slideshow/black</code></td><td>Tecla de preto do passador ou <code>/api/preto</code>. Alterna entre preto e normal.</td></tr>
+<tr><td><code>/oscpoint/goto/slide/first</code></td><td><code>/api/slide/primeiro</code></td></tr>
+<tr><td><code>/oscpoint/goto/slide/last</code></td><td><code>/api/slide/ultimo</code></td></tr>
+<tr><td><code>/oscpoint/goto/slide</code> (com o número)</td><td><code>/api/slide/N</code></td></tr>
+<tr><td><code>/oscpoint/slideshow/start</code></td><td><code>/api/apresentar</code></td></tr>
+<tr><td><code>/oscpoint/slideshow/start/current</code></td><td><code>/api/apresentar/aqui</code></td></tr>
+<tr><td><code>/oscpoint/slideshow/end</code></td><td><code>/api/encerrar</code></td></tr>
+</table>
+<p>O passador só manda comandos ao PowerPoint com o monitor ligado e quando a apresentação é o que entrou por último no telão. Veja <a href="#/passador-e-cue">Passador e cue light</a>.</p>
+
+<h2 id="janela">A janela de endereços</h2>
+<p>Abra pelas Configurações, no botão <span class="ui">Ver endereços OSC</span>. O título é <b>Endereços OSC do OSCPoint</b> e o texto do alto mostra as portas configuradas. Para fechar, clique no <span class="ui">×</span> ou fora da janela.</p>
+<figure><img src="img/osc-recebe.png" alt="Janela de endereços na aba O que ele envia"><figcaption>Os itens marcados com “O Zangado usa” têm destaque.</figcaption></figure>
+<table>
+<tr><th>Aba</th><th>Conteúdo</th></tr>
+<tr><td><span class="ui">O que ele envia</span></td><td>Tudo que o OSCPoint informa.</td></tr>
+<tr><td><span class="ui">O que ele aceita</span></td><td>Todos os comandos que o OSCPoint aceita.</td></tr>
+<tr><td><span class="ui">Ao vivo</span></td><td>As mensagens passando agora.</td></tr>
+<tr><td><span class="ui">Companion</span></td><td>Como montar os botões. Veja <a href="#/companion">Companion</a>.</td></tr>
+</table>
+<p>Nas duas primeiras abas há o campo <span class="ui">Filtrar por endereço ou descrição…</span>. Se nada combinar, aparece “Nada com …”. Clique num endereço para copiar: ele vira “✓ copiado” por um instante. Se falhar, aparece “Não foi possível copiar.”</p>
+<figure><img src="img/osc-envia.png" alt="Janela de endereços na aba O que ele aceita"><figcaption>Aba O que ele aceita.</figcaption></figure>
+<p>A marca “O Zangado usa” não aparece em todos os comandos: a lista completa do que o app envia é a de <a href="#/enderecos-osc/zangado-envia">O que o Zangado envia</a>.</p>
+
+<h3 id="ao-vivo">Aba Ao vivo</h3>
+<figure><img src="img/osc-aovivo.png" alt="Aba Ao vivo com a lista de mensagens e seus horários"><figcaption>Mensagens chegando do OSCPoint.</figcaption></figure>
+<ul>
+<li>Cada linha tem horário, seta (◀ recebido, ▶ enviado), endereço e valor.</li>
+<li>No alto, o total de mensagens. A lista guarda as últimas 300.</li>
+<li><span class="ui">acompanhar o fim</span>: marcado, a lista rola sozinha. Desmarque para ler com calma.</li>
+<li><span class="ui">Religar OSCPoint</span>: pede de novo os dados. Use se o monitor ficar preso na apresentação anterior.</li>
+<li><span class="ui">Limpar</span>: apaga a lista.</li>
+<li>As perguntas automáticas feitas a cada poucos segundos não aparecem; só as respostas.</li>
+<li>Sem mensagens, aparece “Nada ainda. Ligue o monitor, abra uma apresentação e passe um slide.”</li>
+</ul>
+<p>Avisos que também aparecem na lista:</p>
+<table>
+<tr><th>Linha</th><th>Significado</th></tr>
+<tr><td><code>(ninguem escutando no OSCPoint)</code></td><td>Nada está atendendo na porta do OSCPoint.</td></tr>
+<tr><td><code>(a porta do OSCPoint voltou a ter dono)</code></td><td>O suplemento voltou.</td></tr>
+<tr><td><code>(pacote nao reconhecido de …)</code></td><td>Chegou algo na porta que não é uma mensagem válida. Veja se outro programa usa a mesma porta.</td></tr>
+<tr><td><code>(erro no socket UDP)</code></td><td>Falha de rede pontual; o monitor continua ligado.</td></tr>
+<tr><td><code>HTTP /api/…</code></td><td>Um comando de palco, abertura ou Collect chegou pela rede.</td></tr>
+<tr><td><code>(variáveis que faltam criar no Companion)</code></td><td>Crie no Companion os nomes listados.</td></tr>
+<tr><td><code>(Companion não respondeu)</code></td><td>Confira o endereço e se o Companion está aberto.</td></tr>
+</table>
+
+<h2 id="referencia">Referência completa do OSCPoint</h2>
+<p>É a mesma lista das duas primeiras abas. Os endereços são do OSCPoint: servem para o Companion ou outro controlador falar com o PowerPoint.</p>
+
+<h3 id="ref-informa">O que o OSCPoint informa</h3>
+<table>
+<tr><th>Endereço</th><th>Conteúdo</th></tr>
+<tr><td><code>/oscpoint/presentation/name</code></td><td>Nome do arquivo aberto.</td></tr>
+<tr><td><code>/oscpoint/presentation/slides/count</code></td><td>Total de slides.</td></tr>
+<tr><td><code>/oscpoint/presentation/slides/count/visible</code></td><td>Total sem os ocultos (2.1+).</td></tr>
+<tr><td><code>/oscpoint/slideshow/state</code></td><td>edit, running ou paused.</td></tr>
+<tr><td><code>/oscpoint/slideshow/currentslide</code></td><td>Slide atual, começando em 1.</td></tr>
+<tr><td><code>/oscpoint/slideshow/slidesremaining</code></td><td>Slides que faltam, sem os ocultos.</td></tr>
+<tr><td><code>/oscpoint/slideshow/notes</code></td><td>Notas do orador (até 32.000 caracteres).</td></tr>
+<tr><td><code>/oscpoint/slideshow/notes-utf8</code></td><td>As mesmas notas, com acentos corretos.</td></tr>
+<tr><td><code>/oscpoint/slideshow/builds/position</code></td><td>Passo de animação atual.</td></tr>
+<tr><td><code>/oscpoint/slideshow/builds/count</code></td><td>Total de passos de animação.</td></tr>
+<tr><td><code>/oscpoint/slideshow/builds/remaining</code></td><td>Passos que faltam.</td></tr>
+<tr><td><code>/oscpoint/slideshow/section/name</code></td><td>Nome da seção.</td></tr>
+<tr><td><code>/oscpoint/slideshow/section/index</code></td><td>Número da seção.</td></tr>
+<tr><td><code>/oscpoint/slideshow/section/slidesremaining</code></td><td>Slides que faltam na seção.</td></tr>
+<tr><td><code>/oscpoint/slideshow/media/state</code></td><td>playing, paused, stopped ou notready.</td></tr>
+<tr><td><code>/oscpoint/slideshow/media/remaining</code></td><td>Tempo que falta do vídeo (ms).</td></tr>
+<tr><td><code>/oscpoint/slideshow/media/duration</code></td><td>Duração (ms).</td></tr>
+<tr><td><code>/oscpoint/slideshow/media/position</code></td><td>Posição atual (ms).</td></tr>
+<tr><td><code>/oscpoint/slideshow/media/durationtrimmed</code></td><td>Duração com os cortes (ms, 2.1+).</td></tr>
+<tr><td><code>/oscpoint/slideshow/media/startpoint</code></td><td>Início do corte (ms, 2.1+).</td></tr>
+<tr><td><code>/oscpoint/slideshow/media/endpoint</code></td><td>Fim do corte (ms, 2.1+).</td></tr>
+<tr><td><code>/oscpoint/v2/event</code></td><td>Aviso sobre o que acabou de acontecer.</td></tr>
+<tr><td><code>/oscpoint/v2/presentation</code></td><td>Dados da apresentação atual.</td></tr>
+<tr><td><code>/oscpoint/v2/presentations</code></td><td>Todas as apresentações abertas.</td></tr>
+<tr><td><code>/oscpoint/v2/files</code></td><td>Lista de arquivos da pasta ativa.</td></tr>
+<tr><td><code>/oscpoint/v2/files/enabled</code></td><td>Se o acesso a arquivos está ligado (vem desligado).</td></tr>
+<tr><td><code>/oscpoint/v2/files/activefolder</code></td><td>Pasta ativa.</td></tr>
+<tr><td><code>/oscpoint/v2/files/activefolder/fullpath</code></td><td>Caminho completo da pasta ativa.</td></tr>
+</table>
+<p>Os dados de mídia são enviados a cada 500 ms enquanto há mídia e podem não atualizar em apresentação com avanço automático.</p>
+
+<h3 id="ref-aceita">O que o OSCPoint aceita</h3>
+<table>
+<tr><th>Endereço</th><th>Valor</th><th>Efeito</th></tr>
+<tr><td><code>/oscpoint/next</code></td><td></td><td>Avança slide ou animação.</td></tr>
+<tr><td><code>/oscpoint/previous</code></td><td></td><td>Volta slide ou animação.</td></tr>
+<tr><td><code>/oscpoint/goto/slide</code></td><td>número</td><td>Vai para o slide.</td></tr>
+<tr><td><code>/oscpoint/goto/slide/first</code></td><td></td><td>Primeiro slide.</td></tr>
+<tr><td><code>/oscpoint/goto/slide/last</code></td><td></td><td>Último slide.</td></tr>
+<tr><td><code>/oscpoint/goto/section</code></td><td>texto</td><td>Começo da seção (diferencia maiúsculas).</td></tr>
+<tr><td><code>/oscpoint/slide/hide</code></td><td>número</td><td>Oculta o slide.</td></tr>
+<tr><td><code>/oscpoint/slide/unhide</code></td><td>número</td><td>Mostra o slide oculto.</td></tr>
+<tr><td><code>/oscpoint/slideshow/start</code></td><td>número (opcional)</td><td>Começa a apresentação.</td></tr>
+<tr><td><code>/oscpoint/slideshow/start/current</code></td><td></td><td>Começa do slide atual.</td></tr>
+<tr><td><code>/oscpoint/slideshow/start/section</code></td><td>texto</td><td>Começa na seção.</td></tr>
+<tr><td><code>/oscpoint/slideshow/end</code></td><td></td><td>Encerra.</td></tr>
+<tr><td><code>/oscpoint/slideshow/black</code></td><td>0 ou 1 (opcional)</td><td>Tela preta; sem valor, alterna.</td></tr>
+<tr><td><code>/oscpoint/slideshow/white</code></td><td>0 ou 1 (opcional)</td><td>Tela branca.</td></tr>
+<tr><td><code>/oscpoint/slideshow/laserpointer</code></td><td>0 ou 1 (opcional)</td><td>Ponteiro laser.</td></tr>
+<tr><td><code>/oscpoint/slideshow/pause</code></td><td></td><td>Pausa o avanço automático.</td></tr>
+<tr><td><code>/oscpoint/slideshow/resume</code></td><td></td><td>Retoma.</td></tr>
+<tr><td><code>/oscpoint/slideshow/setwallpaper</code></td><td>largura, altura (opcional)</td><td>Slide atual como papel de parede.</td></tr>
+<tr><td><code>/oscpoint/media/play</code></td><td></td><td>Toca a mídia.</td></tr>
+<tr><td><code>/oscpoint/media/pause</code></td><td></td><td>Pausa.</td></tr>
+<tr><td><code>/oscpoint/media/playpause</code></td><td></td><td>Alterna.</td></tr>
+<tr><td><code>/oscpoint/media/stop</code></td><td></td><td>Para e volta ao início.</td></tr>
+<tr><td><code>/oscpoint/media/goto/position/fromstart</code></td><td>ms</td><td>Posição contada do início.</td></tr>
+<tr><td><code>/oscpoint/media/goto/position/beforeend</code></td><td>ms</td><td>Posição contada do fim.</td></tr>
+<tr><td><code>/oscpoint/media/goto/position/forward</code></td><td>ms</td><td>Avança.</td></tr>
+<tr><td><code>/oscpoint/media/goto/position/back</code></td><td>ms</td><td>Recua.</td></tr>
+<tr><td><code>/oscpoint/media/goto/position/percent</code></td><td>decimal</td><td>Porcentagem do vídeo.</td></tr>
+<tr><td><code>/oscpoint/media/goto/bookmark/next</code></td><td></td><td>Próximo marcador.</td></tr>
+<tr><td><code>/oscpoint/media/goto/bookmark/previous</code></td><td></td><td>Marcador anterior.</td></tr>
+<tr><td><code>/oscpoint/files/setpath</code></td><td>texto</td><td>Define a pasta ativa (padrão <code>Desktop\oscpoint</code>).</td></tr>
+<tr><td><code>/oscpoint/files/list</code></td><td></td><td>Pede a lista de arquivos.</td></tr>
+<tr><td><code>/oscpoint/files/open</code></td><td>texto</td><td>Abre um arquivo da pasta ativa.</td></tr>
+<tr><td><code>/oscpoint/presentations/activate</code></td><td>texto</td><td>Alterna para uma apresentação aberta.</td></tr>
+<tr><td><code>/oscpoint/files/close</code></td><td>texto (opcional)</td><td>Fecha; desiste se houver alteração não salva.</td></tr>
+<tr><td><code>/oscpoint/files/close/force</code></td><td>texto (opcional)</td><td>Fecha descartando alterações.</td></tr>
+<tr><td><code>/oscpoint/files/close/save</code></td><td>texto (opcional)</td><td>Salva e fecha.</td></tr>
+<tr><td><code>/oscpoint/feedbacks/enable</code></td><td></td><td>Liga o envio de dados.</td></tr>
+<tr><td><code>/oscpoint/feedbacks/refresh</code></td><td></td><td>Reenvia os valores atuais.</td></tr>
+<tr><td><code>/oscpoint/feedbacks/disable</code></td><td></td><td>Para o envio de dados.</td></tr>
+<tr><td><code>/oscpoint/actions/enable</code></td><td></td><td>Volta a aceitar comandos.</td></tr>
+<tr><td><code>/oscpoint/actions/disable</code></td><td></td><td>Ignora comandos, menos o de reativar.</td></tr>
+</table>
+<p>Os comandos de arquivo exigem <b>Enable file system access</b> ligado na faixa do OSCPoint.</p>
+<div class="atencao"><p>Se um controlador mandar <code>/oscpoint/feedbacks/disable</code>, o Zangado religa o envio sozinho em até 30 segundos. Já <code>/oscpoint/actions/disable</code> faz o passador e a API deixarem de funcionar até alguém reativar.</p></div>

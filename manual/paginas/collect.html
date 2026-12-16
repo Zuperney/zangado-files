@@ -1,0 +1,124 @@
+<h1>Collect Files</h1>
+<p>O <b>Collect Files</b> copia os arquivos de todos os apresentadores para uma pasta organizada do evento. Faça antes do evento e de novo a cada arquivo que chegar.</p>
+
+<h2 id="antes">Antes da primeira vez</h2>
+<ol>
+<li>Dê um nome no campo <span class="ui">Evento</span>, no alto da tela.</li>
+<li>Abra <a href="#/configuracoes">Configurações</a> (ícone de engrenagem).</li>
+<li>Em <span class="ui">Diretório de Collect</span>, clique em <span class="ui">Escolher…</span> ou digite o caminho, por exemplo <code>D:\Eventos</code>.</li>
+<li>Escolha o modo em <span class="ui">Ao rodar o Collect de novo</span>.</li>
+</ol>
+<figure><img src="img/configuracoes.png" alt="Tela de Configurações com Diretório de Collect e modos"><figcaption>Diretório, modo e um exemplo da estrutura de saída.</figcaption></figure>
+<p>Sob o campo, o app informa: <span class="ui">Pasta encontrada e gravável</span>, <span class="ui">Existe, mas não é gravável</span>, <span class="ui">Caminho não encontrado</span>, <span class="ui">Não respondeu a tempo</span> ou <span class="ui">Nenhum caminho definido</span>.</p>
+
+<h2 id="botao">O botão e quando ele fica ativo</h2>
+<p>O botão fica no alto da tela e mostra quantos arquivos faltam: <span class="ui">Collect Files (7)</span>.</p>
+<table>
+<tr><th>Desativado quando</th><th>O que fazer</th></tr>
+<tr><td>Não há apresentadores</td><td>Crie a programação</td></tr>
+<tr><td>O evento não tem nome</td><td>Dê um nome. A faixa de alerta tem o botão <span class="ui">Nomear agora</span></td></tr>
+<tr><td>O diretório de Collect não foi definido</td><td>Defina em Configurações</td></tr>
+<tr><td>Não há nada pendente</td><td>Nada a fazer</td></tr>
+<tr><td>Uma cópia está em andamento (<span class="ui">Copiando…</span>)</td><td>Espere</td></tr>
+</table>
+<p>O rodapé mostra <span class="ui">N arquivos a copiar</span> ou <span class="ui">nada a copiar</span>. O Collect também pode ser disparado pela rede; veja <a href="#/companion">Companion</a> e <a href="#/api-http">API HTTP</a>.</p>
+
+<h2 id="rodar">Rodar o Collect</h2>
+<ol>
+<li>Clique em <span class="ui">Collect Files</span>.</li>
+<li>Espere o aviso final, por exemplo "Collect concluído — 5 copiados, 2 já estavam lá.".</li>
+<li>Se houve falha, resolva e rode de novo.</li>
+<li>Para conferir, clique no caminho ao lado de <span class="ui">COLLECT</span> no rodapé: ele abre a pasta do evento. Antes do primeiro Collect, aparece "A pasta do evento ainda não foi criada — rode o Collect primeiro".</li>
+</ol>
+
+<h2 id="o-que-copia">O que é copiado</h2>
+<ul>
+<li><b>Todos</b> os arquivos de todos os apresentadores, liberados e guardados, incluindo versões antigas.</li>
+<li>O arquivo original nunca é movido nem alterado.</li>
+<li>A cópia mantém a data de modificação do original.</li>
+</ul>
+
+<h2 id="estrutura">Estrutura de pastas</h2>
+<pre><code>D:\Eventos\
+└─ Nome do evento\
+   ├─ Ana Beatriz\
+   │  ├─ abertura.pptx
+   │  └─ abertura_v1.pptx
+   ├─ Fernanda Lyra\
+   │  ├─ cases.pptx
+   │  └─ qrcode.png
+   └─ _removidos\</code></pre>
+<p>A pasta <code>_removidos</code> só aparece no modo <span class="ui">Refazer a estrutura inteira</span>, quando há algo a tirar.</p>
+
+<h3 id="nomes-de-pasta">Ajustes em nomes de pasta</h3>
+<p>Os nomes do evento e dos apresentadores são adaptados ao que o Windows aceita:</p>
+<ul>
+<li><code>&lt; &gt; : " / \ | ? *</code> viram hífen;</li>
+<li>pontos e espaços no fim são retirados;</li>
+<li>nomes reservados do Windows (como CON, NUL, COM1) ganham <code>_</code> no fim;</li>
+<li>nomes muito longos são cortados em 120 caracteres;</li>
+<li>apresentador sem nome vira <code>Apresentador 01</code>, <code>02</code>…, conforme a posição. Se a ordem mudar, a pasta muda: preencha os nomes.</li>
+</ul>
+
+<h2 id="conflito-de-nomes">Arquivos com o mesmo nome</h2>
+<ul>
+<li>Quando você escolhe no diálogo <a href="#/arquivos-e-versoes/mesmo-nome">Dois arquivos com o mesmo nome</a>, a versão final fica com o nome original e a outra ganha <code>_v1</code>, <code>_v2</code>…</li>
+<li>Se ainda assim dois arquivos da mesma pessoa disputarem o mesmo nome, o segundo recebe <code>_2</code>, para não sobrescrever.</li>
+</ul>
+<div class="perigo"><p>Essa proteção vale dentro de cada apresentador. Dois apresentadores com o <b>mesmo nome</b> (mesmo que só mudem maiúsculas) usam a mesma pasta, e arquivos de nomes iguais podem se sobrescrever. Diferencie os nomes antes de rodar.</p></div>
+
+<h2 id="modos">Os dois modos</h2>
+<table>
+<tr><th></th><th><span class="ui">Copiar só o que mudou</span></th><th><span class="ui">Refazer a estrutura inteira</span></th></tr>
+<tr><td>Arquivo já na pasta, com mesmo tamanho e data</td><td>Mantido, sem copiar</td><td>Copiado de novo</td></tr>
+<tr><td>Arquivo diferente na pasta</td><td>Substituído</td><td>Substituído</td></tr>
+<tr><td>Sobras na pasta do evento</td><td>Ficam</td><td>Vão para <code>_removidos</code></td></tr>
+<tr><td>Velocidade</td><td>Rápido</td><td>Mais lento; precisa de todos os originais acessíveis</td></tr>
+</table>
+<p>O primeiro modo é o padrão e o recomendado durante o evento.</p>
+<div class="atencao"><p>Se alguém editar e salvar a cópia dentro da pasta do evento, o próximo Collect a substitui pelo original. Para aproveitar a correção, salve com outro nome fora da pasta e traga como nova versão.</p></div>
+<div class="nota"><p>Se o original for regravado depois de entrar no app, o modo rápido não percebe quando a cópia antiga confere com o que foi registrado. Traga o arquivo de novo para registrar a versão nova.</p></div>
+
+<h3 id="removidos">O que vai para _removidos</h3>
+<p>Nada é apagado. As sobras são movidas para <code>_removidos</code>, numa subpasta com data e hora (em horário universal, que no Brasil aparece adiantado):</p>
+<ul>
+<li>pastas dentro da pasta do evento que não correspondem a nenhum apresentador, como a de alguém removido ou renomeado;</li>
+<li>arquivos soltos na pasta de um apresentador que não estão na lista dele.</li>
+</ul>
+<p>Arquivos soltos na raiz da pasta do evento e subpastas dentro da pasta de um apresentador não são movidos.</p>
+<div class="perigo">
+<p>Nesse modo, <b>qualquer pasta sua</b> criada dentro da pasta do evento (roteiro, vinhetas) também vai para <code>_removidos</code>. Guarde material extra fora dela.</p>
+<p>Se você mudar apenas maiúsculas e minúsculas no nome de um apresentador já coletado (de "ana" para "Ana"), o próximo Collect neste modo move a pasta dele para <code>_removidos</code>, <b>junto com o que acabou de copiar</b>. Antes de rodar, renomeie também a pasta no Windows. Se já aconteceu, feche o app, abra de novo e rode o Collect outra vez.</p>
+</div>
+
+<h2 id="marca-da-web">Marca da internet e Modo de Exibição Protegido</h2>
+<p>Arquivos baixados ou recebidos por e-mail levam uma marca do Windows que faz o PowerPoint abri-los no Modo de Exibição Protegido; nesse modo, o <a href="#/powerpoint">monitor de slides</a> não enxerga a apresentação. O Collect retira essa marca <b>da cópia</b>. Como o app abre a cópia do Collect quando ela existe, rodar o Collect evita o problema. Abrir o original direto pelo Windows continua mostrando o aviso.</p>
+
+<h2 id="auditoria">Conferência da pasta</h2>
+<p>Quando o app abre, ele confere a pasta do evento: cada arquivo precisa existir, com o mesmo tamanho e data. O que sumiu ou mudou volta a aparecer como <code>não coletado</code> / <span class="ui">Falta copiar</span>; o que confere é marcado como copiado.</p>
+<div class="atencao"><p>A conferência acontece só na abertura. Se alguém mexer na pasta com o app aberto, a tela não muda até você fechar e abrir de novo.</p></div>
+
+<h3 id="depois-de-mudar">Depois de renomear ou mudar a pasta</h3>
+<p>Renomear o evento ou um apresentador, trocar o diretório de Collect ou remover alguém <b>não</b> reativa o botão na hora: os arquivos continuam marcados como copiados.</p>
+<ol>
+<li>Faça as mudanças.</li>
+<li>Feche o app e abra de novo.</li>
+<li>Os arquivos que não estão no novo lugar aparecem como pendentes: rode o Collect.</li>
+</ol>
+<p>Remover um apresentador não gera pendência: no modo <span class="ui">Refazer a estrutura inteira</span>, a pasta dele só é movida na próxima vez que o Collect rodar.</p>
+<p>No modo rápido, a pasta com o nome antigo continua existindo ao lado da nova.</p>
+
+<h2 id="falhas">Falhas e avisos</h2>
+<p>Uma falha não interrompe os outros arquivos. O aviso diz quantos falharam e detalha o primeiro. Os que falharam continuam pendentes.</p>
+<table>
+<tr><th>Mensagem</th><th>O que fazer</th></tr>
+<tr><td>"Arquivo em uso — feche o PowerPoint (ou quem estiver com ele aberto) e rode de novo"</td><td>Feche o programa que está com o arquivo (ou a cópia) aberto</td></tr>
+<tr><td>"A origem sumiu: (caminho)"</td><td>Reconecte o pen drive ou a rede; se o arquivo mudou de lugar, traga-o de novo e tire o antigo da linha</td></tr>
+<tr><td>"Sem espaço em disco no destino"</td><td>Libere espaço ou escolha outro disco</td></tr>
+<tr><td>"Sem permissão de escrita no destino"</td><td>Escolha uma pasta em que você possa gravar</td></tr>
+<tr><td>"Não foi possível criar a pasta do evento: …"</td><td>Confira o diretório de Collect (disco ou rede ligados)</td></tr>
+<tr><td>"Dê um nome ao evento antes de coletar — é ele que nomeia a pasta."</td><td>Preencha o campo <span class="ui">Evento</span></td></tr>
+<tr><td>"Defina o diretório de collect em Configurações."</td><td>Defina o diretório</td></tr>
+<tr><td>"Nada a copiar: a pasta já está em dia."</td><td>Nada a fazer</td></tr>
+</table>
+<p>Os avisos somem sozinhos em poucos segundos. Se perder a mensagem, abra as linhas e procure por <code>não coletado</code>.</p>

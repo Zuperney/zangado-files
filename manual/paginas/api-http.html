@@ -1,0 +1,116 @@
+<h1>API HTTP (controle pela rede)</h1>
+<p>Com o monitor ligado, o Zangado aceita comandos por endereços da web. É o que permite usar Companion, Stream Deck ou um navegador para passar o palco e os slides. Para testar, basta digitar o endereço no navegador.</p>
+
+<h2 id="como-usar">Como usar</h2>
+<ol>
+<li>Ligue o monitor (veja <a href="#/monitor-e-painel/ligar">Ligar e desligar</a>).</li>
+<li>Deixe <span class="ui">Aceitar comandos pela rede</span> marcado nas Configurações (vem marcado).</li>
+<li>Use como base o endereço mostrado, por exemplo <code>http://192.168.0.10:7070</code>. No próprio computador, <code>http://127.0.0.1:7070</code> também funciona.</li>
+</ol>
+<ul>
+<li>Comandos aceitam <b>GET</b> ou <b>POST</b>. Não há senha nem corpo a enviar.</li>
+<li>Escreva o endereço exatamente como está: minúsculas e <b>sem barra no final</b>.</li>
+<li>O app precisa estar aberto. Os comandos funcionam em qualquer tela dele.</li>
+<li><code>/api</code> no navegador mostra a lista de rotas.</li>
+</ul>
+
+<h2 id="palco">Palco, arquivos e Collect</h2>
+<p>Exigem controle pela rede ligado. <b>Cue</b> é a posição da pessoa na lista: 1 é a primeira. Se os horários reorganizarem a lista, o mesmo número passa a apontar para outra pessoa.</p>
+<table>
+<tr><th>Rota</th><th>O que faz</th><th>Resposta</th></tr>
+<tr><td><code>/api/proximo</code></td><td>Passa o palco para o próximo e começa a contar o tempo dele. No último, só avisa “Era o último apresentador do dia.”</td><td><code>{"ok":true,"acao":"proximo"}</code></td></tr>
+<tr><td><code>/api/voltar</code></td><td>Volta ao anterior. No primeiro, avisa “Já está no primeiro apresentador.”</td><td><code>{"ok":true,"acao":"voltar"}</code></td></tr>
+<tr><td><code>/api/palco/3</code></td><td>Põe no palco o cue 3. Se ele já está e o relógio anda, nada muda.</td><td><code>{"ok":true,"acao":"palco","cue":3}</code></td></tr>
+<tr><td><code>/api/collect</code></td><td>Roda o <a href="#/collect">Collect Files</a>.</td><td><code>{"ok":true,"acao":"collect"}</code></td></tr>
+<tr><td><code>/api/abrir</code></td><td>Abre o arquivo de quem está no palco (a apresentação liberada; se não houver, o primeiro liberado).</td><td><code>{"ok":true,"acao":"abrir","cue":0}</code></td></tr>
+<tr><td><code>/api/abrir/3</code></td><td>Abre o arquivo do cue 3, sem mudar o palco.</td><td><code>{"ok":true,"acao":"abrir","cue":3}</code></td></tr>
+</table>
+<p>O tempo de cada pessoa é guardado: ao voltar para alguém que já falou, o relógio continua de onde parou. Trocar de palco não zera tempos.</p>
+<div class="atencao"><p><code>/api/abrir</code> usa o programa padrão do Windows. Um PDF ou imagem aberto assim <b>não vai para o telão do Zangado</b>: para isso, clique no arquivo na tela de Operação.</p></div>
+<p>A cópia feita pelo Collect é a que abre; sem cópia, abre o arquivo original.</p>
+
+<h2 id="slides">Slides do PowerPoint</h2>
+<p>Exigem controle pela rede ligado, PowerPoint com OSCPoint e monitor ligado. Vão direto para o PowerPoint.</p>
+<table>
+<tr><th>Rota</th><th>O que faz</th><th>Comando enviado</th></tr>
+<tr><td><code>/api/apresentar</code></td><td>Entra em apresentação.</td><td><code>/oscpoint/slideshow/start</code></td></tr>
+<tr><td><code>/api/apresentar/aqui</code></td><td>Apresenta a partir do slide atual.</td><td><code>/oscpoint/slideshow/start/current</code></td></tr>
+<tr><td><code>/api/slide/proximo</code></td><td>Próximo slide ou animação.</td><td><code>/oscpoint/next</code></td></tr>
+<tr><td><code>/api/slide/anterior</code></td><td>Slide anterior.</td><td><code>/oscpoint/previous</code></td></tr>
+<tr><td><code>/api/slide/primeiro</code></td><td>Primeiro slide.</td><td><code>/oscpoint/goto/slide/first</code></td></tr>
+<tr><td><code>/api/slide/ultimo</code></td><td>Último slide.</td><td><code>/oscpoint/goto/slide/last</code></td></tr>
+<tr><td><code>/api/slide/12</code></td><td>Vai para o slide 12.</td><td><code>/oscpoint/goto/slide</code> com 12</td></tr>
+<tr><td><code>/api/preto</code></td><td>Liga ou desliga a tela preta do PowerPoint.</td><td><code>/oscpoint/slideshow/black</code></td></tr>
+<tr><td><code>/api/encerrar</code></td><td>Sai da apresentação.</td><td><code>/oscpoint/slideshow/end</code></td></tr>
+</table>
+<p>Resposta: <code>{"ok":true,"osc":"/oscpoint/next","arg":null}</code>. Em <code>/api/slide/12</code>, <code>arg</code> é 12.</p>
+
+<h2 id="consulta">Consulta (só leitura)</h2>
+<p>Funcionam mesmo com o controle pela rede desligado.</p>
+<table>
+<tr><th>Rota</th><th>Devolve</th></tr>
+<tr><td><code>/</code></td><td>O painel do backstage.</td></tr>
+<tr><td><code>/api</code> ou <code>/api/</code></td><td>Texto com a lista de rotas.</td></tr>
+<tr><td><code>/api/estado</code> ou <code>/estado</code></td><td>O estado atual em JSON.</td></tr>
+<tr><td><code>/eventos</code></td><td>O mesmo estado, enviado continuamente (cerca de duas vezes por segundo). É o que o painel usa.</td></tr>
+</table>
+
+<h3 id="campos-estado">Campos de /api/estado</h3>
+<table>
+<tr><th>Campo</th><th>Significado</th></tr>
+<tr><td><code>evento</code></td><td>Nome do evento.</td></tr>
+<tr><td><code>apresentador</code>, <code>proximoApresentador</code></td><td>Quem está no palco e quem vem depois.</td></tr>
+<tr><td><code>horario</code></td><td>Horário do próximo.</td></tr>
+<tr><td><code>cueNoPalco</code></td><td>Número do cue no palco (0 se ninguém).</td></tr>
+<tr><td><code>nomes</code></td><td>Todos os nomes, na ordem da lista.</td></tr>
+<tr><td><code>arquivoEsperado</code>, <code>arquivoNoCollect</code></td><td>Nome do arquivo esperado, original e da cópia.</td></tr>
+<tr><td><code>donos</code>, <code>donoDaApresentacao</code></td><td>De quem é cada arquivo, e de quem é o que está aberto.</td></tr>
+<tr><td><code>faixaInicio</code>, <code>faixaFim</code>, <code>trechos</code></td><td>Divisão de uma apresentação entre várias pessoas (0 ou vazio quando não há).</td></tr>
+<tr><td><code>conectado</code>, <code>segundosSemSinal</code></td><td>Sinal do OSCPoint.</td></tr>
+<tr><td><code>suplementoAusente</code></td><td><code>true</code> se ninguém atende na porta do OSCPoint.</td></tr>
+<tr><td><code>estadoShow</code></td><td><code>edit</code>, <code>running</code>, <code>paused</code> ou <code>desconhecido</code>.</td></tr>
+<tr><td><code>apresentacao</code></td><td>Arquivo aberto no PowerPoint.</td></tr>
+<tr><td><code>slideAtual</code>, <code>totalSlides</code>, <code>totalVisiveis</code></td><td>Números de slide.</td></tr>
+<tr><td><code>slidesComVideo</code>, <code>proximoVideo</code>, <code>distanciaVideo</code></td><td>Vídeos do arquivo e a distância até o próximo.</td></tr>
+<tr><td><code>midiaEstado</code>, <code>midiaRestanteMs</code></td><td>Vídeo tocando e quanto falta (milissegundos).</td></tr>
+<tr><td><code>divergenciaArquivo</code></td><td><code>true</code> se o PowerPoint está com outro arquivo.</td></tr>
+<tr><td><code>palcoEntrouEm</code></td><td>Momento de referência do relógio, ou <code>null</code> se parado.</td></tr>
+<tr><td><code>palcoDuracaoMin</code>, <code>palcoPrevistoMs</code></td><td>Tempo previsto.</td></tr>
+<tr><td><code>palcoDecorridoMs</code></td><td>Tempo já usado (milissegundos) ou <code>null</code>. Passou do previsto quando for maior que <code>palcoPrevistoMs</code>.</td></tr>
+<tr><td><code>tempoNoSlideMs</code></td><td>Há quanto tempo está no mesmo slide.</td></tr>
+</table>
+
+<h2 id="respostas-e-erros">Respostas e erros</h2>
+<table>
+<tr><th>Situação</th><th>O que você recebe</th><th>O que fazer</th></tr>
+<tr><td>Comando aceito</td><td>Código 200 e <code>"ok":true</code>.</td><td></td></tr>
+<tr><td>Controle pela rede desligado</td><td>Código 403 e <code>{"ok":false,"erro":"Controle remoto desligado nas configurações"}</code></td><td>Marque a opção e desligue e ligue o monitor.</td></tr>
+<tr><td>Endereço digitado errado</td><td>Código 200 com a página do painel (não há erro 404).</td><td>Se vier uma página em vez de <code>"ok":true</code>, corrija o endereço.</td></tr>
+<tr><td>Monitor desligado ou app fechado</td><td>A conexão é recusada.</td><td>Ligue o monitor.</td></tr>
+</table>
+<div class="atencao"><p><code>"ok":true</code> quer dizer que o pedido <b>chegou</b>, não que teve efeito. Cue que não existe, último apresentador, Collect sem nome de evento ou PowerPoint fechado também respondem ok. Confira na tela: o app mostra o aviso, por exemplo “Não existe apresentador no cue 9.” ou “… não tem arquivo liberado.”</p></div>
+
+<h2 id="exemplos">Exemplos com curl</h2>
+<p>No Prompt de Comando ou no PowerShell do Windows, use <code>curl.exe</code>. Troque o IP pelo do seu computador.</p>
+<pre><code>curl.exe http://192.168.0.10:7070/api
+curl.exe http://192.168.0.10:7070/api/estado
+curl.exe -X POST http://192.168.0.10:7070/api/proximo
+curl.exe http://192.168.0.10:7070/api/voltar
+curl.exe http://192.168.0.10:7070/api/palco/3
+curl.exe http://192.168.0.10:7070/api/abrir
+curl.exe http://192.168.0.10:7070/api/apresentar
+curl.exe http://192.168.0.10:7070/api/slide/12
+curl.exe http://192.168.0.10:7070/api/preto
+curl.exe http://192.168.0.10:7070/api/encerrar
+curl.exe -i http://192.168.0.10:7070/api/collect</code></pre>
+<p>O <code>-i</code> mostra também o código da resposta.</p>
+
+<h2 id="seguranca">Segurança</h2>
+<div class="perigo"><p>Não há senha. Quem alcança o computador pela rede consegue passar o palco, trocar slides, abrir arquivos e rodar o Collect. Um simples acesso ao endereço já executa o comando.</p></div>
+<ul>
+<li>Use uma rede própria da equipe, nunca o Wi-Fi do público.</li>
+<li>Em rede compartilhada, desmarque <span class="ui">Aceitar comandos pela rede</span> e <b>desligue e ligue o monitor</b>. Sem isso a mudança não vale.</li>
+<li>Mesmo com o controle desligado, o painel e <code>/api/estado</code> continuam visíveis, com nomes dos apresentadores e dos arquivos.</li>
+<li>Evite guardar comandos em favoritos do navegador: abrir o favorito executa o comando.</li>
+<li>Se não precisa de TV nem de controle, deixe o monitor desligado ou não libere o app no firewall para outros aparelhos.</li>
+</ul>

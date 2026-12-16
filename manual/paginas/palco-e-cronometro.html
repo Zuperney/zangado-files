@@ -1,0 +1,75 @@
+<h1>Palco e cronômetro</h1>
+<p>O palco diz quem está falando agora. O cronômetro conta o tempo dessa pessoa, de trás para a frente, a partir da duração definida na <span class="ui">Montagem</span>. Só uma pessoa por vez está no palco, e só o relógio dela anda.</p>
+
+<h2 id="o-cartao">O que há no cartão</h2>
+<ul>
+<li>A etiqueta de estado, como <span class="ui">No palco</span>.</li>
+<li>O nome e o horário previsto: início, fim e duração.</li>
+<li>O tempo em números grandes, com uma legenda embaixo.</li>
+<li>Uma barra que enche conforme o tempo é usado.</li>
+<li>O botão de ação, quando há o que fazer.</li>
+</ul>
+<p>O cartão mostra a pessoa <a href="#/operacao/selecao-e-palco">selecionada</a>. Sem seleção, mostra quem está no palco. Acima de uma hora, o tempo aparece como <code>1:02:05</code>.</p>
+
+<h2 id="estados">Todos os estados</h2>
+<h3 id="quem-esta-no-palco">Pessoa que está no palco</h3>
+<table>
+<tr><th>Etiqueta</th><th>Tempo e legenda</th><th>Botão</th><th>Quando acontece</th></tr>
+<tr><td><span class="ui">A entrar</span></td><td>Duração inteira, <code>previstos</code></td><td><span class="ui">Começar</span></td><td>Está no palco, mas o relógio ainda não foi ligado</td></tr>
+<tr><td><span class="ui">A entrar</span></td><td>O que resta, <code>restantes · parado</code></td><td><span class="ui">Continuar</span></td><td>Já usou parte do tempo e o relógio está parado (por exemplo, quem volta ao palco depois de já ter falado um pouco)</td></tr>
+<tr><td><span class="ui">A entrar</span></td><td><code>+MM:SS</code>, <code>passou do tempo</code></td><td><span class="ui">Continuar</span></td><td>Relógio parado em quem já tinha estourado</td></tr>
+<tr><td><span class="ui">No palco</span></td><td>O que resta, <code>restantes</code></td><td><span class="ui">Chamar Nome</span></td><td>Relógio andando</td></tr>
+<tr><td><span class="ui">No palco</span></td><td><code>+MM:SS</code>, <code>passou do tempo</code></td><td><span class="ui">Chamar Nome</span></td><td>Tempo estourado</td></tr>
+</table>
+<p>Para a última pessoa da lista, com o relógio andando, não há botão: não existe próximo para chamar.</p>
+<figure><img src="img/operacao-antes.png" alt="Cartão A entrar com o botão Começar e o botão Iniciar evento ativo"><figcaption>Antes de começar: <span class="ui">A entrar</span>.</figcaption></figure>
+
+<h3 id="quem-nao-esta-no-palco">Pessoa selecionada que não está no palco</h3>
+<table>
+<tr><th>Etiqueta</th><th>Quando aparece</th><th>Botão</th></tr>
+<tr><td><span class="ui">A seguir, às HH:MM</span></td><td>É a pessoa logo depois de quem está no palco</td><td><span class="ui">Chamar Nome</span></td></tr>
+<tr><td><span class="ui">Ainda não falou</span></td><td>Nunca usou tempo</td><td><span class="ui">Pôr no palco</span></td></tr>
+<tr><td><span class="ui">Já falou</span></td><td>Já usou tempo</td><td><span class="ui">Pôr no palco</span></td></tr>
+</table>
+<p>O relógio dessa pessoa está parado. A legenda é <code>previstos</code> (nunca falou), <code>restantes · parado</code> (sobrou tempo) ou <code>passou do tempo</code> (estourou).</p>
+
+<h2 id="botoes">O que cada botão faz</h2>
+<ul>
+<li><span class="ui">Começar</span>: liga o relógio de quem está no palco.</li>
+<li><span class="ui">Continuar</span>: volta a contar de onde parou.</li>
+<li><span class="ui">Chamar Nome</span>: passa o palco para essa pessoa e já liga o relógio dela. O tempo usado por quem saiu fica guardado. Aparece o aviso <code>Nome entrou no palco.</code></li>
+<li><span class="ui">Pôr no palco</span>: passa o palco para a pessoa selecionada, em qualquer posição da lista, e liga o relógio. Aparece o aviso <code>Nome está no palco.</code></li>
+</ul>
+<p>O botão recém-trocado ignora cliques por uma fração de segundo. Assim, um duplo clique não vira dois comandos.</p>
+<div class="nota"><p>Passar o palco não abre arquivo nem fecha o que está no telão. Abrir arquivos é sempre um clique seu (ou um comando remoto).</p></div>
+
+<h2 id="tempo-por-pessoa">Cada pessoa tem o próprio tempo</h2>
+<p>O app guarda quanto cada um já usou. Se você passa o palco para outra pessoa e depois volta, o relógio continua de onde parou, sem recomeçar.</p>
+<ol>
+<li>Ana está no palco há 10 minutos, de 30.</li>
+<li>Você põe Bruno no palco. O relógio de Ana para, com 20 minutos restantes.</li>
+<li>Você seleciona Ana e clica em <span class="ui">Pôr no palco</span>. O relógio dela volta em 20 minutos.</li>
+</ol>
+<p>A interface não tem botão de pausa nem de zerar uma pessoa só. Para zerar, use <span class="ui">Reiniciar</span>, que zera todo mundo.</p>
+<div class="atencao"><p>O relógio se baseia na hora do computador e é salvo com o evento. Se você fechar o app com o relógio andando e abrir de novo, o tempo em que ele ficou fechado também conta.</p></div>
+
+<h2 id="estouro">Quando o tempo estoura</h2>
+<p>Ao chegar a zero, a contagem passa a subir com um <code>+</code> na frente, em cor de alerta, com a legenda <code>passou do tempo</code>. A lista da esquerda mostra o mesmo valor. Nada acontece sozinho: o app não troca o palco nem mexe nos slides. A decisão de chamar o próximo é sua.</p>
+
+<h2 id="voltar">Voltar para a pessoa anterior</h2>
+<p>Selecione a pessoa na lista e clique em <span class="ui">Pôr no palco</span>. Há também um comando <a href="#/api-http">remoto</a> para voltar um lugar: ele avisa <code>Voltou para Nome.</code> ou <code>Já está no primeiro apresentador.</code></p>
+
+<h2 id="iniciar-e-reiniciar">Iniciar e Reiniciar</h2>
+<h3 id="iniciar">Iniciar evento</h3>
+<p><span class="ui">Iniciar evento</span> liga o relógio de quem está <b>no palco</b> (no começo do dia, a primeira pessoa da lista), mesmo que você tenha outra selecionada. Faz o mesmo que <span class="ui">Começar</span>. Com o relógio andando, o botão fica desativado e passa a se chamar <span class="ui">Evento em andamento</span>.</p>
+<h3 id="reiniciar">Reiniciar</h3>
+<ol>
+<li>Clique em <span class="ui">Reiniciar</span>.</li>
+<li>Leia a pergunta <span class="ui">Reiniciar o evento?</span></li>
+<li>Clique em <span class="ui">Reiniciar e zerar tempos</span> para confirmar, ou em <span class="ui">Cancelar</span>.</li>
+</ol>
+<p>Os tempos de todos voltam a zero, o palco volta ao primeiro da lista e o relógio fica parado. A lista, os horários e os arquivos continuam como estão. Aparece o aviso <code>Evento reiniciado: os tempos foram zerados.</code></p>
+<figure><img src="img/reiniciar.png" alt="Caixa de confirmação Reiniciar o evento"><figcaption>O cursor começa em <span class="ui">Cancelar</span>, para um <kbd>Enter</kbd> distraído não zerar nada.</figcaption></figure>
+<div class="perigo"><p>Reiniciar não tem como desfazer.</p></div>
+<p>Na caixa, <kbd>Esc</kbd> ou um clique fora cancelam, e <kbd>Tab</kbd> alterna entre os dois botões.</p>
+<div class="dica"><p>Se você usou o cronômetro em um ensaio, clique em <span class="ui">Reiniciar</span> antes de o evento começar.</p></div>

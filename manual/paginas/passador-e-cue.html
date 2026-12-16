@@ -1,0 +1,82 @@
+<h1>Passador e cue light</h1>
+<p>Um passador de slides (cue light ou similar) funciona como um teclado. O Zangado entende as teclas dele e as envia para o que está no telão. As luzes do cue light mostram se o botão está sendo apertado.</p>
+
+<h2 id="teclas">Teclas aceitas</h2>
+<table>
+<tr><th>Tecla</th><th>O que faz</th><th>Acende a luz</th></tr>
+<tr><td><kbd>→</kbd></td><td>Avança</td><td>Verde</td></tr>
+<tr><td><kbd>↓</kbd></td><td>Avança</td><td>Verde</td></tr>
+<tr><td><kbd>Page Down</kbd></td><td>Avança</td><td>Verde</td></tr>
+<tr><td><kbd>←</kbd></td><td>Volta</td><td>Vermelha</td></tr>
+<tr><td><kbd>↑</kbd></td><td>Volta</td><td>Vermelha</td></tr>
+<tr><td><kbd>Page Up</kbd></td><td>Volta</td><td>Vermelha</td></tr>
+<tr><td><kbd>B</kbd></td><td>Liga ou desliga o preto</td><td>Nenhuma</td></tr>
+<tr><td><kbd>.</kbd> (ponto)</td><td>Liga ou desliga o preto</td><td>Nenhuma</td></tr>
+</table>
+<p>Outras teclas do passador não são tratadas pelo Zangado. Segurar uma tecla conta como um toque só. Com <kbd>Ctrl</kbd>, <kbd>Alt</kbd> ou a tecla <kbd>Windows</kbd> apertadas junto, o comando é ignorado.</p>
+
+<h2 id="destino">Para onde vai o comando</h2>
+<p>Vai para o que <b>entrou por último</b> no telão:</p>
+<table>
+<tr><th>Situação</th><th>Recebe o comando</th></tr>
+<tr><td>Só o visor aberto (PDF ou imagem)</td><td>O visor</td></tr>
+<tr><td>Só o PowerPoint em apresentação, com o monitor ligado</td><td>O PowerPoint</td></tr>
+<tr><td>Os dois, e a apresentação começou depois de você abrir o arquivo no visor</td><td>O PowerPoint</td></tr>
+<tr><td>Os dois, e você abriu um arquivo no visor depois</td><td>O visor</td></tr>
+<tr><td>Nada no telão</td><td>Ninguém</td></tr>
+</table>
+<p>O Zangado só sabe que o PowerPoint está apresentando com o <a href="#/powerpoint/ligar-o-monitor">monitor ligado</a> e o OSCPoint funcionando. Se você ligar o monitor com a apresentação já rodando, ela conta como se tivesse começado naquele momento.</p>
+
+<h2 id="foco">Qual janela precisa estar em foco</h2>
+<ul>
+<li><b>Zangado em foco</b> (você clicou nele): o app recebe a tecla e a encaminha conforme a tabela acima.</li>
+<li><b>Janela do telão em foco</b> (você clicou nela): funciona do mesmo jeito.</li>
+<li><b>PowerPoint em foco</b>: a tecla vai direto para o PowerPoint, como sempre. O app não interfere, só acende a luz.</li>
+<li><b>Outro programa em foco</b>: o comando vai para esse programa. O visor não anda.</li>
+</ul>
+<div class="atencao"><p>Com um PDF no telão, deixe o Zangado em foco. Se o PowerPoint ou outro programa estiver na frente, o passador não vira as páginas do PDF.</p></div>
+
+<h2 id="quando-nao-passa">Quando as setas não passam slide</h2>
+<ul>
+<li>O cursor está em um campo de texto, como o nome do evento.</li>
+<li>A caixa <span class="ui">Reiniciar o evento?</span> ou <span class="ui">É uma nova versão ou outro arquivo?</span> está aberta.</li>
+<li>O cursor está na lista de apresentadores e não há nada no visor: <kbd>↑</kbd> e <kbd>↓</kbd> andam na lista. Isso vale mesmo com o PowerPoint apresentando. <kbd>←</kbd>, <kbd>→</kbd>, <kbd>Page Up</kbd> e <kbd>Page Down</kbd> continuam passando.</li>
+<li>O PowerPoint está apresentando, mas o monitor está desligado e o Zangado está em foco.</li>
+<li>Não há nada no telão.</li>
+</ul>
+<div class="dica"><p>Depois de clicar na lista, se o passador envia setas para cima e para baixo, clique em uma área vazia da tela antes de passar os slides do PowerPoint.</p></div>
+<div class="atencao"><p>Outras caixas, como a de novo evento, a de arquivos com o mesmo nome e a dos endereços OSC, <b>não</b> bloqueiam o passador: o telão continua respondendo com elas abertas.</p></div>
+
+<h2 id="cue-light">As luzes do cue light</h2>
+<p>No cartão <span class="ui">Monitor de slides</span> há duas luzes: <span class="ui">Voltar</span> (vermelha) e <span class="ui">Avançar</span> (verde). Elas aparecem mesmo com o monitor desligado.</p>
+<figure><img src="img/operacao.png" alt="Operação com as luzes Voltar e Avançar no cartão Monitor de slides"><figcaption>As duas luzes ficam no alto do cartão do monitor.</figcaption></figure>
+<ul>
+<li>Cada toque nas setas ou em <kbd>Page Up</kbd> e <kbd>Page Down</kbd> acende a luz por cerca de um segundo.</li>
+<li>Acendem mesmo com o PowerPoint ou outro programa em foco, e mesmo que o slide não mude.</li>
+<li>Clicar na luz também volta ou avança o slide no telão. O clique não acende a luz.</li>
+<li>O app só observa essas seis teclas. Ele não as bloqueia nem grava nada.</li>
+</ul>
+
+<h3 id="sem-leitura">Aviso de leitura do teclado</h3>
+<p>Se aparecer <code>Sem leitura do teclado: a luz não acende.</code>, o app não está conseguindo observar as teclas. Os botões <span class="ui">Voltar</span> e <span class="ui">Avançar</span> continuam funcionando, e o passador ainda passa slides com o Zangado em foco. O que fazer:</p>
+<ol>
+<li>Espere alguns segundos.</li>
+<li>Feche e abra o Zangado.</li>
+<li>Se continuar, verifique se o antivírus ou uma regra do computador está bloqueando o PowerShell, usado nessa leitura.</li>
+</ol>
+
+<h2 id="testar">Testar antes do evento</h2>
+<ol>
+<li>Conecte o receptor do passador.</li>
+<li>Abra a <span class="ui">Operação</span>.</li>
+<li>Aperte avançar e veja a luz verde; aperte voltar e veja a vermelha.</li>
+<li>Abra um PDF no telão e passe duas páginas.</li>
+<li>Ligue o monitor, apresente um PowerPoint e passe dois slides.</li>
+</ol>
+
+<h2 id="cuidados">Cuidados</h2>
+<ul>
+<li>O app não distingue o passador do seu teclado: uma seta que você apertar também acende a luz e pode passar o slide na frente da plateia.</li>
+<li>Se o apresentador está com o passador, evite usar as setas em qualquer programa do computador do telão.</li>
+<li><kbd>Enter</kbd> e <kbd>Espaço</kbd> acionam o botão que estiver marcado na tela. Se o seu passador envia essas teclas, teste antes.</li>
+</ul>

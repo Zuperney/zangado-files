@@ -1,0 +1,102 @@
+<h1>Telão: PDF e imagem na segunda tela</h1>
+<p>O Zangado tem um visor próprio para PDF e imagem: uma janela preta, sem moldura, em tela cheia na segunda tela. A plateia vê só o conteúdo, e os controles ficam na sua tela.</p>
+
+<h2 id="antes-de-comecar">Antes de começar</h2>
+<ol>
+<li>Ligue o projetor ou a TV.</li>
+<li>No Windows, aperte <kbd>Windows</kbd> + <kbd>P</kbd> e escolha <b>Estender</b>.</li>
+<li>Deixe como tela principal a sua, e a janela do Zangado nela. O telão sempre abre em uma tela que <b>não</b> é a principal.</li>
+</ol>
+<div class="atencao"><p>Se a sua janela estiver na tela secundária, o visor vai abrir por cima dela. Com três telas ou mais, o app usa a primeira não principal que o Windows informa, e não há opção para escolher.</p></div>
+
+<h2 id="abrir">Abrir no telão</h2>
+<ol>
+<li>Na <span class="ui">Operação</span>, selecione a pessoa.</li>
+<li>No cartão <span class="ui">Arquivos de …</span>, clique no PDF ou na imagem.</li>
+<li>Aparece o aviso <code>arquivo no monitor da plateia.</code> e o cartão do centro vira <span class="ui">No telão</span>.</li>
+</ol>
+<p>O PDF abre na página 1. Clicar de novo no mesmo botão volta para a página 1 e tira o preto. A janela do telão não rouba o foco: você continua trabalhando no app.</p>
+<p>O app abre a cópia feita pelo <a href="#/collect">Collect</a>. Se ainda não houver cópia, abre o arquivo original.</p>
+<div class="atencao"><p>O visor mostra PDF e imagens <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.gif</code>, <code>.webp</code> e <code>.bmp</code>. Word, <code>.svg</code> e <code>.tif</code> não abrem, apesar de o app poder avisar que abriram. Se a mesma pessoa tem um desses liberado junto com PDFs ou imagens, o clique pode abrir o arquivo errado: desmarque a liberação dele na <span class="ui">Montagem</span>.</p></div>
+
+<h2 id="controles">Controles</h2>
+<figure><img src="img/operacao-pdf.png" alt="Cartão No telão com página atual, próxima página e botões"><figcaption>PDF no telão: atual, próximo e controles.</figcaption></figure>
+<table>
+<tr><th>Controle</th><th>O que faz</th></tr>
+<tr><td><span class="ui">Anterior</span> (seta para a esquerda)</td><td>PDF: volta uma página, até a primeira. Imagem: volta para o arquivo anterior da sequência</td></tr>
+<tr><td><span class="ui">Próximo</span> (seta para a direita)</td><td>PDF: avança uma página. Imagem: vai para o próximo arquivo</td></tr>
+<tr><td><span class="ui">Preto</span></td><td>Escurece o telão sem fechar o arquivo. O botão passa a mostrar <span class="ui">No preto</span>; clique de novo para voltar</td></tr>
+<tr><td><span class="ui">Fechar</span></td><td>Fecha a janela do telão</td></tr>
+</table>
+<p>O <a href="#/passador-e-cue">passador e o teclado</a> fazem o mesmo.</p>
+
+<h3 id="sequencia">Várias imagens e PDFs</h3>
+<p>O visor recebe todas as imagens e PDFs liberados da pessoa. Entre imagens, você anda com <span class="ui">Próximo</span> e <span class="ui">Anterior</span>. Ao chegar em um PDF, os dois passam a virar somente as páginas dele: para ir a outro arquivo, clique no botão do arquivo.</p>
+
+<h3 id="preto">Preto</h3>
+<figure><img src="img/operacao-preto.png" alt="Telão no preto, com o botão No preto marcado"><figcaption>No preto: a plateia não vê nada, e o próximo continua visível para você.</figcaption></figure>
+<div class="atencao"><p>Os botões de avançar e voltar continuam funcionando com o telão no preto. Ao tirar o preto, a plateia vê a página em que você parou.</p></div>
+
+<h3 id="atual-e-proximo">Atual e próximo</h3>
+<ul>
+<li><span class="ui">Atual</span> mostra o que está no telão, com <code>página 3 de 12</code> ou <code>2 de 4</code>. No preto, mostra <code>Atual · no preto</code>.</li>
+<li><span class="ui">Próximo</span> mostra o que entra no próximo clique.</li>
+<li><code>Carregando…</code>: a imagem ainda está sendo feita.</li>
+<li><code>Última página. Depois dela não há mais nada.</code> ou <code>Última imagem. Depois dela não há mais nada.</code></li>
+<li><code>Sem prévia do próximo.</code>: não deu para desenhar a prévia (PDF muito pesado, por exemplo). O telão continua funcionando.</li>
+</ul>
+
+<h2 id="um-monitor">Com um monitor só</h2>
+<p>O arquivo abre em uma janela sem moldura, que não ocupa a tela cheia. O cartão avisa <code>Só um monitor: o arquivo abriu numa janela, sem tela cheia.</code> Use <span class="ui">Fechar</span> no cartão para tirá-la.</p>
+<div class="dica"><p>Se você ligar a segunda tela com o visor já aberto, a janela não se muda sozinha. Clique em <span class="ui">Fechar</span> e abra o arquivo de novo.</p></div>
+
+<h2 id="preparo">Preparo das páginas de PDF</h2>
+<p>Para a troca de página ser rápida, o app transforma as páginas dos PDFs em imagens antes do show, no tamanho da segunda tela (sem segunda tela, em 1920×1080). Isso acontece sozinho, sem botão, com os PDFs em uso e liberados. O de quem está no palco vai na frente, seguido do da pessoa selecionada.</p>
+<table>
+<tr><th>Mensagem no botão do arquivo</th><th>O que quer dizer</th><th>O que fazer</th></tr>
+<tr><td><code>Preparando 5 de 12</code></td><td>Em andamento</td><td>Nada. Você já pode apresentar</td></tr>
+<tr><td><code>Pronto para o telão</code></td><td>Todas as páginas prontas</td><td>Nada</td></tr>
+<tr><td><code>Confira a página 4: uma imagem não abriu</code></td><td>A página saiu sem uma imagem</td><td>Confira a página antes do show; peça outro PDF se faltar conteúdo</td></tr>
+<tr><td><code>A página 4 não abriu</code></td><td>A página não pôde ser preparada</td><td>Confira no telão; peça outro PDF se não aparecer</td></tr>
+<tr><td><code>… e mais 2</code></td><td>Há outras páginas com o mesmo tipo de aviso</td><td>Confira o PDF inteiro</td></tr>
+<tr><td>Sem mensagem</td><td>Não começou, ou não foi possível preparar</td><td>O PDF pode ser aberto mesmo assim: a página é desenhada na hora</td></tr>
+</table>
+
+<h3 id="limites-do-preparo">Limites</h3>
+<ul>
+<li>O preparo faz uma página por vez e pausa por alguns segundos depois de um comando no telão ou de uma troca de slide no PowerPoint.</li>
+<li>Depois que você abre um PowerPoint pelo app, o preparo espera 5 minutos.</li>
+<li>Cada página tem 30 segundos de prazo.</li>
+<li>Um PDF que falhou por demora ou por problema no disco é tentado de novo após 5 minutos, poucas vezes. PDF com senha ou estragado só é tentado de novo se o arquivo mudar.</li>
+<li>Páginas que falharam são tentadas outra vez quando você abre o app de novo.</li>
+<li>As imagens guardadas têm um limite de 2 GB. Passando disso, as mais antigas que não são do evento atual são apagadas.</li>
+<li>Se o arquivo for trocado no disco, ou a resolução da segunda tela mudar, o preparo é refeito.</li>
+<li>PDF em pasta de rede (caminho começando com <code>\\</code>) não é preparado. Rode o <a href="#/collect">Collect</a> para uma pasta com letra de unidade.</li>
+</ul>
+
+<h2 id="slide-ao-vivo">Slide atual ao vivo</h2>
+<p>O cartão <span class="ui">Slide atual</span> mostra uma foto pequena, atualizada continuamente, da tela da plateia. Com o visor aberto, é a imagem do próprio visor. Sem ele, é a imagem da outra tela inteira, seja o PowerPoint ou o que mais estiver nela.</p>
+<table>
+<tr><th>Mensagem</th><th>Quando aparece</th></tr>
+<tr><td><code>Procurando a segunda tela…</code></td><td>Enquanto busca a imagem</td></tr>
+<tr><td><code>Só há uma tela conectada. O slide aparece aqui quando houver uma segunda tela para o público.</code></td><td>Sem segunda tela</td></tr>
+<tr><td><code>Nada em apresentação.</code></td><td>Monitor ligado e recebendo, sem apresentação rodando no PowerPoint (também quando ela está pausada)</td></tr>
+<tr><td><code>Não foi possível ver a segunda tela agora. Tentando de novo.</code></td><td>A captura falhou</td></tr>
+</table>
+<p>Com a janela do Zangado minimizada, a captura para e volta quando você a restaura.</p>
+
+<h2 id="erros-de-pdf">Quando o PDF não abre</h2>
+<p>O telão fica preto e o cartão mostra o motivo, sem prévia do próximo.</p>
+<table>
+<tr><th>Mensagem</th><th>Causa</th><th>O que fazer</th></tr>
+<tr><td><code>Não consegui abrir este PDF: ele tem senha.</code></td><td>PDF protegido</td><td>Peça uma versão sem senha</td></tr>
+<tr><td><code>Não consegui abrir este PDF.</code></td><td>Arquivo estragado, apagado, sem acesso ou que não respondeu em 15 segundos</td><td>Feche e clique no arquivo de novo; se repetir, peça outro</td></tr>
+</table>
+<div class="atencao"><p>Um PDF com senha não muda a situação da pessoa na lista. Antes do evento, abra cada PDF no telão ou confira a análise do arquivo na <span class="ui">Montagem</span>.</p></div>
+
+<h2 id="cuidados">Cuidados</h2>
+<ul>
+<li>Passar o palco para outra pessoa não fecha o telão. Clique em <span class="ui">Fechar</span> ou abra o próximo arquivo.</li>
+<li>Antes de apresentar um PowerPoint, feche o visor, para os dois não disputarem a segunda tela.</li>
+<li>Fechar a janela principal do Zangado fecha o telão junto.</li>
+</ul>

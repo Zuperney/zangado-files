@@ -1,0 +1,133 @@
+<h1>Arquivos e versões</h1>
+<p>Cada apresentador pode ter vários arquivos: a apresentação, um PDF de apoio, uma imagem com QR code, um vídeo. Aqui você aprende a trazê-los, liberar os que vão para o palco e lidar com versões novas sem perder as antigas.</p>
+
+<h2 id="como-funciona">Como o app trata os arquivos</h2>
+<p>Trazer um arquivo <b>não copia nada</b>. O app anota de onde ele veio, o tamanho e a data. A cópia só acontece no <a href="#/collect">Collect Files</a>, e o arquivo de origem nunca é alterado.</p>
+<div class="atencao"><p>Até rodar o Collect, o arquivo depende do local de onde veio. Se era um pen drive, não o retire antes.</p></div>
+
+<h2 id="trazer">Trazer arquivos</h2>
+<p>Para um apresentador que já existe:</p>
+<ul>
+<li><b>Arraste</b> os arquivos para cima da linha dele (aberta ou fechada);</li>
+<li>ou clique em <span class="ui">+</span> na linha (<span class="ui">Adicionar arquivo (ou arraste para cima da linha)</span>);</li>
+<li>ou abra a linha e clique na área <span class="ui">soltar arquivo de (nome)</span>.</li>
+</ul>
+<p>A janela de escolha permite marcar vários arquivos. O filtro inicial, <span class="ui">Apresentações e mídia</span>, mostra pptx, ppt, pptm, ppsx, pdf, key, odp, png, jpg, jpeg, mp4 e mov. Para outros formatos, troque para <span class="ui">Todos os arquivos</span>.</p>
+<p>Ao entrar, aparece o aviso "N arquivo(s) entrou/entraram em (nome) — ainda fora do collect." e o arquivo já chega <b>liberado</b>.</p>
+<p>Para criar um apresentador a partir de cada arquivo, veja <a href="#/apresentadores/criar">Criar apresentadores</a>.</p>
+
+<h2 id="tipos">Tipos de arquivo</h2>
+<p>Qualquer arquivo é aceito. O que muda é o que o app sabe fazer com ele.</p>
+<table>
+<tr><th>Família</th><th>Extensões</th><th>Análise</th><th>Na Operação</th></tr>
+<tr><td>Apresentação</td><td>pptx, pptm, ppsx</td><td>Sim</td><td>Abre no programa do computador</td></tr>
+<tr><td>Apresentação sem análise</td><td>ppt, key, odp</td><td>Não (mostra o motivo)</td><td>Abre no programa do computador</td></tr>
+<tr><td>Documento</td><td>pdf</td><td>Sim</td><td>Vai para o <a href="#/telao">telão</a></td></tr>
+<tr><td>Documento</td><td>doc, docx</td><td>Não</td><td>Tratado como documento, enviado ao telão</td></tr>
+<tr><td>Imagem</td><td>png, jpg, jpeg, gif, bmp, webp, svg, tif, tiff</td><td>Não</td><td>Vai para o telão</td></tr>
+<tr><td>Vídeo</td><td>mp4, mov, wmv, avi, mkv, m4v</td><td>Não</td><td>Abre no programa do computador</td></tr>
+<tr><td>Outros</td><td>Qualquer outra</td><td>Não</td><td>Abre no programa do computador</td></tr>
+</table>
+<p>Pastas não são aceitas. Se só houver itens ilegíveis, o aviso é "Não deu para trazer o arquivo: (motivo)", por exemplo "É uma pasta, não um arquivo".</p>
+<div class="atencao"><p>Se você soltar vários itens e apenas alguns falharem, os bons entram e os ruins são ignorados <b>sem aviso</b>. Confira a quantidade no aviso e na lista.</p></div>
+
+<h2 id="lista">A lista de arquivos do apresentador</h2>
+<p>Na linha fechada aparecem até dois cartões, com capa, nome, quando chegou e a versão. Se houver mais, um <code>+N</code> indica o resto. Abra a linha para ver todos.</p>
+<table>
+<tr><th>Controle</th><th>O que faz</th></tr>
+<tr><td>Caixa de marcação à esquerda</td><td>Libera ou guarda o arquivo</td></tr>
+<tr><td>Faixa com o nome</td><td>Abre o arquivo no programa do computador, para conferir. Abre a cópia do Collect se ela existir; senão, o original</td></tr>
+<tr><td>Ícone de alerta</td><td>A análise achou algo que merece atenção</td></tr>
+<tr><td><code>não coletado</code></td><td>Ainda não foi copiado. Depois de copiado, mostra quando chegou e o tamanho</td></tr>
+<tr><td><span class="ui">Usar esta versão</span></td><td>Aparece nas versões que não estão em uso</td></tr>
+<tr><td>Lixeira</td><td><span class="ui">Tirar este arquivo da linha</span></td></tr>
+</table>
+<p>Ao abrir pela faixa do nome, aparece "Abrindo (arquivo)". Se falhar: "Não deu para abrir (arquivo): (motivo)" — confira se o original ainda existe.</p>
+
+<h2 id="liberado">Liberado ou guardado</h2>
+<p><b>Liberado</b> significa que o arquivo aparece na Operação e pode ir para o palco. <b>Guardado</b> fica na lista e vai para o Collect, mas não aparece para o operador.</p>
+<ul>
+<li>Marcado: <span class="ui">Liberado para o palco — clique para guardar</span>.</li>
+<li>Desmarcado: <span class="ui">Guardado — clique para liberar para o palco</span>.</li>
+<li>Entre versões do mesmo arquivo, só uma fica liberada: liberar uma guarda as outras.</li>
+<li>Arquivos diferentes (apresentação, PDF, imagem) podem ficar liberados ao mesmo tempo.</li>
+</ul>
+<p>O rodapé da linha aberta diz "N de M liberado(s) para o palco." ou "Nada liberado — a operação não vai ver nenhum arquivo deste apresentador.".</p>
+
+<h2 id="dialogos">Os dois diálogos</h2>
+
+<h3 id="nova-versao">É uma nova versão ou outro arquivo?</h3>
+<p>Aparece quando você traz uma <b>apresentação com nome diferente</b> (por exemplo <code>palestra_final.pptx</code>) para quem já tem uma apresentação liberada. PDFs, imagens e vídeos não fazem essa pergunta: entram juntos.</p>
+<figure><img src="img/dialogo-versao.png" alt="Diálogo É uma nova versão ou outro arquivo"><figcaption>Chegou uma apresentação de nome diferente: diga se ela substitui a anterior ou entra junto.</figcaption></figure>
+<ol>
+<li>Marque <span class="ui">Nova versão de</span> no arquivo que está sendo substituído ("Entra no lugar dele no palco. O anterior fica guardado na linha."), ou <span class="ui">Outro arquivo</span> ("Entra junto, sem tirar nada do palco.").</li>
+<li>Clique em <span class="ui">Confirmar</span>.</li>
+</ol>
+<p>A primeira opção já vem marcada. Se escolher nova versão, o aviso é "(novo) entrou como nova versão de (antigo). A anterior ficou guardada.".</p>
+<p><span class="ui">Cancelar</span>, <kbd>Esc</kbd> ou clicar fora deixam de fora esse arquivo e os que esperavam na fila, com o aviso "N arquivo(s) não foi/foram trazido(s).".</p>
+
+<h3 id="mesmo-nome">Dois arquivos com o mesmo nome</h3>
+<p>Aparece quando o arquivo tem o <b>mesmo nome</b> de um que a pessoa já tem (maiúsculas e minúsculas não contam), de qualquer tipo, mesmo vindo de outra pasta.</p>
+<figure><img src="img/dialogo-repetido.png" alt="Diálogo Dois arquivos com o mesmo nome"><figcaption>Compare a pasta, a data e o tamanho antes de escolher.</figcaption></figure>
+<ol>
+<li>Compare <span class="ui">Já no Zangado</span> com <span class="ui">Arquivo que você soltou</span>: pasta, hora de modificação e tamanho.</li>
+<li>Marque a versão final. O arquivo que você soltou vem marcado.</li>
+<li>Clique em <span class="ui">Confirmar versão final</span>.</li>
+</ol>
+<p>A versão final fica com o nome original na pasta do Collect. A outra ganha um sufixo como <code>_v1</code>, <code>_v2</code>. Nenhuma é apagada.</p>
+<ul>
+<li>Se escolheu o arquivo novo: "Versão final definida. A anterior vai para a pasta como (nome).".</li>
+<li>Se escolheu o antigo: "Mantida a versão que já estava. A nova entra como (nome).". A nova fica guardada.</li>
+</ul>
+<p><span class="ui">Cancelar</span> ou clicar fora deixam de fora esse arquivo e a fila ("N arquivo(s) repetido(s) não foi/foram trazido(s)."). Este diálogo não fecha com <kbd>Esc</kbd>.</p>
+<div class="atencao"><p>Com vários repetidos seguidos, confira qual opção está marcada em <b>cada</b> pergunta. O quadro <span class="ui">Na pasta de collect vai ficar assim</span> mostra <code>_v1</code> como exemplo; o número real, informado no aviso, pode ser outro.</p></div>
+<div class="perigo"><p>Depois de substituir um arquivo que já tinha sido coletado por outro de mesmo nome, rode o <b>Collect Files</b> antes de abrir. Enquanto isso, a pasta do evento ainda contém o arquivo antigo com esse nome, e é essa cópia que o app abre.</p></div>
+
+<h3 id="ordem-das-perguntas">Ordem quando você solta vários</h3>
+<p>Os arquivos sem dúvida entram na hora. Depois vêm as perguntas de nova versão, uma apresentação por vez, e por último as de nome repetido.</p>
+
+<h2 id="versoes">Versões antigas</h2>
+<p>As versões do mesmo arquivo ficam juntas, da mais nova para a mais antiga. As que não estão em uso mostram o selo <code>v1</code>, <code>v2</code> etc. e o botão <span class="ui">Usar esta versão</span>. A 1ª versão é sempre a mais antiga.</p>
+<ol>
+<li>Abra a linha do apresentador.</li>
+<li>Na versão desejada, clique em <span class="ui">Usar esta versão</span>.</li>
+<li>O aviso "(arquivo) voltou ao palco; as outras versões ficaram guardadas." confirma.</li>
+</ol>
+<div class="nota"><p>Se uma apresentação foi salva de novo por cima do mesmo arquivo de origem, a versão antiga na lista não tem mais o conteúdo antigo no lugar de onde veio. Só uma cópia já feita pelo Collect com outro nome preserva o conteúdo. Peça versões com nomes diferentes.</p></div>
+
+<h3 id="tirar-arquivo">Tirar um arquivo da linha</h3>
+<p>A lixeira remove na hora, sem confirmação e sem <b>Desfazer</b>, com o aviso "(arquivo) saiu da linha.". O original não é apagado, e uma cópia já feita continua na pasta do evento.</p>
+<p>Se depois disso nenhuma versão daquele arquivo ficar liberada, a mais nova restante é <b>liberada automaticamente</b>, mesmo que você tivesse guardado todas. Confira as marcações.</p>
+
+<h2 id="um-arquivo-varios">Um arquivo para vários apresentadores</h2>
+<p>Num painel, várias pessoas usam a mesma apresentação. Traga o <b>mesmo arquivo, do mesmo lugar</b>, para cada uma. O app reconhece e avisa: "Grupo com (nomes) — mesmo arquivo. Diga onde termina o trecho de cada um para o monitor avisar a hora da troca.".</p>
+<p>Cada linha do grupo ganha o selo com a posição (<code>1/3</code>, <code>2/3</code>) numa cor própria. A ordem é a da programação.</p>
+
+<h3 id="trechos">Definir os trechos de slides</h3>
+<ol>
+<li>Abra a linha de qualquer pessoa do grupo.</li>
+<li>No quadro <span class="ui">Grupo · N apresentadores no mesmo arquivo</span>, preencha <span class="ui">termina no slide</span> para cada uma, menos a última.</li>
+<li>A última fica com <span class="ui">até o fim do deck</span>.</li>
+</ol>
+<p>Você informa só o fim; o começo é o slide seguinte ao fim de quem veio antes. Exemplo: terminando em 5 e em 8, num deck de 16, os trechos são 1–5, 6–8 e 9–16. Quando o total de slides é conhecido, uma régua colorida mostra a divisão. Apague o número (ou digite 0) para deixar sem fim.</p>
+<div class="atencao">
+<p>Confira se os finais estão em ordem crescente: o app não acusa trechos sobrepostos ou fora de ordem.</p>
+<p>Se chegar uma versão nova do deck, traga-a para <b>todos</b> do grupo e digite os finais de novo.</p>
+</div>
+<p>No Collect, cada pessoa recebe a própria cópia do arquivo. Veja também <a href="#/monitor-e-painel">Monitor e painel</a>.</p>
+
+<h2 id="capas">Capas</h2>
+<p>A capa é a imagem pequena do primeiro slide ou página. Ela ajuda a reconhecer o arquivo certo. Sem capa, aparece um selo com a extensão (PPTX, PDF, MP4).</p>
+<table>
+<tr><th>Arquivo</th><th>De onde vem a capa</th></tr>
+<tr><td>png, jpg, jpeg</td><td>A própria imagem</td></tr>
+<tr><td>pdf</td><td>A primeira página</td></tr>
+<tr><td>pptx, pptm, ppsx, ppt, pps</td><td>Exportada pelo PowerPoint; se não der, a miniatura que veio dentro do arquivo (quando há)</td></tr>
+<tr><td>Outros</td><td>Só o selo da extensão</td></tr>
+</table>
+<ul>
+<li>Com o PowerPoint aberto, o app não o usa para gerar capas. A capa pode demorar, vir em branco ou desatualizada.</li>
+<li>Depois que você abre um deck pelo app, a geração espera 5 minutos.</li>
+<li>Feche o PowerPoint e volte ao app: ele tenta de novo (no máximo uma vez por minuto por arquivo).</li>
+<li>Arquivo que está só numa pasta de rede (caminho começando com <code>\\</code>) pode ficar sem capa.</li>
+</ul>

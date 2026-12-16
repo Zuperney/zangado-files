@@ -1,0 +1,85 @@
+<h1>Bitfocus Companion</h1>
+<p>Com o Companion (e um Stream Deck, se tiver), um botão pode pôr o PowerPoint em apresentação, passar o palco no Zangado e mostrar o nome de quem vai falar. O Companion é um programa separado: instale e aprenda o básico dele antes.</p>
+
+<h2 id="duas-metades">As duas conversas</h2>
+<table>
+<tr><th>Para</th><th>Módulo no Companion</th><th>Fala com</th></tr>
+<tr><td>Palco, abrir arquivo, Collect e slides</td><td><b>Generic HTTP</b></td><td>O Zangado, na porta 7070</td></tr>
+<tr><td>Comandos do PowerPoint (apresentar, mídia etc.)</td><td><b>Zinc: OSCPoint</b></td><td>O OSCPoint, em 127.0.0.1:35551 por padrão</td></tr>
+<tr><td>Nomes nos botões</td><td>Nenhum (o Zangado escreve no Companion)</td><td>A API do Companion</td></tr>
+</table>
+<p>A janela <span class="ui">Ver endereços OSC</span>, aba <span class="ui">Companion</span>, mostra os endereços com as portas configuradas e, com o monitor ligado, com o IP do seu computador. Use-a como cola na hora de montar os botões.</p>
+<figure><img src="img/osc-companion.png" alt="Aba Companion com as variáveis e a primeira rota"><figcaption>A aba Companion lista as variáveis e as rotas.</figcaption></figure>
+
+<h2 id="preparar">Preparar o Zangado</h2>
+<ol>
+<li>Abra as Configurações e, em <span class="ui">Monitor OSC</span>, deixe <span class="ui">Aceitar comandos pela rede</span> marcado.</li>
+<li>Se quiser os nomes nos botões, escreva o endereço do Companion em <span class="ui">Companion (nomes dinâmicos nos botões)</span>, por exemplo <code>http://127.0.0.1:8000</code> (mesmo computador). Vazio desliga.</li>
+<li>Clique em <span class="ui">Ligar monitor</span>. Se já estava ligado, desligue e ligue de novo para as mudanças valerem.</li>
+<li>Anote o endereço do painel, por exemplo <code>http://192.168.0.10:7070</code>.</li>
+</ol>
+
+<h2 id="variaveis">Criar as variáveis</h2>
+<p>O Zangado preenche variáveis personalizadas do Companion, mas <b>não consegue criá-las</b>. Crie uma vez, em <b>Variables → Custom Variables</b>, com estes nomes exatos:</p>
+<table>
+<tr><th>Variável</th><th>Conteúdo</th></tr>
+<tr><td><code>zangado_evento</code></td><td>Nome do evento.</td></tr>
+<tr><td><code>zangado_palco</code></td><td>Quem está no palco.</td></tr>
+<tr><td><code>zangado_proximo</code></td><td>Quem vem depois.</td></tr>
+<tr><td><code>zangado_cue</code></td><td>Número do cue no palco.</td></tr>
+<tr><td><code>zangado_ap_1</code>, <code>zangado_ap_2</code>…</td><td>Nome de cada pessoa, pela ordem da lista. Crie uma para cada cue que terá botão.</td></tr>
+</table>
+<ul>
+<li>A aba <span class="ui">Companion</span> lista no máximo oito <code>zangado_ap_</code>. Com mais pessoas, continue a numeração: o Zangado preenche todas.</li>
+<li>Pessoa sem nome aparece como “sem nome”.</li>
+<li>Os valores só são enviados com o monitor ligado e quando algo muda.</li>
+<li>Se o número de pessoas diminuir, as variáveis que sobraram ficam com o nome antigo. Apague o valor no Companion.</li>
+<li>Se você reiniciar o Companion, ou criar as variáveis depois, e os botões ficarem vazios, desligue e ligue o monitor para reenviar tudo.</li>
+</ul>
+<p>Para conferir, abra a aba <span class="ui">Ao vivo</span>: <code>(variáveis que faltam criar no Companion)</code> lista os nomes que faltam, e <code>(Companion não respondeu)</code> indica endereço errado ou Companion fechado.</p>
+
+<h2 id="botao-de-cue">Botão com o nome do apresentador</h2>
+<ol>
+<li>No Companion, adicione a conexão <b>Generic HTTP</b>.</li>
+<li>Crie um botão.</li>
+<li>No texto do botão, escreva <code>$(internal:custom_zangado_ap_3)</code>.</li>
+<li>Adicione a ação <b>GET</b> com o endereço <code>http://192.168.0.10:7070/api/abrir/3</code>.</li>
+<li>Aperte o botão e confira se o arquivo do cue 3 abre.</li>
+</ol>
+<p>Repita trocando o número. O nome no botão muda sozinho quando você altera a montagem.</p>
+
+<h2 id="botao-de-entrada">Botão de entrada no palco</h2>
+<p>Um botão aceita várias ações em sequência. Junte as duas metades:</p>
+<ol>
+<li><b>Zinc: OSCPoint</b>, ação <b>Start slideshow</b>: o PowerPoint entra em apresentação. Aponte o módulo para o computador do PowerPoint, porta 35551.</li>
+<li><b>Generic HTTP</b>, ação <b>GET</b> em <code>/api/proximo</code>: passa o palco e começa o tempo da próxima pessoa.</li>
+</ol>
+<div class="atencao"><p><b>Start slideshow</b> e <code>/api/apresentar</code> agem sobre a apresentação que já está aberta, e <code>/api/abrir</code> abre o arquivo de quem está no palco <b>naquele momento</b>. Juntas num só toque, as duas ações acima podem apresentar o arquivo anterior. Para a próxima pessoa, use a ordem: <code>/api/proximo</code>, depois <code>/api/abrir</code>, espere o PowerPoint carregar e só então apresente (em um segundo botão).</p></div>
+
+<h2 id="botoes-prontos">Outros botões úteis</h2>
+<table>
+<tr><th>Texto sugerido</th><th>Ação GET</th></tr>
+<tr><td>Abrir arquivo</td><td><code>/api/abrir</code></td></tr>
+<tr><td>Próximo no palco: <code>$(internal:custom_zangado_proximo)</code></td><td><code>/api/proximo</code></td></tr>
+<tr><td>Voltar palco</td><td><code>/api/voltar</code></td></tr>
+<tr><td>Apresentar</td><td><code>/api/apresentar</code></td></tr>
+<tr><td>Slide +</td><td><code>/api/slide/proximo</code></td></tr>
+<tr><td>Slide −</td><td><code>/api/slide/anterior</code></td></tr>
+<tr><td>Preto</td><td><code>/api/preto</code></td></tr>
+<tr><td>Encerrar</td><td><code>/api/encerrar</code></td></tr>
+<tr><td>Collect</td><td><code>/api/collect</code></td></tr>
+</table>
+<p>Todas as rotas e respostas estão em <a href="#/api-http">API HTTP</a>.</p>
+
+<h2 id="retorno-no-botao">Aviso de tempo estourado</h2>
+<p>O endereço <code>/api/estado</code> informa <code>palcoDecorridoMs</code> (tempo usado) e <code>palcoPrevistoMs</code> (tempo previsto). Quando o primeiro passa do segundo, o tempo estourou. A forma de transformar isso em cor de botão depende dos recursos da sua versão do Companion e do módulo Generic HTTP.</p>
+
+<h2 id="problemas">Quando não funciona</h2>
+<table>
+<tr><th>Sintoma</th><th>Solução</th></tr>
+<tr><td>A aba mostra “O controle pela rede está desligado em Configurações — estas rotas vão responder 403.”</td><td>Marque <span class="ui">Aceitar comandos pela rede</span> e desligue e ligue o monitor.</td></tr>
+<tr><td>Botão HTTP não faz nada</td><td>Teste o mesmo endereço no navegador. Confira IP, porta, monitor ligado e firewall.</td></tr>
+<tr><td>Botão OSCPoint não faz nada</td><td>Confira a aba OSCPoint no PowerPoint e a porta 35551.</td></tr>
+<tr><td>Nome não aparece</td><td>Confira o nome da variável, o endereço do Companion e a aba <span class="ui">Ao vivo</span>.</td></tr>
+<tr><td>O botão abre outra pessoa</td><td>Os horários reorganizaram a lista. O número do botão é a posição, não a pessoa.</td></tr>
+</table>

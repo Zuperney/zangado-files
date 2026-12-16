@@ -1,0 +1,68 @@
+<h1>Configurações</h1>
+<p>Abra pelo botão de engrenagem, no alto à direita, e clique nele de novo para voltar. Tudo é salvo sozinho e continua valendo depois de <span class="ui">Novo evento</span>.</p>
+<figure><img src="img/configuracoes.png" alt="Tela de Configurações com os blocos de Collect, Media Desk, estado do evento e Monitor OSC"><figcaption>As Configurações, com o monitor desligado</figcaption></figure>
+<h2 id="diretorio-de-collect">Diretório de Collect</h2>
+<p>A pasta onde o app cria a pasta do evento, com uma subpasta por apresentador. Digite o caminho no campo ou clique em <span class="ui">Escolher…</span>.</p>
+<h2 id="media-desk">Media Desk</h2>
+<p>Atalho para a pasta compartilhada da equipe. O botão <span class="ui">Media Desk</span> só abre o Explorador. O app não lê nem escreve ali. Informe um caminho de rede (<code>\\servidor\media\entrada</code>) ou uma pasta comum, ou use <span class="ui">Escolher…</span>.</p>
+<h2 id="estados-do-caminho">Estado do caminho</h2>
+<p>Os dois campos acima mostram o resultado da conferência, feita quando o caminho muda ou quando você abre a tela.</p>
+<table>
+<tr><th>Mensagem</th><th>Significado e o que fazer</th></tr>
+<tr><td>Nenhum caminho definido</td><td>O campo está vazio.</td></tr>
+<tr><td>Conferindo…</td><td>Espere.</td></tr>
+<tr><td>Pasta encontrada e gravável</td><td>Tudo certo.</td></tr>
+<tr><td>Existe, mas não é gravável</td><td>No Collect, escolha outra pasta ou peça permissão de escrita.</td></tr>
+<tr><td>Não respondeu a tempo</td><td>Passou de 1,5 s. A rede caiu ou o servidor está desligado. A tela não trava.</td></tr>
+<tr><td>Caminho não encontrado</td><td>Corrija o caminho ou crie a pasta.</td></tr>
+</table>
+<p>Para conferir de novo, saia das Configurações e volte.</p>
+<h2 id="collect-de-novo">Ao rodar o Collect de novo</h2>
+<table>
+<tr><th>Opção</th><th>O que faz</th></tr>
+<tr><td><span class="ui">Copiar só o que mudou</span> (padrão)</td><td>Pula o que já está igual na pasta (mesmo tamanho e mesma data). Rápido.</td></tr>
+<tr><td><span class="ui">Refazer a estrutura inteira</span></td><td>Copia tudo de novo e move o que sobrou na pasta do evento para <code>_removidos</code>. Mais lento.</td></tr>
+</table>
+<div class="atencao"><p><span class="ui">Refazer a estrutura inteira</span> precisa dos originais: se o pen drive não estiver ligado, a cópia desses arquivos falha. Esse modo também move pastas e arquivos que você colocou à mão dentro da pasta do evento. Veja <a href="#/dados-e-pastas/removidos">a pasta _removidos</a>.</p></div>
+<h2 id="estrutura-de-saida">Estrutura de saída</h2>
+<p>Um desenho de como a pasta vai ficar, com o seu diretório e o nome do evento. Os apresentadores e arquivos que aparecem nele são exemplos fixos. O nome original do arquivo é mantido; o sufixo <code>_vN</code> só entra quando há dois arquivos com o mesmo nome. Sem diretório definido, o desenho usa <code>D:\Eventos</code> como exemplo.</p>
+<h2 id="estado-do-evento">Estado do evento</h2>
+<p>Mostra, só para leitura, o caminho do arquivo onde o evento é salvo. Se o app fechar, o evento volta como estava. Veja <a href="#/dados-e-pastas">Dados e pastas</a>.</p>
+<p><span class="ui">Apagar e começar novo evento</span> abre a mesma pergunta do botão <span class="ui">Novo evento</span>: <span class="ui">Cancelar</span> ou <span class="ui">Começar do zero</span>.</p>
+<h2 id="monitor-osc">Monitor OSC</h2>
+<p>Alimenta o monitor de slides e o painel do backstage com os dados do OSCPoint. Na aba do OSCPoint dentro do PowerPoint, o <b>Remote port</b> é a porta em que o Zangado escuta, e o <b>Local port</b> é a porta em que o Zangado fala.</p>
+<table>
+<tr><th>Campo</th><th>Padrão</th><th>O que é</th></tr>
+<tr><td><b>Escuto na porta</b></td><td>35550</td><td>Porta em que o Zangado recebe os dados do OSCPoint (o Remote port dele).</td></tr>
+<tr><td><b>Porta do painel</b></td><td>7070</td><td>Porta do painel que a TV ou o tablet abre no navegador, e dos comandos pela rede.</td></tr>
+<tr><td><b>PowerPoint em</b></td><td>127.0.0.1</td><td>Endereço do computador que roda o PowerPoint. 127.0.0.1 é este computador.</td></tr>
+<tr><td><b>Escutando na porta</b></td><td>35551</td><td>Porta em que o OSCPoint, no computador do PowerPoint, recebe comandos (o Local port dele). É o complemento do campo ao lado, "PowerPoint em".</td></tr>
+</table>
+<p>Os quatro campos ficam desativados com o monitor ligado. Para mudar: clique em <span class="ui">Desligar monitor</span>, altere e clique em <span class="ui">Ligar monitor</span>. Nos campos de porta use só números. Se você apagar tudo, o campo passa a mostrar 0: digite a porta de novo.</p>
+<h3 id="estado-do-monitor">Estado do monitor</h3>
+<figure><img src="img/configuracoes-monitor.png" alt="Bloco Monitor OSC ligado, mostrando o endereço do painel em verde"><figcaption>Monitor ligado e recebendo dados</figcaption></figure>
+<table>
+<tr><th>O que aparece</th><th>Significado e o que fazer</th></tr>
+<tr><td>Desligado</td><td>Clique em <span class="ui">Ligar monitor</span>.</td></tr>
+<tr><td>Endereço <code>http://…:7070</code> em verde</td><td>Ligado e recebendo. Abra esse endereço na TV do backstage.</td></tr>
+<tr><td>Endereço com um relógio, sem verde</td><td>Ligado, mas sem dados do OSCPoint.</td></tr>
+<tr><td>Recebendo dados do OSCPoint.</td><td>Tudo certo.</td></tr>
+<tr><td>Sem dados do OSCPoint ainda — confira as portas na faixa do PowerPoint.</td><td>Abra o PowerPoint, confira a aba OSCPoint e as portas.</td></tr>
+<tr><td>N painel(éis) aberto(s).</td><td>Quantas telas estão com o painel aberto agora.</td></tr>
+<tr><td>Porta UDP 35550: … ou Porta 7070: …</td><td>Não deu para abrir a porta, em geral porque outro programa já a usa. Feche o outro programa ou troque a porta.</td></tr>
+</table>
+<p>O monitor começa desligado toda vez que o app abre.</p>
+<h3 id="comandos-pela-rede">Aceitar comandos pela rede</h3>
+<p>Vem ligado. Permite que o Companion ou outro aparelho passe o palco, abra arquivos, rode o Collect e passe slides. Quem alcança o painel também alcança o controle: desligue em rede compartilhada.</p>
+<div class="atencao"><p>A mudança só vale quando o monitor é ligado. Se ele já está ligado, clique em <span class="ui">Desligar monitor</span> e depois em <span class="ui">Ligar monitor</span>.</p></div>
+<h3 id="companion">Companion (nomes dinâmicos nos botões)</h3>
+<p>Endereço do Bitfocus Companion, como <code>http://127.0.0.1:8000</code>. Vazio desliga. O app envia a lista de apresentadores para variáveis do Companion, que você cria uma vez lá. Funciona com o monitor ligado. Depois de mudar o endereço, desligue e ligue o monitor. Veja <a href="#/companion">Companion</a>.</p>
+<h3 id="botoes-do-monitor">Botões</h3>
+<table>
+<tr><th>Botão</th><th>O que faz</th></tr>
+<tr><td><span class="ui">Ligar monitor</span></td><td>Começa a escutar o OSCPoint e a servir o painel. Aviso: "Monitor no ar em … — abra esse endereço na TV do backstage."</td></tr>
+<tr><td><span class="ui">Desligar monitor</span></td><td>Para tudo, inclusive o painel e os comandos pela rede.</td></tr>
+<tr><td><span class="ui">Abrir painel</span></td><td>Abre o painel no navegador deste computador. Só aparece com o monitor ligado.</td></tr>
+<tr><td><span class="ui">Ver endereços OSC</span></td><td>Abre a lista de endereços OSC. Veja <a href="#/enderecos-osc">Endereços OSC</a>.</td></tr>
+</table>
+<div class="nota"><p>Se a tela não couber inteira, role para baixo para ver os botões do monitor.</p></div>

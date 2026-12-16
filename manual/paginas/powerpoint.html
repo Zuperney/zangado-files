@@ -1,0 +1,85 @@
+<h1>PowerPoint</h1>
+<p>Apresentações abrem no próprio PowerPoint, não no visor do Zangado. Com o suplemento gratuito <b>OSCPoint</b> e o monitor ligado, o app mostra o número do slide, avisa sobre vídeos e arquivo trocado, e passa os slides.</p>
+
+<h2 id="abrir">Abrir pelo app</h2>
+<ol>
+<li>Na <span class="ui">Operação</span>, selecione a pessoa.</li>
+<li>Clique no botão da apresentação. Aparece <code>Abrindo arquivo</code>.</li>
+<li>No PowerPoint, comece a apresentação (<kbd>F5</kbd> é o atalho do próprio PowerPoint).</li>
+</ol>
+<p>O clique abre o arquivo no programa que o Windows usa para aquele tipo, sem iniciar a apresentação. Se der errado, o aviso é <code>Não deu para abrir arquivo:</code> seguido do motivo. Também é possível iniciar a apresentação por <a href="#/api-http">comando remoto</a>.</p>
+<p>O app abre a <b>cópia do Collect</b>. Só quando ela não existe, abre o original.</p>
+<div class="dica"><p>Rode o <a href="#/collect">Collect Files</a> antes do evento. A cópia não depende do pen drive de origem e não vem marcada como arquivo da internet.</p></div>
+<div class="nota"><p>Ao abrir um PowerPoint, o app pausa por 5 minutos a criação de capas e o preparo de PDFs, para não competir com a apresentação.</p></div>
+
+<h2 id="oscpoint">Instalar o OSCPoint</h2>
+<ol>
+<li>Feche o PowerPoint.</li>
+<li>Rode o <code>setup.exe</code> do OSCPoint.</li>
+<li>Abra o PowerPoint e confira se apareceu a aba <b>OSCPoint</b>.</li>
+</ol>
+<p>Veja também <a href="#/instalacao">Instalação</a>. Sem o OSCPoint, o app abre os arquivos, mas não vê o slide nem passa slides do PowerPoint.</p>
+
+<h2 id="portas">Portas</h2>
+<p>As portas de fábrica do OSCPoint e do Zangado já combinam. Os campos ficam em <span class="ui">Configurações</span> (engrenagem), seção <span class="ui">Monitor OSC</span>.</p>
+<table>
+<tr><th>Campo no Zangado</th><th>De fábrica</th><th>Na aba OSCPoint do PowerPoint</th></tr>
+<tr><td><span class="ui">Escuto na porta</span></td><td><code>35550</code></td><td><code>Remote port</code> (para onde ele envia)</td></tr>
+<tr><td><span class="ui">Escutando na porta</span></td><td><code>35551</code></td><td><code>Local port</code> (onde ele escuta)</td></tr>
+<tr><td><span class="ui">PowerPoint em</span></td><td><code>127.0.0.1</code></td><td>Endereço do computador do PowerPoint</td></tr>
+<tr><td><span class="ui">Porta do painel</span></td><td><code>7070</code></td><td>Não se aplica: é a da <a href="#/monitor-e-painel">TV do backstage</a></td></tr>
+</table>
+<div class="atencao"><p>Apesar do nome, <span class="ui">Escutando na porta</span> é a porta em que o <b>OSCPoint</b> escuta. Não inverta os dois números. Os campos ficam bloqueados com o monitor ligado: desligue para mudar.</p></div>
+
+<h2 id="ligar-o-monitor">Ligar o monitor</h2>
+<ol>
+<li>No cartão <span class="ui">Monitor de slides</span>, clique em <span class="ui">Ligar monitor</span> (ou use o botão de mesmo nome em <span class="ui">Configurações</span>).</li>
+<li>Aparece <code>Monitor no ar em http://… — abra esse endereço na TV do backstage.</code></li>
+<li>Abra uma apresentação, inicie e passe um slide.</li>
+<li>Confira o selo <span class="ui">Apresentando</span> no cartão.</li>
+</ol>
+<p>O monitor começa desligado toda vez que o app abre. Se uma porta já estiver em uso, ele não liga e mostra <code>Porta UDP 35550: …</code> ou <code>Porta 7070: …</code>. Feche o outro programa que usa a porta, ou troque o número nos dois lados.</p>
+<div class="dica"><p>Ligue o monitor antes de iniciar a primeira apresentação. Isso ajuda o app a saber para onde mandar o <a href="#/passador-e-cue/destino">passador</a>.</p></div>
+
+<h2 id="modo-protegido">Modo de Exibição Protegido</h2>
+<p>Arquivo baixado da internet ou recebido por e-mail costuma abrir no <b>Modo de Exibição Protegido</b>. Nesse modo, o PowerPoint não informa nada ao OSCPoint: o app não vê o slide e não passa slides.</p>
+<p>O cartão mostra <span class="ui">Exibição protegida</span> e o texto <code>O PowerPoint não está expondo a apresentação — provavelmente Modo de Exibição Protegido. Clique em "Habilitar Edição" e reabra.</code></p>
+<ol>
+<li>No PowerPoint, clique em <b>Habilitar Edição</b>.</li>
+<li>Feche a apresentação.</li>
+<li>Rode o <span class="ui">Collect Files</span>, se ainda não rodou. Ele retira a marca de arquivo da internet das cópias que faz.</li>
+<li>Abra pelo botão do app.</li>
+</ol>
+<div class="nota"><p>O selo de exibição protegida também pode aparecer quando o PowerPoint está aberto sem nenhuma apresentação. Nesse caso, basta abrir o arquivo.</p></div>
+
+<h2 id="o-que-o-monitor-mostra">O que o monitor mostra</h2>
+<figure><img src="img/monitor.png" alt="Monitor de slides apresentando, com slide atual, total e barra de slides"><figcaption>Monitor recebendo os dados do PowerPoint.</figcaption></figure>
+<h3 id="selo">Selo do alto</h3>
+<table>
+<tr><th>Selo</th><th>Significado</th></tr>
+<tr><td><span class="ui">Apresentando</span></td><td>Apresentação rodando</td></tr>
+<tr><td><span class="ui">Pausado</span></td><td>Apresentação pausada</td></tr>
+<tr><td><span class="ui">PowerPoint aberto</span></td><td>Há comunicação, mas não há apresentação rodando</td></tr>
+<tr><td><span class="ui">Sem sinal · N s</span></td><td>Nada chega há mais de 16 segundos, ou nunca chegou</td></tr>
+<tr><td><span class="ui">Exibição protegida</span></td><td>Veja a seção acima</td></tr>
+<tr><td><span class="ui">Suplemento não carregou</span></td><td>O OSCPoint não está escutando</td></tr>
+</table>
+<p>Para <span class="ui">Suplemento não carregou</span>, feche todas as janelas do PowerPoint, confira no Gerenciador de Tarefas se não sobrou <code>POWERPNT</code> e abra de novo.</p>
+
+<h3 id="numeros">Números e barra</h3>
+<ul>
+<li><span class="ui">Slide atual</span>: só durante a apresentação; fora dela, um traço.</li>
+<li><span class="ui">Total</span>: slides visíveis.</li>
+<li><span class="ui">Próximo com vídeo</span>: o número do slide, com <code>é o próximo</code> ou <code>daqui a 3</code>; ou <code>nenhum até o fim</code>.</li>
+<li><span class="ui">Vídeo tocando · falta</span>: contagem regressiva do vídeo que está tocando.</li>
+<li>Barra: um segmento por slide, com o <span class="ui">atual</span> e os slides <span class="ui">com vídeo</span> destacados.</li>
+<li>Embaixo, o nome do arquivo aberto e, depois de 20 segundos parado, <code>no mesmo slide há 00:45</code>.</li>
+</ul>
+<p>Quando várias pessoas dividem o mesmo arquivo, aparecem também as cores de cada uma e o aviso de trecho: <code>trecho 5–12</code>, <code>ainda antes do trecho (começa no 5)</code> ou <code>passou do trecho de Nome — chame Nome</code>.</p>
+
+<h3 id="arquivo-trocado">Arquivo de outra pessoa</h3>
+<p>O app compara o arquivo aberto no PowerPoint com o de quem está <b>no palco</b>. Se forem diferentes, avisa <code>O PowerPoint está com o arquivo de Nome — no palco está Nome</code> ou <code>No PowerPoint está "arquivo", que não é de ninguém da lista</code>. Abra o arquivo certo, ou ponha a pessoa certa no palco.</p>
+<figure><img src="img/monitor-aviso.png" alt="Aviso de que o PowerPoint está com o arquivo de outra pessoa"><figcaption>O arquivo aberto não é o de quem está no palco.</figcaption></figure>
+
+<h3 id="preso">Monitor preso na apresentação anterior</h3>
+<p>Em <span class="ui">Configurações</span>, clique em <span class="ui">Ver endereços OSC</span>, abra a aba <span class="ui">Ao vivo</span> e clique em <span class="ui">Religar OSCPoint</span>. Se não resolver, feche e abra o PowerPoint. Veja <a href="#/enderecos-osc">Endereços OSC</a>.</p>

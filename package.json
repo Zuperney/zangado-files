@@ -11,7 +11,8 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit",
     "dist": "npm run build && electron-builder --win",
-    "test": "node --test \"testes/*.test.ts\""
+    "test": "node --test \"testes/*.test.ts\"",
+    "manual": "node scripts/manual.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

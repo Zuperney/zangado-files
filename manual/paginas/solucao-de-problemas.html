@@ -1,0 +1,101 @@
+<h1>Solução de problemas</h1>
+<p>Procure pela área e pelo sintoma. As mensagens entre aspas são as que o app mostra. Os avisos no rodapé somem sozinhos depois de alguns segundos.</p>
+
+<h2 id="instalacao-e-abertura">Instalação e abertura</h2>
+<table>
+<tr><th>Sintoma</th><th>Causa</th><th>Solução</th></tr>
+<tr><td>“O Windows protegeu o computador”</td><td>O programa não tem assinatura digital.</td><td>Se o arquivo é de origem confiável, <b>Mais informações</b> e <b>Executar assim mesmo</b>.</td></tr>
+<tr><td>Abrir de novo não cria outra janela</td><td>Só uma cópia do app roda por vez.</td><td>A janela já aberta vem para a frente.</td></tr>
+<tr><td>Antivírus reclama do PowerShell</td><td>Um ajudante lê as setas e PageUp/PageDown para o cue light.</td><td>Libere; sem ele a luz não acende.</td></tr>
+<tr><td>O app abriu vazio e havia um evento</td><td>O arquivo do evento está ilegível ou é de outra versão.</td><td>Feche o app e veja <a href="#/dados-e-pastas">Dados e pastas</a> antes de criar outro evento.</td></tr>
+</table>
+
+<h2 id="arquivos">Arquivos e montagem</h2>
+<table>
+<tr><th>Sintoma ou mensagem</th><th>Causa</th><th>Solução</th></tr>
+<tr><td>“Não deu para trazer o arquivo: …”</td><td>O arquivo não pôde ser lido (por exemplo, “É uma pasta, não um arquivo”).</td><td>Arraste o arquivo em si e confira se ele ainda existe.</td></tr>
+<tr><td>“Nenhum arquivo utilizável foi solto aqui.”</td><td>O que foi solto não é um arquivo válido.</td><td>Salve o anexo numa pasta e arraste de lá.</td></tr>
+<tr><td>“1 arquivo repetido não foi trazido.” / “N arquivos não foram trazidos.”</td><td>Você fechou a pergunta de repetido ou de versão.</td><td>Traga de novo e escolha.</td></tr>
+<tr><td>Selo “Nada liberado”</td><td>Há arquivo, mas nenhum está liberado para o palco (todos guardados).</td><td>Libere um arquivo na Montagem.</td></tr>
+<tr><td>Selo “Problema no arquivo”</td><td>O pré-voo achou mídia linkada, fonte faltando ou outro achado.</td><td>Abra a linha da pessoa e siga o detalhe. Veja <a href="#/situacao-e-avisos">Situação e avisos</a>.</td></tr>
+<tr><td>“Pré-voo não pôde ser feito”: “Formato antigo (.ppt) não pode ser analisado. Peça ao palestrante para salvar como .pptx.”</td><td>Formato antigo.</td><td>Peça em .pptx.</td></tr>
+<tr><td>“Não foi possível abrir o arquivo: …” ou “O arquivo não parece um .pptx válido …”</td><td>Arquivo estragado, com senha ou incompleto.</td><td>Peça outra cópia.</td></tr>
+<tr><td>“Uma mídia está linkada, não embutida”</td><td>O vídeo ficou no computador de quem montou.</td><td>Peça para reinserir por Inserir → Vídeo → Este dispositivo.</td></tr>
+<tr><td>“A fonte … não está instalada neste computador”</td><td>O texto pode mudar de lugar.</td><td>Instale a fonte ou peça o arquivo com fontes incorporadas. Volte para a janela do app para o aviso sumir.</td></tr>
+<tr><td>Selo “Conflito”: “Começa N min antes de … terminar”</td><td>Horários sobrepostos.</td><td>É só aviso; ajuste se for engano.</td></tr>
+</table>
+
+<h2 id="collect">Collect e pastas</h2>
+<table>
+<tr><th>Mensagem ou sintoma</th><th>Causa</th><th>Solução</th></tr>
+<tr><td>Botão <span class="ui">Collect Files</span> desativado</td><td>Evento sem apresentadores, sem nome, sem diretório de collect, copiando, ou nada pendente.</td><td>Passe o mouse no botão: ele diz o que falta.</td></tr>
+<tr><td>“Dê um nome ao evento antes de coletar — é ele que nomeia a pasta.”</td><td>Evento sem nome.</td><td>Preencha o campo <span class="ui">Evento</span> no alto.</td></tr>
+<tr><td>“Defina o diretório de collect em Configurações.”</td><td>Pasta de destino não escolhida.</td><td>Escolha nas Configurações.</td></tr>
+<tr><td>“Não foi possível criar a pasta do evento: …”</td><td>Destino sem permissão, fora do ar ou sem espaço.</td><td>Confira a pasta e escolha outra se preciso.</td></tr>
+<tr><td>“Arquivo em uso — feche o PowerPoint (ou quem estiver com ele aberto) e rode de novo”</td><td>A cópia está aberta.</td><td>Feche e rode o Collect.</td></tr>
+<tr><td>“A origem sumiu: …”</td><td>Pen drive removido ou arquivo movido.</td><td>Reconecte ou traga o arquivo de novo.</td></tr>
+<tr><td>“Sem espaço em disco no destino”</td><td>Disco cheio.</td><td>Libere espaço.</td></tr>
+<tr><td>“Sem permissão de escrita no destino”</td><td>Pasta protegida.</td><td>Escolha outra pasta.</td></tr>
+<tr><td>“A pasta do evento ainda não foi criada — rode o Collect primeiro”</td><td>Você tentou abrir a pasta antes de copiar.</td><td>Rode o Collect.</td></tr>
+<tr><td>“Diretório de collect não definido”</td><td>Mesma causa.</td><td>Escolha a pasta.</td></tr>
+<tr><td>Nas Configurações: “Caminho não encontrado”, “Não respondeu a tempo” ou “Existe, mas não é gravável”</td><td>Pasta errada, rede fora ou sem permissão.</td><td>Corrija o caminho ou a permissão.</td></tr>
+<tr><td>“Media Desk não encontrado”</td><td>A pasta mudou ou a rede caiu.</td><td><span class="ui">Tentar de novo</span> ou <span class="ui">Abrir configurações</span>. Se continuar: “Continua sem resposta. Confira a rede ou ajuste o caminho.”</td></tr>
+<tr><td>“Defina o caminho do Media Desk primeiro.”</td><td>Media Desk vazio.</td><td>Preencha nas Configurações.</td></tr>
+</table>
+
+<h2 id="telao">Telão, PDF e imagens</h2>
+<table>
+<tr><th>Sintoma ou mensagem</th><th>Causa</th><th>Solução</th></tr>
+<tr><td>“Só há uma tela conectada. O slide aparece aqui quando houver uma segunda tela para o público.”</td><td>Sem segunda tela.</td><td>Ligue a tela e escolha <b>Estender</b> (<kbd>Windows</kbd> + <kbd>P</kbd>).</td></tr>
+<tr><td>“… aberto — só existe um monitor, então a janela não foi para tela cheia.”</td><td>Mesma causa.</td><td>Estenda a tela e abra o arquivo de novo.</td></tr>
+<tr><td>“Não foi possível ver a segunda tela agora. Tentando de novo.”</td><td>Falha momentânea ao capturar a tela.</td><td>Aguarde; confira o cabo se persistir.</td></tr>
+<tr><td>“Nada em apresentação.”</td><td>PowerPoint aberto, mas fora do modo de apresentação.</td><td>Inicie a apresentação.</td></tr>
+<tr><td>“Não consegui abrir este PDF: ele tem senha.”</td><td>PDF protegido.</td><td>Peça sem senha.</td></tr>
+<tr><td>“Não consegui abrir este PDF.”</td><td>Arquivo estragado, vazio ou removido.</td><td>Peça outra cópia.</td></tr>
+<tr><td>“O PDF demorou demais para abrir. Tento de novo na próxima vez que o evento abrir.”</td><td>PDF muito pesado ou disco lento.</td><td>Rode o Collect e reabra o app.</td></tr>
+<tr><td>“Confira a página N: uma imagem não abriu” ou “A página N não abriu”</td><td>Defeito dentro do PDF.</td><td>Veja a página antes de apresentar.</td></tr>
+<tr><td>“Não deu para abrir …”</td><td>Sem programa para o tipo de arquivo, ou arquivo ausente.</td><td>Instale o programa ou traga o arquivo de novo.</td></tr>
+</table>
+
+<h2 id="powerpoint-e-monitor">PowerPoint e monitor</h2>
+<table>
+<tr><th>Sintoma ou mensagem</th><th>Causa</th><th>Solução</th></tr>
+<tr><td>“Porta 7070: …” ou “Porta UDP 35550: …” ao ligar</td><td>Outro programa usa a porta.</td><td>Feche o outro programa ou troque a porta.</td></tr>
+<tr><td>“Não foi possível ligar o monitor.”</td><td>Falha ao abrir as portas.</td><td>Feche outros programas de show e tente de novo.</td></tr>
+<tr><td>“Sem sinal” ou “Sem dados do OSCPoint ainda — confira as portas na faixa do PowerPoint.”</td><td>Portas erradas, PowerPoint fechado, sem OSCPoint ou firewall.</td><td>Veja <a href="#/monitor-e-painel/monitor-mudo">Monitor mudo</a>.</td></tr>
+<tr><td>“Suplemento não carregou” / “O OSCPoint não está escutando. …”</td><td>O OSCPoint não subiu, muitas vezes por sobrar um PowerPoint aberto.</td><td>Feche tudo, encerre <code>POWERPNT</code> no Gerenciador de Tarefas e abra de novo.</td></tr>
+<tr><td>“Exibição protegida” / “O PowerPoint não está expondo a apresentação …”</td><td>Modo de Exibição Protegido; o mesmo aviso pode aparecer com o PowerPoint aberto sem nenhum arquivo.</td><td><span class="ui">Habilitar Edição</span> e reabra, ou abra um arquivo. Prefira abrir pelo Zangado depois do Collect.</td></tr>
+<tr><td>“O PowerPoint está com o arquivo de … — no palco está …”</td><td>Palco não foi passado ou abriram outro arquivo.</td><td>Passe o palco ou abra o certo.</td></tr>
+<tr><td>“No PowerPoint está "…", que não é de ninguém da lista”</td><td>Arquivo de fora do evento ou não liberado.</td><td>Abra o arquivo pelo Zangado ou libere-o.</td></tr>
+<tr><td>Monitor preso na apresentação anterior</td><td>O suplemento não percebeu a troca.</td><td><span class="ui">Ver endereços OSC</span>, <span class="ui">Ao vivo</span>, <span class="ui">Religar OSCPoint</span>.</td></tr>
+<tr><td>“Próximo com vídeo” sempre “—”</td><td>Arquivo sem vídeo, fora da apresentação ou sem pré-voo (.ppt antigo).</td><td>Use .pptx.</td></tr>
+</table>
+
+<h2 id="passador-e-teclado">Passador e cue light</h2>
+<table>
+<tr><th>Sintoma ou mensagem</th><th>Causa</th><th>Solução</th></tr>
+<tr><td>“Sem leitura do teclado: a luz não acende.”</td><td>O ajudante que lê o teclado não está rodando.</td><td>Feche e abra o app; veja o antivírus.</td></tr>
+<tr><td>A luz acende mas o slide não muda</td><td>Monitor desligado, PowerPoint fora da apresentação ou o telão está com outro arquivo.</td><td>Ligue o monitor e inicie a apresentação.</td></tr>
+<tr><td>A luz acende quando você usa as setas</td><td>O app não distingue passador de teclado.</td><td>Comportamento normal.</td></tr>
+<tr><td>As setas não passam o slide dentro do app</td><td>O cursor está num campo de texto, está aberta a caixa <span class="ui">Reiniciar o evento?</span> ou <span class="ui">É uma nova versão ou outro arquivo?</span>, ou o foco está na lista (só <kbd>↑</kbd> e <kbd>↓</kbd>, sem nada no visor).</td><td>Clique fora do campo ou responda a pergunta.</td></tr>
+</table>
+
+<h2 id="rede-tv-e-controle">TV, rede e controle remoto</h2>
+<table>
+<tr><th>Sintoma ou mensagem</th><th>Causa</th><th>Solução</th></tr>
+<tr><td>A TV não abre o endereço</td><td>Redes diferentes, firewall, IP errado ou monitor desligado.</td><td>Veja <a href="#/monitor-e-painel/rede-e-firewall">Rede e firewall</a>.</td></tr>
+<tr><td>“ZANGADO OFFLINE” na TV</td><td>Perdeu o contato com o app.</td><td>Abra o app e ligue o monitor; a TV reconecta sozinha.</td></tr>
+<tr><td>“Controle remoto desligado nas configurações”</td><td>Opção desmarcada quando o monitor foi ligado.</td><td>Marque a opção e desligue e ligue o monitor.</td></tr>
+<tr><td>Desmarquei o controle e os comandos continuam</td><td>A mudança só vale ao religar.</td><td>Desligue e ligue o monitor.</td></tr>
+<tr><td>“Não existe apresentador no cue N.”</td><td>Número fora da lista.</td><td>Corrija o botão.</td></tr>
+<tr><td>“… não tem arquivo liberado.”</td><td>Nada liberado para essa pessoa.</td><td>Libere na Montagem.</td></tr>
+<tr><td>Comando responde ok e nada acontece</td><td>A resposta só confirma a chegada.</td><td>Veja <a href="#/api-http/respostas-e-erros">Respostas e erros</a>.</td></tr>
+<tr><td>Companion sem nomes</td><td>Variáveis não criadas ou endereço errado.</td><td>Veja <a href="#/companion/variaveis">Criar as variáveis</a>.</td></tr>
+</table>
+
+<h2 id="quando-nada-resolver">Se nada resolver no meio do evento</h2>
+<ol>
+<li>Abra o arquivo direto da pasta do Collect, pelo Explorador do Windows.</li>
+<li>Passe os slides pelo próprio PowerPoint.</li>
+<li>Depois, feche e abra o Zangado: o evento é salvo automaticamente. Ligue o monitor de novo.</li>
+</ol>

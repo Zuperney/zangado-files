@@ -1,0 +1,109 @@
+<h1>Situação e avisos</h1>
+<p>A coluna <span class="ui">Situação</span> responde a uma pergunta: esta pessoa está pronta para o palco? Aqui estão todos os selos, o que cada achado da análise significa e o que fazer.</p>
+<figure><img src="img/montagem.png" alt="Montagem com selos de situação, proporção 4:3 e conflito"><figcaption>Os selos Falta copiar, 4:3 e Conflito.</figcaption></figure>
+
+<h2 id="situacoes">Os selos de situação</h2>
+<p>Cada apresentador mostra <b>uma só</b> situação: a primeira desta tabela que se aplicar.</p>
+<table>
+<tr><th>Prioridade</th><th>Selo</th><th>Quando aparece</th><th>O que fazer</th></tr>
+<tr><td>1</td><td><span class="ui">Sem arquivo</span></td><td>Não há nenhum arquivo</td><td>Traga o arquivo da pessoa</td></tr>
+<tr><td>2</td><td><span class="ui">Nada liberado</span></td><td>Há arquivos, todos guardados</td><td>Marque o que vai para o palco</td></tr>
+<tr><td>3</td><td><span class="ui">Problema no arquivo</span></td><td>Um arquivo liberado tem achado grave ou de atenção (proporção não conta)</td><td>Leia o motivo e veja <a href="#/situacao-e-avisos/achados">os achados</a></td></tr>
+<tr><td>4</td><td><span class="ui">Falta copiar</span></td><td>Um arquivo liberado ainda não está na pasta do evento</td><td>Rode o <a href="#/collect">Collect Files</a></td></tr>
+<tr><td>5</td><td><span class="ui">Pronto</span></td><td>Nada acima</td><td>—</td></tr>
+</table>
+<ul>
+<li>Só os arquivos <b>liberados</b> contam para os selos 3 e 4.</li>
+<li>Embaixo de <span class="ui">Problema no arquivo</span> aparece o achado mais grave do primeiro arquivo com problema. Um <code>(+1)</code> quer dizer que há mais um <b>arquivo</b> com problema.</li>
+<li>Enquanto a análise não termina, o app não acusa problema. Espere um pouco depois de trazer arquivos grandes.</li>
+<li><span class="ui">Pronto</span> com o botão Collect ainda contando arquivos quer dizer que faltam copiar versões guardadas.</li>
+</ul>
+
+<h3 id="faixa-resumo">A faixa de resumo</h3>
+<p>No alto da Montagem, uma faixa conta quantos apresentadores há em cada situação: <span class="ui">Problema</span>, <span class="ui">Nada liberado</span>, <span class="ui">Sem arquivo</span>, <span class="ui">Falta copiar</span> e <span class="ui">Pronto</span>. As contagens zeradas não aparecem. Com todos prontos, mostra <span class="ui">Tudo pronto</span> — que não considera conflito de horário nem proporção.</p>
+
+<h3 id="outros-sinais">Outros sinais na linha</h3>
+<ul>
+<li>Barra lateral âmbar: a pessoa está no palco (tem prioridade sobre o vermelho).</li>
+<li>Barra lateral vermelha: problema no arquivo.</li>
+<li>Ícone de alerta no arquivo: há achado grave ou de atenção nele, mesmo que guardado.</li>
+<li>Na Operação, os mesmos selos aparecem na lista, e o motivo vem junto aos arquivos da pessoa selecionada. Veja <a href="#/operacao">Operação</a>.</li>
+</ul>
+
+<h2 id="conflito">Conflito de horário</h2>
+<p>O selo <span class="ui">Conflito</span> aparece em quem começa <b>antes</b> de alguém anterior terminar, inclusive no mesmo horário. O texto diz: "Começa N min antes de (nome) terminar". Uma fala longa é apontada contra todos os que começam durante ela.</p>
+<p>É só um aviso: nada é bloqueado. Para resolver, ajuste o <span class="ui">Início</span> de quem conflita ou o tempo de <span class="ui">Palco</span> de quem vem antes. Se a sobreposição for de propósito (um intervalo ou uma atividade paralela), pode ignorar.</p>
+
+<h2 id="proporcao">Proporção</h2>
+<p>Quando um arquivo liberado não é 16:9, um selo neutro com a proporção (<code>4:3</code>, <code>16:10</code>, <code>1:1</code> ou outra, como <code>1.41:1</code>) aparece ao lado da situação. Ele não muda a situação: o arquivo funciona, mas pode sobrar faixa preta na tela.</p>
+<table>
+<tr><th>Achado</th><th>O que fazer</th></tr>
+<tr><td><span class="ui">Deck em 4:3</span> ou <span class="ui">PDF em 4:3</span></td><td>Numa tela 16:9 sobra tarja preta dos dois lados. Se der tempo, peça a versão em 16:9; se não, avise a pessoa. Não redimensione sem ela ver: o layout muda</td></tr>
+<tr><td><span class="ui">Proporção fora do comum (X)</span></td><td>Teste no telão do evento antes da fala</td></tr>
+</table>
+
+<h2 id="achados">Análise do arquivo</h2>
+<p>O app abre cada <code>.pptx</code>, <code>.pptm</code>, <code>.ppsx</code> e PDF e mostra o resultado sob o arquivo, na linha aberta. Os achados vêm do mais grave ao menos grave.</p>
+
+<h3 id="resumo-do-arquivo">Os dados do resumo</h3>
+<ul>
+<li>Apresentação: quantidade de slides visíveis, ocultos, proporção, se há vídeo e o tamanho das mídias.</li>
+<li>PDF: páginas, proporção e data de criação.</li>
+</ul>
+
+<h3 id="midia-linkada">Mídia linkada (grave)</h3>
+<p><span class="ui">Uma mídia está linkada, não embutida</span> ou <span class="ui">N mídias estão linkadas, não embutidas</span>. O vídeo, áudio ou imagem não está dentro do arquivo: ficou no computador de quem montou. No palco, vira um retângulo vazio. O aviso lista o slide e o arquivo (até quatro).</p>
+<ol>
+<li>Peça para a pessoa reinserir a mídia no PowerPoint por <span class="ui">Inserir → Vídeo → Este dispositivo</span> (ou o equivalente para áudio e imagem).</li>
+<li>Peça que salve e envie de novo.</li>
+<li>Traga o arquivo novo, com outro nome, e confirme como <a href="#/arquivos-e-versoes/nova-versao">nova versão</a>.</li>
+</ol>
+
+<h3 id="slides-ocultos">Slides ocultos (informação)</h3>
+<p><span class="ui">1 slide oculto</span> ou <span class="ui">N slides ocultos</span>. Eles não entram na apresentação, e o total no palco será menor. Confirme com a pessoa se é de propósito.</p>
+
+<h3 id="video">Vídeo (informação)</h3>
+<p><span class="ui">Vídeo em 1 slide</span> ou <span class="ui">Vídeo em N slides</span>, com os números. Prepare o áudio e teste o vídeo antes.</p>
+
+<h3 id="analise-falhou">Quando a análise não pode ser feita</h3>
+<p>Aparece <span class="ui">Pré-voo não pôde ser feito</span> com o motivo. "Pré-voo" é o nome que o app dá à análise.</p>
+<table>
+<tr><th>Motivo</th><th>O que fazer</th></tr>
+<tr><td>Formato antigo (.ppt)</td><td>Peça para salvar como <code>.pptx</code></td></tr>
+<tr><td>"O pré-voo só analisa apresentações do PowerPoint (.pptx)."</td><td>Arquivo key ou odp: abra e confira manualmente</td></tr>
+<tr><td>"Não foi possível abrir o arquivo: …" ou "Falha ao analisar: …"</td><td>Confira se o original ainda está no lugar e abre; peça reenvio</td></tr>
+<tr><td>"O arquivo não parece um .pptx válido…"</td><td>Arquivo corrompido ou renomeado: peça reenvio</td></tr>
+<tr><td>"Não consegui abrir este PDF: ele tem senha."</td><td>Peça uma cópia sem senha</td></tr>
+<tr><td>"Não consegui abrir este PDF."</td><td>Arquivo danificado: peça reenvio</td></tr>
+<tr><td>"O PDF demorou demais para abrir. Tento de novo na próxima vez que o evento abrir."</td><td>Feche o que estiver pesando no computador e reabra o app</td></tr>
+</table>
+<div class="perigo"><p>Uma falha na análise <b>não</b> muda a situação: um PDF com senha ou um arquivo danificado pode aparecer como <span class="ui">Pronto</span>. Abra a linha e procure por <span class="ui">Pré-voo não pôde ser feito</span>, ou abra cada arquivo para testar.</p></div>
+<div class="atencao"><p>PDFs são lidos de novo quando o app abre. Apresentações são analisadas quando entram. Se você trouxer de novo uma apresentação do mesmo lugar e com o mesmo nome, o resultado mostrado pode ser o da versão anterior; dê um nome diferente ao arquivo novo para garantir uma análise nova.</p></div>
+
+<h2 id="fontes">Fontes</h2>
+<p>O app compara as fontes que a apresentação pede com as instaladas <b>neste computador</b>. Fontes incorporadas no arquivo não geram aviso. Se faltar uma fonte, o PowerPoint usa outra, o texto reflui e o layout sai do lugar.</p>
+<table>
+<tr><th>Aviso</th><th>O que fazer</th></tr>
+<tr><td><span class="ui">A fonte X não está instalada neste computador</span> ou <span class="ui">N fontes não estão instaladas neste computador</span> (atenção)</td><td>Instale a fonte ou peça o arquivo com as fontes incorporadas</td></tr>
+<tr><td><span class="ui">A fonte X pode não existir neste computador</span> ou <span class="ui">N fontes podem não existir neste computador</span></td><td>O app não conseguiu ler as fontes instaladas: confira abrindo o arquivo</td></tr>
+<tr><td><span class="ui">A fonte X é da Microsoft e ainda não está neste computador</span> ou <span class="ui">N fontes da Microsoft ainda não estão neste computador</span> (informação)</td><td>Com internet, abra o deck uma vez antes do evento: o PowerPoint costuma baixar sozinho</td></tr>
+</table>
+<p>Depois de instalar uma fonte, basta voltar para a janela do app: o aviso se atualiza.</p>
+
+<h3 id="recado">Copiar recado para o cliente</h3>
+<ol>
+<li>Abra a linha e clique em <span class="ui">Copiar recado para o cliente</span>. O botão só aparece quando o app tem certeza de que falta uma fonte que não é da Microsoft.</li>
+<li>Aparece "Recado copiado. É só colar na conversa com o cliente.". Se falhar: "Não foi possível copiar.".</li>
+<li>Cole no e-mail ou no aplicativo de mensagens. O texto lista as fontes e explica como enviar os arquivos .ttf ou .otf, ou incorporar as fontes no PowerPoint.</li>
+</ol>
+
+<h2 id="preparo-pdf">Preparo do PDF para o telão</h2>
+<p>Sob um PDF liberado, o app mostra como está o preparo das páginas para o <a href="#/telao">telão</a>.</p>
+<table>
+<tr><th>Texto</th><th>Significado</th></tr>
+<tr><td><span class="ui">Preparando X de Y</span></td><td>Em andamento</td></tr>
+<tr><td><span class="ui">Pronto para o telão</span></td><td>Todas as páginas prontas</td></tr>
+<tr><td><span class="ui">Confira a página N: uma imagem não abriu</span></td><td>Abra essa página antes da fala; se faltar conteúdo, peça um PDF novo</td></tr>
+<tr><td><span class="ui">A página N não abriu</span></td><td>O mesmo: confira e, se preciso, peça outro PDF</td></tr>
+<tr><td><span class="ui">e mais K</span></td><td>Outras páginas também têm aviso</td></tr>
+</table>

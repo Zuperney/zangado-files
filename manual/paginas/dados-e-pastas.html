@@ -1,0 +1,71 @@
+<h1>Dados e pastas</h1>
+<p>O Zangado guarda o evento num arquivo do seu usuário do Windows e as cópias dos arquivos na pasta que você escolheu para o Collect. Os originais ficam onde estavam.</p>
+<h2 id="pasta-do-app">A pasta do app</h2>
+<p>Para abrir, aperte <kbd>Windows</kbd> + <kbd>R</kbd>, digite <code>%APPDATA%\zangado-files</code> e aperte <kbd>Enter</kbd>.</p>
+<table>
+<tr><th>Item</th><th>O que é</th><th>Pode apagar?</th></tr>
+<tr><td><code>evento-atual.json</code></td><td>O evento e as configurações.</td><td>Não. Sem ele o app abre vazio.</td></tr>
+<tr><td><code>evento-atual.json.tmp</code></td><td>Existe só durante um salvamento.</td><td>Deixe como está.</td></tr>
+<tr><td><code>paginas</code></td><td>Páginas dos PDFs preparadas para o telão trocar rápido.</td><td>Sim, com o app fechado. São refeitas.</td></tr>
+<tr><td><code>miniaturas</code></td><td>Capas dos arquivos.</td><td>Sim, com o app fechado. A capa de um arquivo que sumiu não pode ser refeita.</td></tr>
+<tr><td><code>evento-antes-do-teste-….json</code></td><td>Cópia guardada pelo atalho do projeto de teste.</td><td>Sim, se não precisar mais.</td></tr>
+</table>
+<p>Há também pastas internas do programa. Não mexa nelas.</p>
+<h2 id="o-que-e-salvo">O que o evento salvo contém</h2>
+<ul>
+<li>Nome do evento e configurações.</li>
+<li>Apresentadores, horários, durações e tempo já usado.</li>
+<li>Quem está no palco e desde quando.</li>
+<li>De cada arquivo: o caminho de origem, o nome, se está liberado e se já foi coletado.</li>
+<li>O resultado da conferência dos arquivos (slides, proporção, avisos).</li>
+</ul>
+<p>O conteúdo dos arquivos não fica dentro dele. Também não são salvos: o monitor ligado, a pessoa selecionada na lista, o que está no telão e o Desfazer.</p>
+<p>O salvamento é automático, cerca de 1 segundo depois da mudança. O arquivo anterior só é substituído quando o novo está completo.</p>
+<div class="atencao"><p>Se o app abrir vazio sem você ter pedido um evento novo, o arquivo pode estar ilegível. Não digite nada: feche o app e copie <code>evento-atual.json</code> para outro lugar antes de continuar.</p></div>
+<h2 id="cache-de-paginas">Cache de páginas</h2>
+<p>O app prepara com antecedência as páginas dos PDFs liberados. O andamento aparece no arquivo, como "Pronto para o telão". Quando o cache passa de 2 GB, o app apaga os preparos mais antigos que não são do evento atual.</p>
+<h2 id="pasta-do-collect">A pasta do Collect</h2>
+<pre><code>Diretório de collect\
+└─ Nome do evento\
+   ├─ Ana Beatriz\
+   │  ├─ abertura.pptx
+   │  └─ abertura_v1.pptx
+   ├─ Apresentador 02\
+   │  └─ cases.pdf
+   └─ _removidos\
+      └─ 2026-12-16T18-30-00\</code></pre>
+<ul>
+<li>Uma subpasta por apresentador, criada quando ele tem arquivo. Sem nome, ela vira <code>Apresentador 01</code>, <code>Apresentador 02</code> e assim por diante, pela posição na lista.</li>
+<li>Entram todos os arquivos, liberados e guardados.</li>
+<li>Caracteres que o Windows não aceita em nome de pasta viram <code>-</code>, e nomes muito longos são cortados em 120 caracteres.</li>
+<li>Dois apresentadores com o mesmo nome usam a mesma pasta. Dê nomes diferentes, para um arquivo não sobrescrever o outro.</li>
+<li>A cópia mantém a data do original e perde a marca de "baixado da internet", que faria o PowerPoint abrir em Modo de Exibição Protegido.</li>
+</ul>
+<p>Ao abrir o app, ele confere a pasta. O que sumiu ou mudou volta a aparecer como "Falta copiar".</p>
+<div class="atencao"><p>Se você renomear um apresentador depois do Collect, o app só percebe que falta copiar para a pasta nova quando for reaberto. Feche, abra e rode o <span class="ui">Collect Files</span>.</p></div>
+<h2 id="removidos">A pasta _removidos</h2>
+<p>Só é usada com <span class="ui">Refazer a estrutura inteira</span>. Em vez de apagar, o app move para <code>_removidos</code>, numa subpasta com data e hora no horário universal (UTC):</p>
+<ul>
+<li>pastas dentro da pasta do evento que não são de nenhum apresentador atual, como a de quem foi removido ou renomeado;</li>
+<li>arquivos dentro das pastas dos apresentadores que não estão na lista.</li>
+</ul>
+<p>Para recuperar, copie o arquivo de volta de onde ele está em <code>_removidos</code>.</p>
+<div class="atencao"><p>Se você mudar apenas maiúsculas ou minúsculas do nome de alguém (de "ana" para "Ana"), este modo move a pasta inteira dessa pessoa para <code>_removidos</code>, mesmo com os arquivos recém-copiados. Antes de rodar o Collect, renomeie também a pasta no Windows. Se já aconteceu, feche o app, abra de novo e rode o Collect outra vez.</p></div>
+<h2 id="backup">Fazer backup</h2>
+<ol>
+<li>Rode o <span class="ui">Collect Files</span> e espere concluir.</li>
+<li>Feche o app.</li>
+<li>Copie <code>%APPDATA%\zangado-files\evento-atual.json</code>.</li>
+<li>Copie a pasta do evento, que está dentro do diretório de collect.</li>
+</ol>
+<p>Para voltar a um evento guardado, feche o app e coloque a cópia no lugar, com o nome <code>evento-atual.json</code>. O app trabalha com um evento por vez: guarde o atual antes de substituir.</p>
+<h2 id="levar-um-evento">Levar um evento para outro computador</h2>
+<ol>
+<li>No computador de origem, faça o backup acima.</li>
+<li>No novo, instale o app e deixe-o fechado.</li>
+<li>Copie a pasta do evento para um diretório, de preferência no mesmo caminho do computador de origem. Use a cópia do Windows, que mantém as datas.</li>
+<li>Coloque o <code>evento-atual.json</code> em <code>%APPDATA%\zangado-files</code> (crie a pasta se ela não existir).</li>
+<li>Abra o app. Se o caminho mudou, ajuste o <b>Diretório de Collect</b> nas Configurações para a pasta que contém a pasta do evento, feche e abra o app.</li>
+<li>Confira a Montagem e abra alguns arquivos.</li>
+</ol>
+<div class="atencao"><p>No computador novo os originais não existem. Mantenha <span class="ui">Copiar só o que mudou</span> e não mude o nome do evento nem os nomes dos apresentadores, porque eles formam o caminho das cópias. Confira também as fontes: o computador novo pode não ter as mesmas.</p></div>

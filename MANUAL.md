@@ -1,5 +1,7 @@
 # Manual do Zangado Files
 
+> **Manual completo, com telas e busca:** abra [manual/index.html](manual/index.html) no navegador.
+
 ## A ideia
 
 **Montagem** é antes: trazer os arquivos, acertar nomes e horários, liberar o que vai para o telão.

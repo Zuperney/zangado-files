@@ -1,0 +1,86 @@
+<h1>A tela de Operação</h1>
+<p>A <span class="ui">Operação</span> é a tela do dia do evento: você acompanha quem está no palco, o tempo, os slides e abre os arquivos. Para chegar nela, clique em <span class="ui">Operação</span> no alto da janela. Os botões <span class="ui">Montagem</span> e <span class="ui">Operação</span> aparecem assim que o evento tem pelo menos um apresentador. O app sempre abre na <span class="ui">Montagem</span>.</p>
+
+<figure><img src="img/operacao.png" alt="Tela de Operação com linha do tempo, lista de apresentadores, slide atual, monitor de slides, cronômetro e arquivos"><figcaption>A Operação com o relógio andando e o monitor desligado.</figcaption></figure>
+
+<h2 id="selecao-e-palco">Selecionar não é pôr no palco</h2>
+<p>Esta é a ideia mais importante da tela. São duas coisas separadas:</p>
+<table>
+<tr><th></th><th>Selecionado</th><th>No palco</th></tr>
+<tr><td>Como se faz</td><td>Clicando na pessoa na lista da esquerda</td><td>Com <span class="ui">Começar</span>, <span class="ui">Pôr no palco</span>, <span class="ui">Chamar</span> ou um comando remoto</td></tr>
+<tr><td>O que muda</td><td>O cronômetro, os arquivos e as informações mostram essa pessoa</td><td>O relógio conta o tempo dela, e o monitor de slides e a TV do backstage passam a segui-la</td></tr>
+<tr><td>Como reconhecer</td><td>Linha destacada na lista</td><td>Ponto ao lado do nome, na lista e no cartão do cronômetro</td></tr>
+</table>
+<p>Você pode olhar os arquivos de qualquer pessoa sem interromper o relógio de quem está falando. Quando a selecionada não está no palco, o cartão de arquivos avisa: <span class="ui">· não está no palco</span>.</p>
+<p>Sem nenhum clique, os cartões mostram quem está no palco. Sempre que o palco muda, ou o relógio dispara, a seleção é desfeita e os cartões voltam a segui-lo.</p>
+<figure><img src="img/operacao-selecionado.png" alt="Uma pessoa selecionada que não está no palco, com o aviso no cartão de arquivos"><figcaption>Marina selecionada enquanto outra pessoa está no palco.</figcaption></figure>
+<div class="atencao"><p>Os botões de arquivo abrem o arquivo da pessoa <b>selecionada</b>, mesmo que ela não esteja no palco. Leia o título <span class="ui">Arquivos de …</span> antes de clicar.</p></div>
+
+<h2 id="linha-do-tempo">Linha do tempo</h2>
+<p>A faixa do alto mostra o dia inteiro. O título traz o horário de início do primeiro e o fim do último, por exemplo <span class="ui">Linha do tempo · 14:00 → 17:15</span>.</p>
+<ul>
+<li>Cada bloco é uma apresentação, com o nome, o horário de início e a duração em minutos. A largura acompanha a duração.</li>
+<li>Os espaços entre blocos são os intervalos da programação. Com 60 minutos ou mais, o espaço mostra <span class="ui">INTERVALO · início → fim</span>.</li>
+<li>O bloco de quem está no palco fica destacado, e os anteriores ficam marcados como já passados.</li>
+<li>Os blocos seguintes mudam de aparência quando há problema no arquivo ou conflito de horário.</li>
+</ul>
+<p>A linha do tempo é só para consulta: clicar nela não faz nada.</p>
+
+<h2 id="botoes-do-evento">Iniciar evento e Reiniciar</h2>
+<p>Os dois botões ficam à direita da linha do tempo. <span class="ui">Iniciar evento</span> liga o relógio de quem está no palco. <span class="ui">Reiniciar</span> zera os tempos, depois de pedir confirmação. Veja os detalhes em <a href="#/palco-e-cronometro/iniciar-e-reiniciar">Iniciar e Reiniciar</a>.</p>
+
+<h2 id="lista">Lista de apresentadores</h2>
+<p>À esquerda, sob o título <span class="ui">Apresentadores · N</span>, onde N é o total. Cada linha mostra:</p>
+<ul>
+<li>o número de ordem (o cue), como <code>01</code>;</li>
+<li>o ponto de quem está no palco;</li>
+<li>o nome, ou <span class="ui">Sem nome</span>;</li>
+<li>uma marca como <code>1/3</code>, quando a pessoa divide o mesmo arquivo com outras. Passe o mouse para ver com quem e quais slides são dela;</li>
+<li>os selos de <a href="#/situacao-e-avisos">situação</a> (tudo que não for <span class="ui">Pronto</span>), a proporção quando não é 16:9 e <span class="ui">Conflito</span> de horário;</li>
+<li>à direita, o tempo: a duração prevista (<code>15 min</code>) para quem ainda não teve o relógio ligado, o que resta para quem já teve, ou o excesso com <code>+</code>.</li>
+</ul>
+<p>Deixe o mouse parado sobre a linha para ler o conflito de horário ou o motivo do problema.</p>
+
+<h3 id="atalhos-da-lista">Andar na lista pelo teclado</h3>
+<ol>
+<li>Clique em uma pessoa da lista.</li>
+<li>Aperte <kbd>↓</kbd> ou <kbd>↑</kbd> para selecionar a seguinte ou a anterior. Na primeira e na última, a seleção não dá a volta.</li>
+</ol>
+<p>Isso só muda a seleção: não mexe no palco nem no relógio.</p>
+<div class="atencao"><p>Com um PDF ou imagem no telão, <kbd>↑</kbd> e <kbd>↓</kbd> deixam de andar na lista e passam o slide. Sem nada no telão, com o cursor na lista, elas andam na lista e <b>não</b> passam o slide do PowerPoint. Veja <a href="#/passador-e-cue/quando-nao-passa">Quando as setas não passam slide</a>.</p></div>
+
+<h2 id="centro">Slide atual e No telão</h2>
+<p>O cartão grande do centro mostra uma foto pequena do que a plateia está vendo, com o título <span class="ui">Slide atual</span>. Quando você abre um PDF ou uma imagem, ele vira o cartão <span class="ui">No telão</span>, com o atual, o próximo e os controles. Tudo isso está em <a href="#/telao">Telão</a>.</p>
+
+<h2 id="monitor">Monitor de slides</h2>
+<p>À direita, o cartão <span class="ui">Monitor de slides</span> tem sempre as duas luzes, <span class="ui">Voltar</span> e <span class="ui">Avançar</span> (veja <a href="#/passador-e-cue">Passador e cue light</a>). Desligado, ele mostra o botão <span class="ui">Ligar monitor</span>. Ligado, mostra os números do PowerPoint (veja <a href="#/powerpoint/o-que-o-monitor-mostra">O que o monitor mostra</a>). O monitor segue quem está <b>no palco</b>, não quem está selecionado.</p>
+
+<h2 id="cronometro">Cronômetro</h2>
+<p>Abaixo do slide, mostra o tempo da pessoa selecionada e o botão para começar, chamar ou pôr no palco. Todos os estados estão em <a href="#/palco-e-cronometro">Palco e cronômetro</a>.</p>
+
+<h2 id="arquivos">Arquivos de quem está selecionado</h2>
+<p>O cartão <span class="ui">Arquivos de …</span> tem um botão, com a capa, para cada arquivo liberado. Se um arquivo tem várias versões, o botão abre a que está em uso.</p>
+<ul>
+<li>PDF e imagem vão para o <a href="#/telao">telão</a>.</li>
+<li>PowerPoint, vídeo e os demais abrem no programa padrão do Windows (veja <a href="#/powerpoint">PowerPoint</a>).</li>
+<li>Se a situação da pessoa não é <span class="ui">Pronto</span> e há um motivo a explicar, ele aparece escrito acima dos botões.</li>
+<li><span class="ui">Nada liberado para o palco</span>: há pessoa, mas nenhum arquivo liberado. Libere na <span class="ui">Montagem</span>.</li>
+<li><span class="ui">Ninguém na lista</span>: o evento está vazio.</li>
+</ul>
+<div class="atencao"><p>Arquivos do Word (<code>.doc</code>, <code>.docx</code>) e imagens <code>.svg</code>, <code>.tif</code> e <code>.tiff</code> não abrem no telão, mesmo que o app mostre um aviso de que abriram. Peça o arquivo em PDF, PNG ou JPG.</p></div>
+
+<h2 id="informacoes">Informações do arquivo</h2>
+<p>A faixa abaixo do cronômetro descreve o arquivo principal da pessoa selecionada: a apresentação ou, se não houver, o primeiro arquivo liberado. Cada item só aparece quando o app conhece o dado.</p>
+<table>
+<tr><th>Item</th><th>O que mostra</th></tr>
+<tr><td><span class="ui">Slides</span></td><td>Slides visíveis. Os ocultos aparecem à parte, como <code>(+2 ocultos)</code></td></tr>
+<tr><td><span class="ui">Páginas</span></td><td>Total de páginas de um PDF</td></tr>
+<tr><td><span class="ui">Proporção</span></td><td>Por exemplo 16:9 ou 4:3</td></tr>
+<tr><td><span class="ui">Vídeo</span></td><td><code>nenhum</code> ou em quantos slides há vídeo (não aparece em PDF)</td></tr>
+<tr><td><span class="ui">Tamanho</span></td><td>Tamanho do arquivo</td></tr>
+<tr><td><span class="ui">Criado em</span></td><td>Data de criação registrada no arquivo</td></tr>
+</table>
+<p><span class="ui">Sem informações deste arquivo</span> quer dizer que não há dados para mostrar. <span class="ui">Nenhum arquivo liberado</span> quer dizer que não há arquivo para descrever.</p>
+
+<h2 id="alto-e-rodape">Barra do alto, rodapé e avisos</h2>
+<p>A barra do alto e o rodapé são os mesmos de todas as telas (veja <a href="#/a-tela">A tela</a>). Os avisos aparecem em uma caixa na parte de baixo, como <code>Abertura está no palco.</code>, e somem sozinhos em alguns segundos. Use o <span class="ui">Fechar</span> da caixa para tirar antes.</p>

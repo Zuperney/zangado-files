@@ -1,0 +1,66 @@
+<h1>Instalação</h1>
+<p>O Zangado Files 1.0.0 é para Windows 10 ou 11 de 64 bits. Depois de instalado, ele funciona sem internet.</p>
+<h2 id="baixar">Baixar o programa</h2>
+<p>Baixe em <a href="https://github.com/Zuperney/zangado-files/releases">github.com/Zuperney/zangado-files/releases</a>. Há duas opções, e você só precisa de uma.</p>
+<table>
+<tr><th>Arquivo</th><th>Como funciona</th><th>Quando usar</th></tr>
+<tr><td><code>Zangado-Files-Setup-1.0.0.exe</code></td><td>Instala no computador.</td><td>Recomendado no computador de operação.</td></tr>
+<tr><td><code>Zangado-Files-Portatil-1.0.0.exe</code></td><td>Roda direto, sem instalar. Demora um pouco mais para abrir.</td><td>Computador emprestado ou uso rápido.</td></tr>
+</table>
+<div class="nota"><p>As duas opções guardam o evento no mesmo lugar, <code>%APPDATA%\zangado-files</code>, no computador em que rodam. Levar só o portátil num pen drive não leva o evento junto. Veja <a href="#/dados-e-pastas">Dados e pastas</a>.</p></div>
+<h3 id="instalar">Instalar</h3>
+<ol>
+<li>Dê dois cliques em <code>Zangado-Files-Setup-1.0.0.exe</code>.</li>
+<li>Siga o instalador. Você pode escolher a pasta de instalação.</li>
+<li>Abra o Zangado Files.</li>
+</ol>
+<h3 id="portatil">Usar o portátil</h3>
+<ol>
+<li>Copie <code>Zangado-Files-Portatil-1.0.0.exe</code> para uma pasta do computador.</li>
+<li>Dê dois cliques e espere a janela abrir.</li>
+</ol>
+<p>Só uma janela do Zangado fica aberta por vez. Se você abrir o app de novo, a janela que já existe vem para a frente.</p>
+<h2 id="aviso-do-windows">Aviso do Windows na primeira abertura</h2>
+<p>O programa não tem assinatura digital. Por isso o Windows pode mostrar <b>"O Windows protegeu o computador"</b>. Se o arquivo veio do endereço acima ou de alguém da sua confiança:</p>
+<ol>
+<li>Clique em <b>Mais informações</b>.</li>
+<li>Clique em <b>Executar assim mesmo</b>.</li>
+</ol>
+<div class="atencao"><p>Não faça isso com um arquivo de origem desconhecida.</p></div>
+<h2 id="firewall">Firewall</h2>
+<p>Na primeira vez que o monitor de slides for ligado, o Windows pode perguntar sobre o firewall. Permitir em redes privadas só é necessário para ver o painel em outro aparelho, como a TV do backstage, ou para comandar o app pela rede.</p>
+<h2 id="antivirus">Antivírus e PowerShell</h2>
+<p>O app usa um ajudante do Windows (PowerShell) que apenas lê as setas e as teclas <kbd>PageUp</kbd> e <kbd>PageDown</kbd>, para acender a luz do cue light. Ele não grava nem envia nada. Se o antivírus bloquear esse ajudante, a luz não acende e o cartão mostra "Sem leitura do teclado: a luz não acende."</p>
+<h2 id="powerpoint">PowerPoint e OSCPoint</h2>
+<p>Para apresentações <code>.ppt</code> e <code>.pptx</code>, o <b>Microsoft PowerPoint</b> precisa estar instalado. Ele não vem com o Zangado. PDF e imagens funcionam sem ele.</p>
+<p>Para o app mostrar o número do slide e passar os slides do PowerPoint, instale também o <b>OSCPoint</b>, um suplemento gratuito de terceiros (licença MIT). Baixe em <a href="https://oscpoint.com">oscpoint.com</a>. Se você recebeu o pacote completo de distribuição do Zangado, ele está na pasta <b>2 - PowerPoint (OSCPoint)</b>.</p>
+<ol>
+<li>Feche o PowerPoint.</li>
+<li>Rode o <code>setup.exe</code> do OSCPoint (no pacote, dentro da pasta <code>oscpoint-2.2.1.0</code>).</li>
+<li>Abra o PowerPoint e confira se apareceu a aba <b>OSCPoint</b>.</li>
+</ol>
+<h3 id="componentes-da-microsoft">Componentes da Microsoft</h3>
+<p>O OSCPoint precisa do <b>.NET Framework 4.7.2 ou mais novo</b> (já vem no Windows 10 e 11 atualizados) e do <b>Visual Studio 2010 Tools for Office Runtime</b> (costuma vir com o Office). Se o <code>setup.exe</code> reclamar de algum deles, instale o que falta e rode o <code>setup.exe</code> de novo. A instalação pede permissão de administrador. No pacote completo, os dois estão em <b>Componentes da Microsoft (so se faltar)</b> e instalam sem internet:</p>
+<ul>
+<li><code>ndp48-x86-x64-allos-enu.exe</code>: .NET Framework 4.8.</li>
+<li><code>vstor_redist.exe</code>: Tools for Office Runtime.</li>
+</ul>
+<h3 id="portas">Portas</h3>
+<p>As portas de fábrica do OSCPoint e do Zangado já combinam: o OSCPoint escuta na <b>35551</b> e envia para <b>127.0.0.1:35550</b>. Se o monitor ficar mudo, confira esses números na aba OSCPoint e nas <a href="#/configuracoes">Configurações</a> do Zangado.</p>
+<h2 id="projeto-de-teste">Projeto de teste</h2>
+<p>O pacote completo de distribuição traz a pasta <b>3 - Projeto de teste</b>, para você treinar sem arquivos de um evento real. Ela não faz parte dos dois programas baixados da página de versões.</p>
+<ol>
+<li>Instale o Zangado (ou deixe o portátil à mão) e <b>feche o app</b>.</li>
+<li>Dê dois cliques em <code>Abrir projeto de teste.bat</code>.</li>
+<li>Abra o Zangado Files.</li>
+</ol>
+<p>O atalho copia os arquivos para <code>C:\Zangado-Teste</code> e carrega o evento <b>Projeto de Teste</b>, com sete apresentadores: imagens, PDFs (um deles 4:3), um PowerPoint e um conflito de horário de propósito.</p>
+<div class="atencao"><p>Se já havia um evento no app, ele é guardado em <code>%APPDATA%\zangado-files</code> com o nome <code>evento-antes-do-teste-....json</code>. Para voltar a ele, feche o app e renomeie esse arquivo para <code>evento-atual.json</code>.</p></div>
+<h2 id="conferencia">Conferência antes do evento</h2>
+<ul>
+<li>Segunda tela ligada em modo <b>Estender</b> (<kbd>Windows</kbd> + <kbd>P</kbd>).</li>
+<li>Um PDF abre no telão e as setas passam as páginas.</li>
+<li>Um PowerPoint abre em apresentação e o monitor mostra o número do slide.</li>
+<li>O passador acende a luz verde e a vermelha no app.</li>
+<li>Notebook na tomada e sem suspensão automática.</li>
+</ul>
