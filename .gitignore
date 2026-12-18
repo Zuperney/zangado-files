@@ -18,3 +18,7 @@ dist/
 
 # pasta montada para distribuir (instalador, OSCPoint, projeto de teste)
 publicacao/
+
+# estado de ferramentas de apoio
+.omc/
+**/.omc/
