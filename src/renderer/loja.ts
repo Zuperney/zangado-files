@@ -543,7 +543,17 @@ export const usarLoja = create<Loja>((set, get) => {
       set({ aberto: get().aberto === apresentadorId ? null : apresentadorId }),
 
     definirNomeEvento: (nome) => mudar({ evento: { nome } }),
-    definirConfig: (parcial) => mudar({ config: { ...get().config, ...parcial } }),
+    definirConfig(parcial) {
+      mudar({ config: { ...get().config, ...parcial } })
+      // O monitor já está no ar com a configuração de quando ligou: o que muda
+      // aqui e vale na hora precisa chegar a ele.
+      if (get().statusMonitor.ligado && ('controleRemoto' in parcial || 'companionUrl' in parcial)) {
+        void window.zangado.monitorAjustar({
+          controleRemoto: get().config.controleRemoto,
+          companionUrl: get().config.companionUrl
+        })
+      }
+    },
     definirModoCollect: (m) => mudar({ config: { ...get().config, modoCollect: m } }),
 
     adicionarApresentador(nome) {

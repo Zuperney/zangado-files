@@ -38,7 +38,7 @@
 <li>Uma subpasta por apresentador, criada quando ele tem arquivo. Sem nome, ela vira <code>Apresentador 01</code>, <code>Apresentador 02</code> e assim por diante, pela posição na lista.</li>
 <li>Entram todos os arquivos, liberados e guardados.</li>
 <li>Caracteres que o Windows não aceita em nome de pasta viram <code>-</code>, e nomes muito longos são cortados em 120 caracteres.</li>
-<li>Dois apresentadores com o mesmo nome usam a mesma pasta. Dê nomes diferentes, para um arquivo não sobrescrever o outro.</li>
+<li>Dois apresentadores com o mesmo nome usam a mesma pasta; arquivos diferentes de mesmo nome ganham <code>_2</code>.</li>
 <li>A cópia mantém a data do original e perde a marca de "baixado da internet", que faria o PowerPoint abrir em Modo de Exibição Protegido.</li>
 </ul>
 <p>Ao abrir o app, ele confere a pasta. O que sumiu ou mudou volta a aparecer como "Falta copiar".</p>
@@ -50,7 +50,7 @@
 <li>arquivos dentro das pastas dos apresentadores que não estão na lista.</li>
 </ul>
 <p>Para recuperar, copie o arquivo de volta de onde ele está em <code>_removidos</code>.</p>
-<div class="atencao"><p>Se você mudar apenas maiúsculas ou minúsculas do nome de alguém (de "ana" para "Ana"), este modo move a pasta inteira dessa pessoa para <code>_removidos</code>, mesmo com os arquivos recém-copiados. Antes de rodar o Collect, renomeie também a pasta no Windows. Se já aconteceu, feche o app, abra de novo e rode o Collect outra vez.</p></div>
+<div class="nota"><p>Um arquivo que vai ser substituído por outro diferente de mesmo nome também é guardado em <code>_removidos</code>, em qualquer modo, antes da cópia nova entrar.</p></div>
 <h2 id="backup">Fazer backup</h2>
 <ol>
 <li>Rode o <span class="ui">Collect Files</span> e espere concluir.</li>

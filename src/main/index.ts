@@ -262,6 +262,9 @@ function registrarIpc(): void {
       companionUrl: config.companionUrl ?? ''
     })
   )
+  ipcMain.handle('monitor-ajustar', (_e, parcial: { controleRemoto?: boolean; companionUrl?: string }) =>
+    monitor.ajustar(parcial)
+  )
   ipcMain.handle('monitor-parar', async () => {
     await monitor.parar()
     return monitor.status()

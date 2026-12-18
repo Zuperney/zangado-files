@@ -41,6 +41,7 @@ const api: ZangadoApi = {
   miniatura: (estado, arquivoId) => ipcRenderer.invoke('miniatura', estado, arquivoId),
   monitorIniciar: (config) => ipcRenderer.invoke('monitor-iniciar', config),
   monitorParar: () => ipcRenderer.invoke('monitor-parar'),
+  monitorAjustar: (parcial) => ipcRenderer.invoke('monitor-ajustar', parcial),
   monitorStatus: () => ipcRenderer.invoke('monitor-status'),
   monitorContexto: (contexto) => ipcRenderer.invoke('monitor-contexto', contexto),
   monitorLog: () => ipcRenderer.invoke('monitor-log'),

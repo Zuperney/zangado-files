@@ -398,6 +398,20 @@ function mandarComando(endereco: string, silencioso = false, arg?: number): void
   }
 }
 
+/**
+ * O que pode mudar com o monitor no ar: aceitar comandos pela rede e o endereço
+ * do Companion. Sem isso, desmarcar o controle remoto só valeria no próximo ligar.
+ */
+export function ajustar(parcial: Partial<Pick<Conf, 'controleRemoto' | 'companionUrl'>>): void {
+  if (!conf) return
+  const urlMudou = parcial.companionUrl !== undefined && parcial.companionUrl !== conf.companionUrl
+  conf = { ...conf, ...parcial }
+  if (urlMudou) {
+    esquecerVariaveis()
+    void empurrarParaCompanion()
+  }
+}
+
 export async function iniciar(novaConf: Conf): Promise<StatusMonitor> {
   await parar()
   conf = novaConf
@@ -490,7 +504,7 @@ export async function iniciar(novaConf: Conf): Promise<StatusMonitor> {
 
         const slide = rotaDeSlide(rota)
         if (slide) {
-          if (!novaConf.controleRemoto) {
+          if (conf?.controleRemoto === false) {
             res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' })
             res.end(JSON.stringify({ ok: false, erro: 'Controle remoto desligado nas configurações' }))
             return
@@ -508,7 +522,7 @@ export async function iniciar(novaConf: Conf): Promise<StatusMonitor> {
 
         const comando = rotaDeControle(rota)
         if (comando) {
-          if (!novaConf.controleRemoto) {
+          if (conf?.controleRemoto === false) {
             res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' })
             res.end(JSON.stringify({ ok: false, erro: 'Controle remoto desligado nas configurações' }))
             return

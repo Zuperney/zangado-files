@@ -341,6 +341,8 @@ export interface ZangadoApi {
   miniatura(estado: EstadoEvento, arquivoId: string): Promise<{ url: string; definitiva: boolean } | null>
   monitorIniciar(config: Config): Promise<StatusMonitor>
   monitorParar(): Promise<StatusMonitor>
+  /** Vale na hora, com o monitor ligado: comandos pela rede e endereço do Companion. */
+  monitorAjustar(parcial: { controleRemoto?: boolean; companionUrl?: string }): Promise<void>
   monitorStatus(): Promise<StatusMonitor>
   monitorContexto(contexto: ContextoMonitor): Promise<void>
   monitorLog(): Promise<LinhaLogOsc[]>

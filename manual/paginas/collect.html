@@ -63,9 +63,9 @@
 <h2 id="conflito-de-nomes">Arquivos com o mesmo nome</h2>
 <ul>
 <li>Quando você escolhe no diálogo <a href="#/arquivos-e-versoes/mesmo-nome">Dois arquivos com o mesmo nome</a>, a versão final fica com o nome original e a outra ganha <code>_v1</code>, <code>_v2</code>…</li>
-<li>Se ainda assim dois arquivos da mesma pessoa disputarem o mesmo nome, o segundo recebe <code>_2</code>, para não sobrescrever.</li>
+<li>Se dois arquivos diferentes da mesma pasta disputarem o mesmo nome, o segundo recebe <code>_2</code>, para não sobrescrever. O mesmo arquivo que aparece duas vezes é copiado uma vez só.</li>
 </ul>
-<div class="perigo"><p>Essa proteção vale dentro de cada apresentador. Dois apresentadores com o <b>mesmo nome</b> (mesmo que só mudem maiúsculas) usam a mesma pasta, e arquivos de nomes iguais podem se sobrescrever. Diferencie os nomes antes de rodar.</p></div>
+<div class="nota"><p>Dois apresentadores com o <b>mesmo nome</b> (maiúsculas e minúsculas não contam) usam a mesma pasta, e a proteção acima vale entre eles.</p></div>
 
 <h2 id="modos">Os dois modos</h2>
 <table>
@@ -76,7 +76,7 @@
 <tr><td>Velocidade</td><td>Rápido</td><td>Mais lento; precisa de todos os originais acessíveis</td></tr>
 </table>
 <p>O primeiro modo é o padrão e o recomendado durante o evento.</p>
-<div class="atencao"><p>Se alguém editar e salvar a cópia dentro da pasta do evento, o próximo Collect a substitui pelo original. Para aproveitar a correção, salve com outro nome fora da pasta e traga como nova versão.</p></div>
+<div class="atencao"><p>Se alguém editar e salvar a cópia dentro da pasta do evento, o próximo Collect a substitui pelo original; a sua edição fica guardada em <code>_removidos</code>. Para aproveitar a correção, salve com outro nome fora da pasta e traga como nova versão.</p></div>
 <div class="nota"><p>Se o original for regravado depois de entrar no app, o modo rápido não percebe quando a cópia antiga confere com o que foi registrado. Traga o arquivo de novo para registrar a versão nova.</p></div>
 
 <h3 id="removidos">O que vai para _removidos</h3>
@@ -88,7 +88,7 @@
 <p>Arquivos soltos na raiz da pasta do evento e subpastas dentro da pasta de um apresentador não são movidos.</p>
 <div class="perigo">
 <p>Nesse modo, <b>qualquer pasta sua</b> criada dentro da pasta do evento (roteiro, vinhetas) também vai para <code>_removidos</code>. Guarde material extra fora dela.</p>
-<p>Se você mudar apenas maiúsculas e minúsculas no nome de um apresentador já coletado (de "ana" para "Ana"), o próximo Collect neste modo move a pasta dele para <code>_removidos</code>, <b>junto com o que acabou de copiar</b>. Antes de rodar, renomeie também a pasta no Windows. Se já aconteceu, feche o app, abra de novo e rode o Collect outra vez.</p>
+<p>Mudar só maiúsculas e minúsculas no nome de um apresentador ("ana" para "Ana") não move a pasta: o Windows trata as duas como a mesma. Ela mantém a grafia que já tinha.</p>
 </div>
 
 <h2 id="marca-da-web">Marca da internet e Modo de Exibição Protegido</h2>

@@ -1,5 +1,5 @@
 import { copyFile, mkdir, readdir, rename, stat, unlink, utimes } from 'node:fs/promises'
-import { extname, join } from 'node:path'
+import { basename, extname, join } from 'node:path'
 import type {
   Apresentador,
   Arquivo,
@@ -45,8 +45,15 @@ interface ItemPlano {
 interface Plano {
   raizEvento: string
   itens: ItemPlano[]
-  /** Pastas que o plano usa — tudo fora disso, na raiz do evento, é órfão. */
+  /** Pastas que o plano usa, em minúsculas (o Windows não distingue) — tudo fora disso, na raiz do evento, é órfão. */
   pastasEsperadas: Set<string>
+}
+
+/** O mesmo arquivo de origem, não só o mesmo nome. */
+function mesmoArquivo(a: Arquivo, b: Arquivo): boolean {
+  return (
+    a.origem.toLowerCase() === b.origem.toLowerCase() && a.tamanho === b.tamanho && a.mtime === b.mtime
+  )
 }
 
 export function planejar(estado: EstadoEvento): Plano {
@@ -57,28 +64,37 @@ export function planejar(estado: EstadoEvento): Plano {
 
   const itens: ItemPlano[] = []
   const pastasEsperadas = new Set<string>()
+  // Quem tem o mesmo nome (maiúsculas à parte) fica na mesma pasta: em geral é a
+  // mesma pessoa falando duas vezes. A grafia que vale é a da primeira.
+  const grafia = new Map<string, string>()
+  // O que já ocupa cada nome dentro de cada pasta, para dois arquivos diferentes
+  // de mesmo nome não se sobrescreverem.
+  const ocupados = new Map<string, Map<string, Arquivo>>()
 
   estado.apresentadores.forEach((p, i) => {
-    const pastaNome = nomeSeguro(p.nome, `Apresentador ${String(i + 1).padStart(2, '0')}`)
+    const bruto = nomeSeguro(p.nome, `Apresentador ${String(i + 1).padStart(2, '0')}`)
+    const chave = bruto.toLowerCase()
+    if (!grafia.has(chave)) grafia.set(chave, bruto)
+    const pastaNome = grafia.get(chave)!
     const pasta = join(raizEvento, pastaNome)
-    pastasEsperadas.add(pastaNome)
-
-    // Rede de segurança: dois arquivos do mesmo apresentador não podem disputar
-    // o mesmo nome no destino, senão um sobrescreve o outro em silêncio.
-    const usados = new Map<string, number>()
+    pastasEsperadas.add(chave)
+    const nomes = ocupados.get(chave) ?? new Map<string, Arquivo>()
+    ocupados.set(chave, nomes)
 
     for (const arquivo of p.arquivos) {
       const desejado = arquivo.nomeNoCollect || arquivo.nomeArquivo
-      const chave = desejado.toLowerCase()
-      const vezes = usados.get(chave) ?? 0
-      usados.set(chave, vezes + 1)
-
+      const ext = extname(desejado)
+      const base = desejado.slice(0, desejado.length - ext.length)
       let nomeFinal = desejado
-      if (vezes > 0) {
-        const ext = extname(desejado)
-        nomeFinal = `${desejado.slice(0, desejado.length - ext.length)}_${vezes + 1}${ext}`
+      for (let n = 2; ; n++) {
+        const dono = nomes.get(nomeFinal.toLowerCase())
+        if (!dono) {
+          nomes.set(nomeFinal.toLowerCase(), arquivo)
+          break
+        }
+        if (mesmoArquivo(dono, arquivo)) break
+        nomeFinal = `${base}_${n}${ext}`
       }
-
       itens.push({ arquivo, apresentador: p, pasta, destino: join(pasta, nomeFinal), nomeFinal })
     }
   })
@@ -187,7 +203,7 @@ async function aposentarOrfaos(plano: Plano): Promise<string[]> {
 
   for (const nome of pastas) {
     if (nome === '_removidos') continue
-    if (!plano.pastasEsperadas.has(nome)) {
+    if (!plano.pastasEsperadas.has(nome.toLowerCase())) {
       // Pasta inteira sem dono — típico de apresentador renomeado ou removido.
       try {
         await mover(join(plano.raizEvento, nome), nome)
@@ -199,7 +215,7 @@ async function aposentarOrfaos(plano: Plano): Promise<string[]> {
 
     const esperados = new Set(
       plano.itens
-        .filter((i) => i.pasta === join(plano.raizEvento, nome))
+        .filter((i) => basename(i.pasta).toLowerCase() === nome.toLowerCase())
         .map((i) => i.nomeFinal.toLowerCase())
     )
 
@@ -220,6 +236,22 @@ async function aposentarOrfaos(plano: Plano): Promise<string[]> {
   }
 
   return aposentados
+}
+
+/**
+ * Um arquivo diferente ocupa o lugar do que vai chegar: o de agora vai para
+ * `_removidos` em vez de ser sobrescrito. Se a origem dele já foi embora (o pen
+ * drive do palestrante), esta é a única cópia que existe.
+ */
+async function guardarAntigo(plano: Plano, item: ItemPlano): Promise<void> {
+  const carimbo = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+  const quarentena = join(plano.raizEvento, '_removidos', carimbo)
+  await mkdir(quarentena, { recursive: true })
+  const ext = extname(item.nomeFinal)
+  const base = `${basename(item.pasta)} - ${item.nomeFinal.slice(0, item.nomeFinal.length - ext.length)}`
+  let alvo = join(quarentena, base + ext)
+  for (let n = 2; await stat(alvo).then(() => true, () => false); n++) alvo = join(quarentena, `${base} (${n})${ext}`)
+  await rename(item.destino, alvo)
 }
 
 export async function coletar(estado: EstadoEvento): Promise<ResultadoCollect> {
@@ -282,6 +314,7 @@ export async function coletar(estado: EstadoEvento): Promise<ResultadoCollect> {
       )
 
       await mkdir(item.pasta, { recursive: true })
+      if (jaExistia && !(await estaIgual(item.destino, item.arquivo))) await guardarAntigo(plano, item)
       await copyFile(item.arquivo.origem, item.destino)
 
       // Antes do utimes: remover o fluxo alternativo mexe na data de escrita.
@@ -341,7 +374,11 @@ export async function caminhoDeAbertura(
   const item = itemDoPlano(estado, arquivoId)
   if (!item) return ''
   try {
-    if ((await stat(item.destino)).isFile()) return item.destino
+    // A cópia só vale se é deste arquivo: um de mesmo nome que chegou depois e
+    // ainda não foi copiado deixaria a cópia do anterior no lugar.
+    if ((await stat(item.destino)).isFile() && (item.arquivo.coletadoEm || (await estaIgual(item.destino, item.arquivo)))) {
+      return item.destino
+    }
   } catch {
     /* ainda não coletado, ou alguém mexeu na pasta */
   }
