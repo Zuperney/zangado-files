@@ -1,4 +1,4 @@
-# Instalação do Zangado Files 1.0.0
+# Instalação do Zangado Files 1.0.1
 
 Para Windows 10 ou 11, 64 bits. O app funciona sem internet depois de instalado.
 
@@ -6,8 +6,8 @@ Para Windows 10 ou 11, 64 bits. O app funciona sem internet depois de instalado.
 
 Na pasta **1 - Programa**, escolha um:
 
-- **Zangado-Files-Setup-1.0.0.exe**: instala no computador (recomendado no computador de operação).
-- **Zangado-Files-Portatil-1.0.0.exe**: roda direto, sem instalar. Demora um pouco mais para abrir.
+- **Zangado-Files-Setup-1.0.1.exe**: instala no computador (recomendado no computador de operação).
+- **Zangado-Files-Portatil-1.0.1.exe**: roda direto, sem instalar. Demora um pouco mais para abrir.
 
 O Windows pode mostrar **"O Windows protegeu o computador"**, porque o programa não tem assinatura digital.
 Se o arquivo veio de você mesmo, clique em **Mais informações** e em **Executar assim mesmo**.

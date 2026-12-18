@@ -290,7 +290,7 @@ Os números de palco da API e do Companion são a posição na lista, então qua
 horários de início reorganizam a lista eles passam a apontar para outra pessoa (as
 variáveis enviadas ao Companion se atualizam sozinhas).
 
-A versão 1.0.0 sai como instalador e portátil para Windows (`npm run dist`).
+A versão 1.0.1 sai como instalador e portátil para Windows (`npm run dist`).
 
 Ainda não: assinatura digital do instalador.
 Ver [ANALISE.md](ANALISE.md) §4.

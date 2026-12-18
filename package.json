@@ -1,6 +1,6 @@
 {
   "name": "zangado-files",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Organizador de arquivos de apresentadores para operação audiovisual de eventos",
   "main": "./out/main/index.js",
   "private": true,
